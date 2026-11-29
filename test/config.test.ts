@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CARD_TYPES, CONFIG_VERSION } from '../src/const';
-import { pruneDefaults } from '../src/config';
+import { MAX_WRITE_HOLD, pruneDefaults, writeHold } from '../src/config';
 import * as light from '../src/cards/light/config';
 import * as tile from '../src/cards/tile/config';
 import * as badge from '../src/cards/badge/config';
@@ -180,5 +180,30 @@ describe('0.4 media options round-trip', () => {
     expect(tile.sheetConfig(tile.normalizeConfig(yaml))).toMatchObject({ type: CARD_TYPES.media, controls: { sources: false, sound_modes: false }, write_hold: 60 });
     const b = { type: CARD_TYPES.badge, entity: 'media_player.kitchen', name: 'K', tap_action: 'sheet', icon_only: true, look: { blur: 10 }, config_version: 1 };
     expect(roundTrip(badge, b)).toEqual(b);
+  });
+});
+
+describe('write_hold maximum', () => {
+  it('writeHold keeps 0 to 3600 s, clamps a longer time to 3600 s and falls back for a negative or missing value', () => {
+    expect(MAX_WRITE_HOLD).toBe(3600);
+    expect([0, 10, 3600].map((v) => writeHold(v, 10))).toEqual([0, 10, 3600]);
+    expect([3601, 2147484, 1e12].map((v) => writeHold(v, 10))).toEqual([3600, 3600, 3600]);
+    expect([-1, NaN].map((v) => writeHold(v, 10))).toEqual([10, 10]);
+  });
+
+  it.each([
+    ['light', light, CARD_TYPES.light, 'light.a'],
+    ['cover', cover, CARD_TYPES.cover, 'cover.a'],
+    ['fan', fan, CARD_TYPES.fan, 'fan.a'],
+    ['media', media, CARD_TYPES.media, 'media_player.a'],
+    ['tile', tile, CARD_TYPES.tile, 'light.a'],
+  ] as const)('%s card: a write_hold above one hour is read as 3600 s, so the hold timer cannot overflow', (_name, mod, type, entity) => {
+    const norm = (write_hold: unknown) => mod.normalizeConfig({ type, entity, write_hold }).write_hold;
+    expect(norm(1e9)).toBe(3600);
+    expect(norm('86400')).toBe(3600);
+    expect(norm(3600)).toBe(3600);
+    expect(norm(60)).toBe(60);
+    // The milliseconds the writer waits stay below setTimeout's limit (2^31 - 1 ms).
+    expect(norm(1e9) * 1000).toBeLessThan(2 ** 31 - 1);
   });
 });

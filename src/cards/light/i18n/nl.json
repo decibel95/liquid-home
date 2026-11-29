@@ -33,7 +33,8 @@
     "hue": "Tint {value}",
     "power": "{name} aan of uit",
     "effect": "Effect: {value}",
-    "member": "{name}: {value}"
+    "member": "{name}: {value}",
+    "memberHint": "Lang indrukken om de lamp te openen"
   },
   "effect": {
     "label": "Effect",

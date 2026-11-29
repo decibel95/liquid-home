@@ -36,6 +36,9 @@ import { lightCardStyles } from '../light/styles';
 import { normalizeConfig, type NormalizedMediaConfig } from './config';
 import { mediaCardStyles } from './styles';
 
+/** How long (ms) after a pointerup outside the menu it closes when no click came (see _outsideUp). */
+const UP_CLOSE_MS = 350;
+
 /** setConfig error: stays English (no hass yet when HA validates a config). */
 const ENTITY_ERROR = 'Liquid Home media card: set `entity` to a media player entity (media_player.*).';
 
@@ -151,34 +154,19 @@ export class LiquidHomeMediaCard extends LitElement {
   });
 
   /**
-   * True when the running seek gesture was ended by pointercancel: the browser took the touch over for scrolling. Set by
-   * the capture listener on the seek wrapper, which runs before core's own handler ends the gesture.
-   */
-  private _seekCancelled = false;
-
-  /**
    * The seek line (GD3): nothing is sent while dragging, one media_seek at release or keyup. A gesture the browser cancels
-   * (a mostly vertical scroll that starts on the bar, touch-action pan-y) sends nothing and restores the shown position.
-   * Core follow-up: a horizontal slider's pointercancel should end with no value in the next core release; this flag
-   * can go then.
+   * (a mostly vertical scroll that starts on the bar, touch-action pan-y) ends with no value (core 0.6.0), so it sends
+   * nothing and restores the shown position.
    */
   readonly seek = new SliderController(this, {
-    onStart: () => {
-      this._seekCancelled = false;
-      this._interacting();
-    },
+    onStart: () => this._interacting(),
     onPreview: (value) => this._interacting()?.seekPreview(Math.round(value)),
     onEnd: (value) => {
       const w = this._interacting();
-      const cancelled = this._seekCancelled;
-      this._seekCancelled = false;
-      if (value == null || cancelled) w?.seekCancel();
+      if (value == null) w?.seekCancel();
       else w?.seekCommit();
     },
   });
-
-  /** Capture phase on the seek wrapper: marks the cancel before core's pointercancel handler on the slider runs. */
-  private readonly _onSeekPointerCancel = { handleEvent: () => void (this._seekCancelled = true), capture: true };
 
   // ---- Lovelace API ----------------------------------------------------
 
@@ -215,7 +203,11 @@ export class LiquidHomeMediaCard extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    document.addEventListener('pointerdown', this._outside, true);
+    // Closed on the click, not on pointerdown: in the centred sheet the card moves when the menu goes, so closing at the
+    // touch start would move another control under the finger before the tap lands (0.4.1).
+    document.addEventListener('click', this._outside, true);
+    // Home Assistant's own cards cancel touchend, so a tap on them sends no click: a pointerup outside also closes, later.
+    document.addEventListener('pointerup', this._outsideUp, true);
     // A word measured before the card font loaded is checked again once it has.
     void document.fonts?.ready.then(() => this._fit(true));
     // The lease was released on disconnect; the next render acquires it again.
@@ -229,7 +221,9 @@ export class LiquidHomeMediaCard extends LitElement {
     super.disconnectedCallback();
     this._fitObserver?.disconnect();
     this._observed = undefined;
-    document.removeEventListener('pointerdown', this._outside, true);
+    document.removeEventListener('click', this._outside, true);
+    document.removeEventListener('pointerup', this._outsideUp, true);
+    clearTimeout(this._upClose);
     this._menu = null;
     // Do not lose a change the user already made: releasing sends it.
     this._lease.release();
@@ -589,7 +583,7 @@ export class LiquidHomeMediaCard extends LitElement {
       hass,
       i18n: { t },
     };
-    return html`<div class="seek" @pointercancel=${this._onSeekPointerCancel}>
+    return html`<div class="seek">
       ${renderSlider(this.seek, view)}
       <span class="times" aria-hidden="true"
         ><span dir="ltr">${dragging ? t(hass, 'media.aria.time', { elapsed: formatTime(elapsed), total: formatTime(dur) }) : formatTime(elapsed)}</span
@@ -771,6 +765,7 @@ export class LiquidHomeMediaCard extends LitElement {
 
   private _toggleMenu(key: ChipKey): void {
     if (!this._view?.available) return;
+    clearTimeout(this._upClose);
     if (this._menu === key) {
       this._menu = null;
       return;
@@ -782,6 +777,7 @@ export class LiquidHomeMediaCard extends LitElement {
   /** Closes the menu; focus goes back to its chip (Escape, a selection, Tab). */
   private _closeMenu(): void {
     const key = this._menu;
+    clearTimeout(this._upClose);
     this._menu = null;
     if (key) this._chipEl(key)?.focus();
   }
@@ -829,13 +825,36 @@ export class LiquidHomeMediaCard extends LitElement {
     }
   }
 
-  /** A press outside the open menu and its chip closes the menu (plan 2.11). */
-  private readonly _outside = (e: Event): void => {
-    if (!this._menu) return;
+  /** Did `e` happen outside the open menu and its chip? */
+  private _isOutside(e: Event): boolean {
+    if (!this._menu) return false;
     const path = e.composedPath();
     const panel = this.renderRoot.querySelector('.mpanel');
     const chip = this._chipEl(this._menu);
-    if ((panel && path.includes(panel)) || (chip && path.includes(chip))) return;
+    return !((panel && path.includes(panel)) || (chip && path.includes(chip)));
+  }
+
+  /** A click or tap outside the open menu and its chip closes the menu (plan 2.11); the control tapped still gets the click. */
+  private readonly _outside = (e: Event): void => {
+    if (!this._isOutside(e)) return;
+    clearTimeout(this._upClose);
     this._menu = null;
+  };
+
+  /** The close a pointerup outside scheduled, see _outsideUp. */
+  private _upClose?: ReturnType<typeof setTimeout>;
+
+  /**
+   * A pointerup outside closes the menu UP_CLOSE_MS later, for a tap that sends no click (Home Assistant's own cards
+   * cancel touchend). Not at once: the card would move under the finger before the tap lands, the bug the click close
+   * fixes. Skipped when a click closed the menu meanwhile, or another chip's menu opened.
+   */
+  private readonly _outsideUp = (e: Event): void => {
+    if (!this._isOutside(e)) return;
+    const key = this._menu;
+    clearTimeout(this._upClose);
+    this._upClose = setTimeout(() => {
+      if (this._menu === key) this._menu = null;
+    }, UP_CLOSE_MS);
   };
 }

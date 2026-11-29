@@ -62,7 +62,7 @@ While the pill and the real position differ, a screen reader hears the sent valu
 |--------|---------|-------------|
 | `entity` | required | A `cover` entity |
 | `name` | entity name | Name in the header |
-| `write_hold` | `10` | Seconds the sent position stays on the pill after the last movement, see [What stays on the pill](#cover-hold) |
+| `write_hold` | `10` | Seconds the sent position stays on the pill after the last movement, see [What stays on the pill](#cover-hold). At most 3600 |
 | `look` | | `glass`, `blur` and `motion`, see [Theming](/theming) |
 | `config_version` | `1` | Written by the editor |
 
@@ -91,7 +91,7 @@ The Controls tab holds one setting, how long the sent position stays on the pill
 
 ### Show sent value for {#cover-write-hold}
 
-Seconds the sent position stays on the pill after the cover last moved. Raise it for a cover that is slow to report. Choices: 10 s, 30 s, 60 s. Option: `write_hold`, in seconds. See [What stays on the pill](#cover-hold).
+Seconds the sent position stays on the pill after the cover last moved. Raise it for a cover that is slow to report. Choices: 10 s, 30 s, 60 s. Option: `write_hold`, in seconds (at most 3600, one hour). See [What stays on the pill](#cover-hold).
 
 ### Look {#cover-look}
 

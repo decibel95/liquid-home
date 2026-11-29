@@ -103,8 +103,8 @@ export const $$ = (el: HTMLElement, sel: string) => [...el.shadowRoot!.querySele
 export const pill = (el: HTMLElement) => $(el, '.lc-slider')!;
 export const text = (el: HTMLElement | null) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
-export function pointer(el: HTMLElement, type: string, clientY: number, pointerId = 1) {
-  pill(el).dispatchEvent(new PointerEvent(type, { pointerId, clientY, button: 0, pointerType: 'touch', bubbles: true, cancelable: true }));
+export function pointer(el: HTMLElement, type: string, clientY: number, pointerId = 1, pointerType = 'touch') {
+  pill(el).dispatchEvent(new PointerEvent(type, { pointerId, clientY, button: 0, pointerType, bubbles: true, cancelable: true }));
 }
 
 export function key(el: HTMLElement, type: 'keydown' | 'keyup', k: string, repeat = false) {

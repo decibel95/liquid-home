@@ -28,7 +28,7 @@ import {
 import { CARD_TYPES, TAGS } from '../../const';
 import { defaultLook } from '../../config';
 import { t } from '../../i18n';
-import { openLightSheet } from '../sheet/open';
+import { lightSheet, openLightSheet, reconfigureLightSheet } from '../sheet/open';
 import { headerIconStyles, renderHeaderIcon } from '../shared/header-icon';
 import { colourOf, hueAt, isLightEntity, kelvinAt, lightView, lightWriters, membersOn, modesFor, patchFor, positionOf, powerPatch, type LightView, type LightWriter } from '../../lights';
 import { normalizeConfig, type LightMode, type NormalizedLightConfig } from './config';
@@ -38,6 +38,12 @@ import { lightCardStyles } from './styles';
 const NO_EFFECT = ['off', 'none'];
 /** Member chips per row on a group card. */
 const MEMBER_COLUMNS = 3;
+/** D-1: a press on a member chip this long (ms) opens the member's own card instead of switching it. */
+const HOLD_MS = 500;
+/** A pointer that moves farther than this (px) before the hold fires is a scroll or a drag: neither a tap nor a hold. */
+const HOLD_SLOP_PX = 10;
+/** After the pointer of a long press lifts, its click is swallowed for this long (ms): it may land on the opened sheet. */
+const SWALLOW_AFTER_UP_MS = 400;
 const MODE_ICONS: Record<LightMode, string> = Object.fromEntries(PILL_MODES.modes.map((m) => [m.key, ICONS[m.icon]])) as Record<LightMode, string>;
 
 const ENTITY_ERROR = 'Liquid Home light card: set `entity` to a light entity (light.*).';
@@ -57,6 +63,19 @@ export class LiquidHomeLightCard extends LitElement {
   @state() private _mode: LightMode = 'brightness';
 
   private readonly _lease = new WriterLease<LightWriter>(lightWriters, () => this.requestUpdate());
+  /**
+   * One lease per group member a chip tap switched (the same shared writer as that light's own card), so each member
+   * keeps its sent value on its chip until Home Assistant reports it (as the room card keeps one per member).
+   */
+  private readonly _memberLeases = new Map<string, WriterLease<LightWriter>>();
+
+  /** Set by the sheet on the card it hosts: a member chip's long press then shows the member in this sheet. */
+  @property({ type: Boolean, attribute: false }) inSheet = false;
+
+  /** A member chip pressed by a primary pointer, until the hold fires, the pointer lifts, cancels or moves too far. */
+  private _press?: { id: number; entity: string; x: number; y: number; timer: ReturnType<typeof setTimeout> };
+  /** Ends the guard of the last long press (window listeners), see _guard. */
+  private _unguard?: () => void;
 
   /** The pill (liquid-core slider): the card holds its writer queue for the gesture and sets each previewed value. */
   readonly slider = new SliderController(this, {
@@ -80,7 +99,11 @@ export class LiquidHomeLightCard extends LitElement {
     if (!raw || !isLightEntity(raw.entity)) throw new Error(ENTITY_ERROR);
     const next = normalizeConfig(raw);
     // Pending writes belong to the old entity: releasing its writer sends them.
-    if (this._config && this._config.entity !== next.entity) this._lease.release();
+    if (this._config && this._config.entity !== next.entity) {
+      this._lease.release();
+      this._releaseMembers();
+      this._pressCancel();
+    }
     this._config = next;
   }
 
@@ -123,11 +146,33 @@ export class LiquidHomeLightCard extends LitElement {
     super.disconnectedCallback();
     // Do not lose a change the user already made: releasing sends it.
     this._lease.release();
+    this._releaseMembers();
+    this._pressCancel();
+    this._unguard?.();
+  }
+
+  /**
+   * The group's member list as Home Assistant reports it (members with a state, as the chips show them). A hold on a
+   * chip whose member went away ends, and the writers of members that left are released.
+   */
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    const s = this._config && this.hass?.states[this._config.entity];
+    const ids = s && Array.isArray(s.attributes.entity_id) ? (s.attributes.entity_id as string[]).filter((id) => this.hass?.states[id]) : [];
+    if (this._press && !ids.includes(this._press.entity)) this._pressCancel();
+    for (const [id, lease] of this._memberLeases) {
+      if (ids.includes(id)) continue;
+      lease.release();
+      this._memberLeases.delete(id);
+    }
   }
 
   protected override shouldUpdate(changed: PropertyValues): boolean {
     const cfg = this._config;
-    if (changed.has('hass') && cfg && this.hass) this._writer()?.observe(this.hass);
+    if (changed.has('hass') && cfg && this.hass) {
+      this._writer()?.observe(this.hass);
+      for (const lease of this._memberLeases.values()) lease.current?.observe(this.hass);
+    }
     if (!changed.has('hass') || changed.size > 1 || !cfg || !this.hass) return true;
     const s = this.hass.states[cfg.entity];
     const members = s && Array.isArray(s.attributes.entity_id) ? (s.attributes.entity_id as string[]) : [];
@@ -356,14 +401,27 @@ export class LiquidHomeLightCard extends LitElement {
       const members = v.members.map((id) => hass?.states[id]).filter((m): m is HassEntity => !!m);
       if (!members.length) return nothing;
       return html`<div class="chips" style=${styleMap({ gridTemplateColumns: `repeat(${Math.min(members.length, MEMBER_COLUMNS)}, minmax(0, 1fr))` })}>
+        <span id="member-hint" hidden>${t(hass, 'light.aria.memberHint')}</span>
         ${members.map((m) => {
-          const mv = lightView(m);
+          const mv = lightView(m, this._memberLeases.get(m.entity_id)?.current?.local);
           const value = !mv.available ? '--' : !mv.on ? t(hass, 'core.off') : mv.onoff ? t(hass, 'light.readout.on') : t(hass, 'core.percent', { value: mv.level ?? 1 });
+          // D-1: a tap switches the member, a long press (or contextmenu) opens its own card.
           return html`<button
-            class="press chip"
+            class="press chip member"
             aria-label=${t(hass, 'light.aria.member', { name: mv.name, value: mv.available ? value : t(hass, 'core.unavailable') })}
+            aria-pressed=${mv.available && mv.on ? 'true' : 'false'}
+            aria-describedby="member-hint"
             style=${styleMap({ opacity: mv.available ? undefined : String(UNAVAILABLE_POWER_OPACITY) })}
-            @click=${() => this._openMember(m.entity_id)}
+            @pointerdown=${(e: PointerEvent) => this._pressStart(e, m.entity_id)}
+            @pointermove=${this._pressMove}
+            @pointerup=${this._pressCancel}
+            @pointercancel=${this._pressCancel}
+            @pointerleave=${this._pressCancel}
+            @contextmenu=${(e: Event) => this._memberMenu(e, m.entity_id)}
+            @click=${(e: Event) => {
+              // A chip a hold already replaced (the sheet now shows the member) switches nothing.
+              if ((e.currentTarget as Element).isConnected) this._toggleMember(m);
+            }}
           >
             <span style=${styleMap({ display: 'flex', flex: 'none', color: mv.on ? colourOf(mv, glass) : 'var(--lc-fg2)' })}>${this._icon(ICONS.bulb, 17, 2)}</span>
             <span class="txt"><span class="k">${mv.name}</span> <span class="v">${value}</span></span>
@@ -403,7 +461,135 @@ export class LiquidHomeLightCard extends LitElement {
     this._interacting()?.set({ on: true, effect: v.effectList[(i + 1) % v.effectList.length] });
   }
 
+  /** The shared writer of a group member, through this card's lease for that member (acquired on first use). */
+  private _memberWriter(id: string): LightWriter | undefined {
+    // Detached: no new lease (disconnectedCallback would not release it).
+    if (!this.isConnected) return undefined;
+    let lease = this._memberLeases.get(id);
+    if (!lease) {
+      lease = new WriterLease<LightWriter>(lightWriters, () => this.requestUpdate());
+      this._memberLeases.set(id, lease);
+    }
+    return lease.get(id);
+  }
+
+  private _releaseMembers() {
+    for (const lease of this._memberLeases.values()) lease.release();
+    this._memberLeases.clear();
+  }
+
+  /** A chip tap: the member's power, through the member's shared writer (as the power button). Unavailable: nothing. */
+  private _toggleMember(m: HassEntity) {
+    if (!lightView(m).available || !this._config) return;
+    const w = this._memberWriter(m.entity_id);
+    if (!w) return;
+    w.hold = this._config.write_hold;
+    if (this.hass) w.hass = this.hass;
+    // From what the chip shows (a value still in flight included), so a second quick tap switches back.
+    w.sendNow(powerPatch(!lightView(m, w.local).on));
+  }
+
+  private _pressStart(e: PointerEvent, entity: string) {
+    this._pressCancel();
+    // A secondary button is a contextmenu, handled there.
+    if (e.button !== 0 || !e.isPrimary) return;
+    const id = e.pointerId;
+    const timer = setTimeout(() => {
+      this._press = undefined;
+      this._guard(id);
+      this._openMember(entity);
+    }, HOLD_MS);
+    this._press = { id, entity, x: e.clientX, y: e.clientY, timer };
+  }
+
+  private readonly _pressMove = (e: PointerEvent) => {
+    const p = this._press;
+    if (!p || e.pointerId !== p.id || Math.hypot(e.clientX - p.x, e.clientY - p.y) <= HOLD_SLOP_PX) return;
+    this._pressCancel();
+    // A drag or a scroll: its release is not a tap either.
+    this._guard(p.id);
+  };
+
+  private readonly _pressCancel = () => {
+    if (!this._press) return;
+    clearTimeout(this._press.timer);
+    this._press = undefined;
+  };
+
+  /**
+   * Right click, Android long press (often before the hold timer), the menu key or Shift+F10: open the member. A late
+   * contextmenu of a long press that already opened it is stopped by the guard before it gets here.
+   */
+  private _memberMenu(e: Event, entity: string) {
+    e.preventDefault();
+    const press = this._press;
+    this._pressCancel();
+    // A touch long press: the rest of that gesture is guarded as after a hold.
+    if (press) this._guard(press.id);
+    else if ((e as PointerEvent).pointerType === 'touch') this._guard();
+    this._openMember(entity);
+  }
+
+  /**
+   * After a long press opened a member (or the pointer moved too far), the rest of that gesture does nothing anywhere
+   * on the page. Its click is swallowed at the window: it may hit-test into the sheet that just opened (the pill, the
+   * backdrop) or into the card that now shows the member. A late contextmenu (Android) shows no menu or selection and
+   * does not open again (Chromium on Windows fires it after the finger lifts). Ends at the next pointerdown or key
+   * press, on disconnect, or SWALLOW_AFTER_UP_MS after that pointer (any pointer when unknown) lifts or cancels.
+   */
+  private _guard(pointerId?: number) {
+    this._unguard?.();
+    const opts = { capture: true } as const;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stop = (e: Event) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    const onClick = (e: Event) => {
+      stop(e);
+      end();
+    };
+    const onMenu = stop;
+    const onUp = (e: Event) => {
+      if (pointerId !== undefined && (e as PointerEvent).pointerId !== pointerId) return;
+      clearTimeout(timer);
+      timer = setTimeout(end, SWALLOW_AFTER_UP_MS);
+    };
+    const listeners: [string, (e: Event) => void][] = [
+      ['click', onClick],
+      ['contextmenu', onMenu],
+      ['pointerdown', () => end()],
+      ['keydown', () => end()],
+      ['pointerup', onUp],
+      ['pointercancel', onUp],
+    ];
+    const end = () => {
+      clearTimeout(timer);
+      for (const [type, fn] of listeners) window.removeEventListener(type, fn, opts);
+      if (this._unguard === end) this._unguard = undefined;
+    };
+    for (const [type, fn] of listeners) window.addEventListener(type, fn, opts);
+    this._unguard = end;
+  }
+
+  /**
+   * The member's own light card: in a sheet the sheet shows it instead of the group (owner, focus return and History
+   * kept); on a dashboard the member opens in the sheet.
+   */
   private _openMember(entity: string) {
-    openLightSheet(this, { type: CARD_TYPES.light, entity, look: this._config!.look });
+    const config = { type: CARD_TYPES.light, entity, look: this._config!.look, write_hold: this._config!.write_hold };
+    const owner = this.inSheet ? lightSheet()?.owner : undefined;
+    if (!owner) {
+      openLightSheet(this, config);
+      return;
+    }
+    // A later setConfig of the owner (an edit of its card) shows the owner's own entity again, undoing this swap.
+    // Accepted: the user asked for the owner's card there.
+    // Focus inside this card: the card is on the chain of active elements down from the document.
+    let focused = false;
+    for (let el: Element | null = document.activeElement; el && !focused; el = el.shadowRoot?.activeElement ?? null) focused = el === this;
+    reconfigureLightSheet(owner, config);
+    // The chip goes away with the group: keyboard focus moves to Close in the sheet header instead of the page body.
+    if (focused) void this.updateComplete.then(() => (this.querySelector('button.close') as HTMLElement | null)?.focus());
   }
 }

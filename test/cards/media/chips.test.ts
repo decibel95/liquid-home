@@ -154,15 +154,80 @@ describe('keyboard', () => {
 });
 
 describe('pointer outside', () => {
-  it('a press outside the menu and its chip closes it; a press inside keeps it', async () => {
+  it('a click outside the menu and its chip closes it; a click inside keeps it', async () => {
     const el = await open();
-    rows(el)[1].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+    $(el, '.mhead')!.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
     await el.updateComplete;
     expect($(el, '.mpanel')).not.toBeNull();
-    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+    document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
     await el.updateComplete;
     expect($(el, '.mpanel')).toBeNull();
     expect(calls).toEqual([]);
+  });
+
+  describe('a pointerup outside with no click (F3: Home Assistant cards cancel touchend)', () => {
+    beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
+    afterEach(() => void vi.useRealTimers());
+    const up = (target: EventTarget) => target.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, composed: true }));
+
+    it('closes the menu 350 ms later, not at once (the card must not move under the finger)', async () => {
+      const el = await open();
+      up(document.body);
+      await el.updateComplete;
+      expect($(el, '.mpanel')).not.toBeNull();
+      await vi.advanceTimersByTimeAsync(349);
+      expect($(el, '.mpanel')).not.toBeNull();
+      await vi.advanceTimersByTimeAsync(1);
+      await el.updateComplete;
+      expect($(el, '.mpanel')).toBeNull();
+      expect(calls).toEqual([]);
+    });
+
+    it('a menu closed and reopened through the chip within 350 ms stays open after the timer', async () => {
+      const el = await open();
+      up(document.body);
+      await vi.advanceTimersByTimeAsync(100);
+      chip(el).click();
+      await el.updateComplete;
+      expect($(el, '.mpanel')).toBeNull();
+      await vi.advanceTimersByTimeAsync(100);
+      chip(el).click();
+      await el.updateComplete;
+      expect($(el, '.mpanel')).not.toBeNull();
+      await vi.advanceTimersByTimeAsync(500);
+      await el.updateComplete;
+      expect($(el, '.mpanel')).not.toBeNull();
+    });
+
+    it('a pointerup inside the menu or on its chip schedules nothing', async () => {
+      const el = await open();
+      up($(el, '.mhead')!);
+      up(chip(el));
+      await vi.advanceTimersByTimeAsync(500);
+      await el.updateComplete;
+      expect($(el, '.mpanel')).not.toBeNull();
+    });
+
+    it('a click right after the pointerup closes it once; the menu of the chip it opened stays open', async () => {
+      // lounge_room has both chips: Source and Sound mode.
+      const el = await open('lounge_room');
+      const other = chip(el, 'soundMode');
+      up(other);
+      other.click();
+      await el.updateComplete;
+      expect(other.getAttribute('aria-expanded')).toBe('true');
+      await vi.advanceTimersByTimeAsync(500);
+      await el.updateComplete;
+      expect(other.getAttribute('aria-expanded')).toBe('true');
+      expect($(el, '.mpanel')).not.toBeNull();
+    });
+  });
+
+  it('a pointerdown outside does not close it yet (0.4.1: in the centred sheet the card would move under the finger)', async () => {
+    const el = await open();
+    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+    await el.updateComplete;
+    expect($(el, '.mpanel')).not.toBeNull();
   });
 });
 

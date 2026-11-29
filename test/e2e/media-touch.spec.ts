@@ -2,8 +2,8 @@ import { expect, test, type CDPSession, type Page } from 'playwright/test';
 import { mediaCalls, openMedia, seekBar } from './support/media';
 
 /**
- * Touch on the seek bar (`touch-action: pan-y`, core horizontal slider). A pointercancel commits the last previewed value
- * (prototype behaviour, core `endPointer`), so the question is whether a vertical page scroll that starts on the bar
+ * Touch on the seek bar (`touch-action: pan-y`, core horizontal slider). With core 0.6.0 a pointercancel reports null and
+ * seekCancel runs (nothing is committed), so the question is whether a vertical page scroll that starts on the bar
  * seeks. Real touch events through CDP (Input.dispatchTouchEvent), phone viewport, the page scrolls 1800 px.
  * The numbers are printed; the asserts pin what must hold: a purely vertical scroll is not a seek and the page scrolls.
  */

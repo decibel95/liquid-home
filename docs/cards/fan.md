@@ -62,7 +62,7 @@ A fan that supports presets gets a preset chip. Tap it to go to the next preset.
 | `entity` | required | A `fan` entity |
 | `name` | entity name | Name in the header |
 | `controls.presets` | `true` | Show the preset chip when the fan has presets, see [Presets](#fan-presets) |
-| `write_hold` | `10` | Seconds a sent value stays on screen while Home Assistant has not reported it back |
+| `write_hold` | `10` | Seconds a sent value stays on screen while Home Assistant has not reported it back. At most 3600 |
 | `look` | | `glass`, `blur` and `motion`, see [Theming](/theming) |
 | `config_version` | `1` | Written by the editor |
 
@@ -92,7 +92,7 @@ Whether the preset chip shows. A fan without presets shows the switch off and di
 
 ### Show sent value for {#fan-write-hold}
 
-Seconds a sent value stays on screen while the fan has not reported it back. Choices: 10 s, 30 s, 60 s. Option: `write_hold`, in seconds.
+Seconds a sent value stays on screen while the fan has not reported it back. Choices: 10 s, 30 s, 60 s. Option: `write_hold`, in seconds (at most 3600, one hour).
 
 ### Look {#fan-look}
 

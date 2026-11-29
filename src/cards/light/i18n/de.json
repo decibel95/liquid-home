@@ -33,7 +33,8 @@
     "hue": "Farbton {value}",
     "power": "{name} schalten",
     "effect": "Effekt: {value}",
-    "member": "{name}: {value}"
+    "member": "{name}: {value}",
+    "memberHint": "Lang drücken, um das Licht zu öffnen"
   },
   "effect": {
     "label": "Effekt",

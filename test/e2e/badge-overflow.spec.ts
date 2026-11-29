@@ -128,3 +128,35 @@ test('a short name keeps its natural width in the Home Assistant row (the cap on
   expect(width).toBeGreaterThan(80);
   expect(width).toBeLessThan(260);
 });
+
+/**
+ * 0.4.1: a long value (a fan preset far wider than the phone) is clipped inside the badge with an ellipsis, like the
+ * name (Home rule on `.v`; core badgeChrome `.v` keeps the Liquid Climate value).
+ */
+for (const glass of ['dark', 'light'] as const) {
+  test(`a very long badge value is clipped inside the badge with an ellipsis at 390 px, ${glass} glass`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await stubFavicon(page);
+    await page.goto(`/test/e2e/pages/domains.html?show=badge-long-value&glass=${glass}`);
+    await page.waitForFunction(() => (window as unknown as { __domains: { ready: boolean } }).__domains.ready);
+    await page.waitForTimeout(500);
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+    const values = await page.locator('.badges.ha liquid-home-badge').evaluateAll((badges) =>
+      badges.map((b) => {
+        const v = b.shadowRoot!.querySelector<HTMLElement>('.pill .v')!;
+        const pill = b.shadowRoot!.querySelector<HTMLElement>('.pill')!.getBoundingClientRect();
+        const r = v.getBoundingClientRect();
+        const cs = getComputedStyle(v);
+        return { text: v.textContent ?? '', client: v.clientWidth, scroll: v.scrollWidth, right: r.right, pillRight: pill.right, overflow: cs.overflowX, textOverflow: cs.textOverflow };
+      }),
+    );
+    expect(values.length).toBe(1);
+    for (const v of values) {
+      expect(v.textOverflow, `${v.text}: ellipsis`).toBe('ellipsis');
+      expect(v.overflow, `${v.text}: clipped`).toBe('hidden');
+      expect(v.right, `${v.text}: the value ends inside the badge`).toBeLessThanOrEqual(v.pillRight + 0.5);
+    }
+    expect(values.filter((v) => v.scroll > v.client).length, 'the long value is really cut').toBeGreaterThanOrEqual(1);
+    expect(errors).toEqual([]);
+  });
+}

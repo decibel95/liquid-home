@@ -1,5 +1,5 @@
 import { CARD_TYPES, CONFIG_VERSION } from '../../const';
-import { defaultLook, pruneDefaults, withLook, type LookConfig, type RawConfig } from '../../config';
+import { defaultLook, pruneDefaults, withLook, writeHold, type LookConfig, type RawConfig } from '../../config';
 import { migrateConfig } from '../../migrate';
 
 import { LIGHT_MODES, type LightMode } from '../../lights/model';
@@ -69,7 +69,7 @@ export function normalizeConfig(raw: RawConfig): NormalizedLightConfig {
       ...(modes ? { modes } : { modes: undefined }),
       effects: typeof controls.effects === 'boolean' ? controls.effects : defaultConfig.controls.effects,
     },
-    write_hold: Number.isFinite(hold) && hold >= 0 ? hold : defaultConfig.write_hold,
+    write_hold: writeHold(hold, defaultConfig.write_hold),
     look: {
       ...look,
       glass: (GLASSES as readonly string[]).includes(look.glass) ? look.glass : defaultLook.glass,

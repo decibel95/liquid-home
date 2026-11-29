@@ -1,5 +1,5 @@
 import { CARD_TYPES, CONFIG_VERSION } from '../../const';
-import { defaultLook, pruneDefaults, withLook, type LookConfig, type RawConfig } from '../../config';
+import { defaultLook, pruneDefaults, withLook, writeHold, type LookConfig, type RawConfig } from '../../config';
 import { migrateConfig } from '../../migrate';
 
 /** The cover card config (plan section 4). */
@@ -49,7 +49,7 @@ export function normalizeConfig(raw: RawConfig): NormalizedCoverConfig {
     type: cfg.type,
     entity: typeof cfg.entity === 'string' ? cfg.entity : '',
     ...(typeof cfg.name === 'string' && cfg.name.trim() ? { name: cfg.name } : { name: undefined }),
-    write_hold: Number.isFinite(hold) && hold >= 0 ? hold : defaultConfig.write_hold,
+    write_hold: writeHold(hold, defaultConfig.write_hold),
     look: {
       ...look,
       glass: (GLASSES as readonly string[]).includes(look.glass) ? look.glass : defaultLook.glass,

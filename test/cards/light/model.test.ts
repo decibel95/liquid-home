@@ -26,6 +26,7 @@ describe('config', () => {
     expect(c).toMatchObject({ name: 'Kitchen', controls: { modes: ['brightness', 'colour'], effects: false }, write_hold: 4, look: { glass: 'dark', blur: 0, motion: 'minimal' } });
     const bad = normalizeConfig({ type: CARD_TYPES.light, entity: 'light.a', controls: { modes: ['x'], effects: 'yes' }, write_hold: -1, look: { glass: 'pink', blur: 'a', motion: 'fast' } });
     expect(bad).toMatchObject({ controls: { modes: undefined, effects: true }, write_hold: 10, look: { glass: 'theme', blur: 30, motion: 'rich' } });
+    expect(normalizeConfig({ type: CARD_TYPES.light, entity: 'light.a', write_hold: 1e9 }).write_hold).toBe(3600);
   });
 
   it('write_hold and look.blur take numbers or numeric strings only (P11x LOW-4)', () => {

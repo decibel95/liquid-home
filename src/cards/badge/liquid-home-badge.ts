@@ -152,7 +152,8 @@ export class LiquidHomeBadge extends LitElement {
    * Gate 3 fix: the pill lays out icon and text as a grid whose text column may shrink to 0 but never grows past the
    * text (keywords only, no new value). Its min-content is then the icon alone, so in HA's badge row
    * (`.badges>*{min-width:fit-content}`) a long name is capped at the row width and ellipsizes with the core `.n`
-   * rule; a short name keeps its width.
+   * rule; a short name keeps its width. A long value (a media title, a long state) ellipsizes the same way: core's
+   * badgeChrome `.v` stays as Liquid Climate has it, so the clip is this local rule (keywords only).
    */
   static override styles = [
     glassTokens,
@@ -162,6 +163,11 @@ export class LiquidHomeBadge extends LitElement {
       .pill {
         display: grid;
         grid-template-columns: auto minmax(0, max-content);
+      }
+      .v {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
     `,
   ];

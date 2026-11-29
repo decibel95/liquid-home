@@ -198,10 +198,13 @@ describe('cover and fan badge tap (Q9 a)', () => {
 });
 
 describe('badge name (gate 3 fix)', () => {
-  it('the pill is a grid whose text column shrinks to 0 (keywords only) and keeps the core ellipsis', () => {
+  it('the pill is a grid whose text column shrinks to 0 (keywords only) and keeps the core ellipsis; a long value ellipsizes too (0.4.1)', () => {
     const sheets = LiquidHomeBadge.styles as unknown as { cssText: string }[];
     const local = cssRules(sheets[sheets.length - 1].cssText);
-    expect(local).toEqual({ '.pill': { display: 'grid', 'grid-template-columns': 'auto minmax(0, max-content)' } });
+    expect(local).toEqual({
+      '.pill': { display: 'grid', 'grid-template-columns': 'auto minmax(0, max-content)' },
+      '.v': { 'min-width': '0', overflow: 'hidden', 'text-overflow': 'ellipsis' },
+    });
     const core = cssRules(sheets[2].cssText);
     expect(core['.n']).toMatchObject({ 'white-space': 'nowrap', overflow: 'hidden', 'text-overflow': 'ellipsis' });
     expect(core['.txt']).toMatchObject({ 'min-width': '0' });

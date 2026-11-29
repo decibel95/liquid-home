@@ -61,7 +61,7 @@ entity: cover.living_room_window
 | `entity` | required | A `light`, `cover`, `fan` or `media_player` entity |
 | `name` | entity name | Name on the tile |
 | `tap_action` | `sheet` | Tap on the name: `sheet` (the card of the entity), `more-info` or `none` |
-| `write_hold` | `10` | Seconds a sent value stays on screen while Home Assistant has not reported it back. Passed on to the card in the sheet |
+| `write_hold` | `10` | Seconds a sent value stays on screen while Home Assistant has not reported it back. Passed on to the card in the sheet. At most 3600 |
 | `controls.modes` | what the light supports | Passed on to the light card sheet: `brightness`, `white`, `colour` |
 | `controls.effects` | `true` | Passed on to the light card sheet: the effect chip |
 | `controls.presets` | `true` | Passed on to the fan card sheet: the preset chip |
@@ -96,7 +96,7 @@ With `more-info` the tap opens the standard Home Assistant dialog for the entity
 
 ### Show sent value for {#tile-write-hold}
 
-Seconds a sent value stays on screen while the entity has not reported it back, for slow devices. Choices: 10 s, 30 s, 60 s. Option: `write_hold`, in seconds.
+Seconds a sent value stays on screen while the entity has not reported it back, for slow devices. Choices: 10 s, 30 s, 60 s. Option: `write_hold`, in seconds (at most 3600, one hour).
 
 ### Look {#tile-look}
 

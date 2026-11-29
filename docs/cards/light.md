@@ -18,7 +18,7 @@ entity: light.kitchen_lights
 - Drag the pill to set the brightness. The drag is relative: the value moves by how far the pointer moves from where you grabbed, so a tap on the pill does not jump to that spot. On a light that only switches on and off, a drag or tap toggles it.
 - Keyboard: arrow keys change the value by 1, Page Up and Page Down by 10, Home and End jump to the ends.
 - The mode buttons below the pill switch what the pill sets: Brightness, White (colour temperature) and Colour (hue). A mode shows only when the light supports it.
-- A light with an effect list gets an effect chip. A light group shows one chip per member.
+- A light with an effect list gets an effect chip. A light group shows one chip per member: tap a chip to switch that light on or off, long press it (or right click it) to open that light's own card. In a sheet, the sheet then shows that light, with its own history button.
 - The header shows a small bulb icon left of the name. It is not a button: it is tinted with the light's colour while the light is on, and grey while off. A long name is cut short next to it.
 - The power button in the header turns the light on or off.
 - When the light card opens as a sheet (from a tile, a badge or a room card), the sheet has a history button next to the close button. It closes the sheet and opens the Home Assistant history page for that light. There is no history chart of its own.
@@ -44,7 +44,7 @@ entity: light.kitchen_lights
 | `name` | entity name | Name in the header |
 | `controls.modes` | what the light supports | List of `brightness`, `white`, `colour`. Modes the light does not support are ignored |
 | `controls.effects` | `true` | Show the effect chip when the light has an effect list |
-| `write_hold` | `10` | Seconds a sent value stays on screen while Home Assistant has not reported it back |
+| `write_hold` | `10` | Seconds a sent value stays on screen while Home Assistant has not reported it back. At most 3600 |
 | `look` | | `glass`, `blur` and `motion`, see [Theming](/theming) |
 | `config_version` | `1` | Written by the editor |
 
@@ -80,7 +80,7 @@ Which modes the card offers and whether the effect chip shows. Options: `control
 
 ### Show sent value for {#light-write-hold}
 
-Seconds a sent value stays on screen while the light has not reported it back, for slow lights. Choices: 10 s, 30 s, 60 s. Option: `write_hold`, in seconds.
+Seconds a sent value stays on screen while the light has not reported it back, for slow lights. Choices: 10 s, 30 s, 60 s. Option: `write_hold`, in seconds (at most 3600, one hour).
 
 ### Look {#light-look}
 

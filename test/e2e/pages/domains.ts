@@ -2,6 +2,7 @@ import type { HomeAssistant } from '@decibel95/liquid-core';
 import { COVER_FIXTURES } from '../../covers/fixtures';
 import { FAN_FIXTURES } from '../../fans/fixtures';
 import { MEDIA_FIXTURES } from '../../cards/media/fixtures';
+import { LIGHT_FIXTURES } from '../../fixtures/lights';
 import { loadBundle } from './fake-hass';
 
 /**
@@ -14,6 +15,10 @@ import { loadBundle } from './fake-hass';
  * - badges-media: the long-name media badges (fixture name, and a long `name` option) in the Home Assistant badge row
  * - tiles-media: the long-name media tile (long friendly name, title and artist) and a short one, in a column that fills the page
  * - room: a room card (list source) with a fan whose preset word is wider than its tile value
+ * - badge-long-value: a fan badge whose preset (its value) is far wider than the row, in the Home Assistant badge row
+ * - light-group: a light group (Living Room Lights, three members) as a tile that opens the sheet (#group-tile) and as a
+ *   light card (#group-card), above a tall spacer so the page can scroll; plus a tile of a five-member group
+ *   (#big-group-tile, two rows of chips, its third member switches only on and off)
  * `?glass=dark|light`. Calls and `location-changed` events are recorded on window.__domains.
  */
 const LONG = 'Upstairs Guest Bathroom Skylight Over The Bathtub Left Side Near The Window';
@@ -55,6 +60,22 @@ const presetFan = FAN_FIXTURES.presetAuto();
 presetFan.entity_id = 'fan.preset_fan';
 presetFan.attributes = { ...presetFan.attributes, friendly_name: 'Preset Fan', preset_mode: 'Extraordinarily long preset' };
 add(presetFan);
+// A fan whose preset word, the badge value, is far wider than a phone.
+const longPresetFan = FAN_FIXTURES.presetAuto();
+longPresetFan.entity_id = 'fan.long_preset_fan';
+longPresetFan.attributes = { ...longPresetFan.attributes, friendly_name: 'Bedroom Fan', preset_mode: 'Night breeze with gentle oscillation and a slow sleep timer for the whole bedroom' };
+add(longPresetFan);
+// The fixture light group and its three members (Ceiling Lights, Living Room RGBWW Lights, Entrance Color + White Lights).
+for (const make of [LIGHT_FIXTURES.group, LIGHT_FIXTURES.colourTemp, LIGHT_FIXTURES.rgbww, LIGHT_FIXTURES.onOffOnly]) add(make());
+const groupId = LIGHT_FIXTURES.group().entity_id;
+for (const make of [LIGHT_FIXTURES.dimmed, LIGHT_FIXTURES.colourHs]) add(make());
+const bigGroup = { ...LIGHT_FIXTURES.group(), entity_id: 'light.e2e_big_group' };
+bigGroup.attributes = {
+  ...bigGroup.attributes,
+  friendly_name: 'Whole House',
+  entity_id: ['light.ceiling_lights', 'light.living_room_rgbww_lights', 'light.entrance_color_white_lights', 'light.kitchen_lights_dimmed', 'light.kitchen_lights'],
+};
+add(bigGroup);
 
 const hass = {
   states,
@@ -123,6 +144,18 @@ try {
     } else if (piece === 'tiles-media') {
       mount('liquid-home-tile', { entity: mediaLong.entity_id, tap_action: 'sheet' }, holder).id = 'long-media-tile';
       mount('liquid-home-tile', { entity: mediaLong.entity_id, name: `${LONG} Speaker`, tap_action: 'sheet' }, holder).id = 'long-media-tile-named';
+    } else if (piece === 'badge-long-value') {
+      const row = document.createElement('div');
+      row.className = 'badges ha';
+      holder.append(row);
+      mount('liquid-home-badge', { entity: longPresetFan.entity_id }, row).dataset.entity = longPresetFan.entity_id;
+    } else if (piece === 'light-group') {
+      mount('liquid-home-tile', { entity: groupId, tap_action: 'sheet' }, holder).id = 'group-tile';
+      mount('liquid-home-light-card', { entity: groupId }, holder).id = 'group-card';
+      mount('liquid-home-tile', { entity: bigGroup.entity_id, tap_action: 'sheet' }, holder).id = 'big-group-tile';
+      const spacer = document.createElement('div');
+      spacer.style.height = '2000px';
+      holder.append(spacer);
     } else if (piece === 'room') {
       const el = mount('liquid-home-room', { title: 'Room', domains: ['light', 'cover', 'fan'], entities: [presetFan.entity_id, cover.entity_id] }, holder);
       el.id = 'room-card';

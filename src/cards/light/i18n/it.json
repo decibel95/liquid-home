@@ -33,7 +33,8 @@
     "hue": "Tonalità {value}",
     "power": "Accendi o spegni {name}",
     "effect": "Effetto: {value}",
-    "member": "{name}: {value}"
+    "member": "{name}: {value}",
+    "memberHint": "Tieni premuto per aprire la luce"
   },
   "effect": {
     "label": "Effetto",

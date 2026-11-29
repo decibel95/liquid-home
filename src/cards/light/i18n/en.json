@@ -33,7 +33,8 @@
     "hue": "Hue {value}",
     "power": "Switch {name}",
     "effect": "Effect: {value}",
-    "member": "{name}: {value}"
+    "member": "{name}: {value}",
+    "memberHint": "Long press to open the light"
   },
   "effect": {
     "label": "Effect",

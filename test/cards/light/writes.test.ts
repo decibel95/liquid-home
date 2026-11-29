@@ -265,7 +265,7 @@ describe('buttons and the toggle', () => {
     expect(h.calls[1]).toEqual({ domain: 'light', service: 'turn_on', data: { entity_id: ids.colourHs } });
   });
 
-  it('on/off-only: a tap toggles, a drag counts as a tap (Q6), Space toggles', async () => {
+  it('on/off-only: a tap toggles, a mouse drag counts as a tap (Q6), a touch drag (a scroll) does not, Space toggles', async () => {
     const h = fakeHass({ echoMs: 0 });
     const el = await h.mount(ids.onOffOnly);
     pointer(el, 'pointerdown', Y0);
@@ -274,9 +274,15 @@ describe('buttons and the toggle', () => {
     expect(h.calls.map((c) => c.service)).toEqual(['turn_off']);
     expect(pill(el).getAttribute('aria-checked')).toBe('false');
     await tick(400, el);
+    // Core 0.6.0: a touch that moves more than 10 px is a page scroll, not a tap.
     pointer(el, 'pointerdown', Y0);
     pointer(el, 'pointermove', Y0 - 80);
     pointer(el, 'pointerup', Y0 - 80);
+    await tick(10, el);
+    expect(h.calls.map((c) => c.service)).toEqual(['turn_off']);
+    pointer(el, 'pointerdown', Y0, 2, 'mouse');
+    pointer(el, 'pointermove', Y0 - 80, 2, 'mouse');
+    pointer(el, 'pointerup', Y0 - 80, 2, 'mouse');
     await tick(10, el);
     expect(h.calls.map((c) => c.service)).toEqual(['turn_off', 'turn_on']);
     await tick(400, el);

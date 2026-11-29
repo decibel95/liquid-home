@@ -56,3 +56,9 @@ export function pruneDefaults<T extends RawConfig>(config: T, defaults: RawConfi
 export function withLook(look: LookConfig | undefined): Required<LookConfig> {
   return { ...defaultLook, ...(look ?? {}) };
 }
+
+/** The longest `write_hold` in seconds (one hour): a longer time in milliseconds would overflow the browser's timer, which then fires at once. */
+export const MAX_WRITE_HOLD = 3600;
+
+/** A checked `write_hold` (seconds, a finite number or NaN): a negative or missing value is `fallback`, a longer one is MAX_WRITE_HOLD. */
+export const writeHold = (hold: number, fallback: number): number => (Number.isFinite(hold) && hold >= 0 ? Math.min(hold, MAX_WRITE_HOLD) : fallback);

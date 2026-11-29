@@ -33,7 +33,8 @@
     "hue": "Tono {value}",
     "power": "Encender o apagar {name}",
     "effect": "Efecto: {value}",
-    "member": "{name}: {value}"
+    "member": "{name}: {value}",
+    "memberHint": "Mantén pulsado para abrir la luz"
   },
   "effect": {
     "label": "Efecto",

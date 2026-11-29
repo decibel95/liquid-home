@@ -128,6 +128,11 @@ describe('liquid-home-sheet', () => {
     expect(sheet.isOpen).toBe(false);
     openLightSheet(h, config());
     const o = await opened();
+    // Core 0.6.0: only a press that starts and ends on the backdrop closes it, so a bare click() does not.
+    o.dialog.click();
+    expect(o.sheet.isOpen).toBe(true);
+    o.dialog.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+    o.dialog.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, composed: true }));
     o.dialog.click();
     expect(o.sheet.isOpen).toBe(false);
   });
@@ -258,7 +263,7 @@ describe('sheet motion (TOK-10, section 2.9)', () => {
     const { text, top } = rules();
     expect(top['dialog[open]'].animation).toMatch(/^lcSheetIn /);
     expect(top['dialog.m-minimal[open]'].animation).toBe('none');
-    expect(text.replace(/\s+/g, ' ')).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ dialog\[open\] \{ animation: none; \} \}/);
+    expect(text.replace(/\s+/g, ' ')).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ dialog\[open\] \{ animation: none; \}/);
   });
 
   it('look.motion minimal puts m-minimal on the dialog', async () => {

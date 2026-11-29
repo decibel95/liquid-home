@@ -33,7 +33,8 @@
     "hue": "Teinte {value}",
     "power": "Allumer ou éteindre {name}",
     "effect": "Effet : {value}",
-    "member": "{name} : {value}"
+    "member": "{name} : {value}",
+    "memberHint": "Appui long pour ouvrir la lumière"
   },
   "effect": {
     "label": "Effet",

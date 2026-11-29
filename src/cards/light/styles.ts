@@ -63,6 +63,13 @@ export const lightCardStyles = css`
     margin-top: 1.5cqw;
     color: var(--lc-fg2);
   }
+  /* D-1: a long press on a member chip opens the light, so holding shows no iOS callout and selects no text. The page
+     still scrolls from a chip (no touch-action here). */
+  .chip.member {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
   .slwrap {
     position: relative;
     flex: none;

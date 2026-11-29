@@ -101,7 +101,7 @@ In the sheet of a media player (from the tile, the badge with `tap_action: sheet
 | `name` | entity name | Name in the header |
 | `controls.sources` | `true` | Shows the Source chip when the player has sources |
 | `controls.sound_modes` | `true` | Shows the Sound mode chip when the player has sound modes |
-| `write_hold` | `10` | Seconds a sent volume, position or choice stays shown without an answer, see [What stays on the pill](#media-hold) |
+| `write_hold` | `10` | Seconds a sent volume, position or choice stays shown without an answer, see [What stays on the pill](#media-hold). At most 3600 |
 | `look` | | `glass`, `blur` and `motion`, see [Theming](/theming). The artwork blur does not follow `look.blur` |
 | `config_version` | `1` | Written by the editor |
 
@@ -131,7 +131,7 @@ The Controls tab. Two switches, Sources and Sound modes, show or hide the chips.
 
 ### Show sent value for {#media-write-hold}
 
-Seconds a sent volume, position or choice stays shown while Home Assistant has not answered. Raise it for a player that is slow to report. Choices: 10 s, 30 s, 60 s. Option: `write_hold`, in seconds. See [What stays on the pill](#media-hold).
+Seconds a sent volume, position or choice stays shown while Home Assistant has not answered. Raise it for a player that is slow to report. Choices: 10 s, 30 s, 60 s. Option: `write_hold`, in seconds (at most 3600, one hour). See [What stays on the pill](#media-hold).
 
 ### Look {#media-look}
 

@@ -126,30 +126,30 @@ describe('scripts/size.mjs', () => {
     expect(r.stdout).toMatch(/1000 bytes raw.*bytes gzip/);
   });
 
-  it('fails above 285,000 bytes raw', () => {
-    const r = run('scripts/size.mjs', file(new Uint8Array(285_001)));
+  it('fails above 290,000 bytes raw', () => {
+    const r = run('scripts/size.mjs', file(new Uint8Array(290_001)));
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain('raw 285001 > 285000');
+    expect(r.stderr).toContain('raw 290001 > 290000');
   });
 
-  it('passes exactly 285,000 bytes raw when it compresses', () => {
-    expect(run('scripts/size.mjs', file(new Uint8Array(285_000))).status).toBe(0);
+  it('passes exactly 290,000 bytes raw when it compresses', () => {
+    expect(run('scripts/size.mjs', file(new Uint8Array(290_000))).status).toBe(0);
   });
 
-  it('passes exactly 84,000 bytes gzip', () => {
-    // noise(83952) gzips to exactly 84,000 bytes
-    expect(run('scripts/size.mjs', file(noise(83_952))).status).toBe(0);
+  it('passes exactly 86,000 bytes gzip', () => {
+    // noise(85952) gzips to exactly 86,000 bytes
+    expect(run('scripts/size.mjs', file(noise(85_952))).status).toBe(0);
   });
 
-  it('fails at 84,001 bytes gzip even when raw is within budget', () => {
-    // noise(83953) gzips to exactly 84,001 bytes
-    const r = run('scripts/size.mjs', file(noise(83_953)));
+  it('fails at 86,001 bytes gzip even when raw is within budget', () => {
+    // noise(85953) gzips to exactly 86,001 bytes
+    const r = run('scripts/size.mjs', file(noise(85_953)));
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain('gzip 84001 > 84000');
+    expect(r.stderr).toContain('gzip 86001 > 86000');
   });
 
   it('prints the standing-rule message when over budget', () => {
-    expect(run('scripts/size.mjs', file(noise(84_500))).stderr).toContain('Raise the budget and record the old value');
+    expect(run('scripts/size.mjs', file(noise(86_500))).stderr).toContain('Raise the budget and record the old value');
   });
 
   it('fails when the bundle does not exist', () => {

@@ -3,6 +3,19 @@
 All notable changes to Liquid Home. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 <!-- #region entries -->
+## 0.4.1
+
+### Fixed
+- Light groups: tap a light's chip to switch that light on or off. Long press the chip to open that light. In a sheet, the sheet then shows that light.
+- No blue box flashes over a button when you tap it on Android.
+- A scroll that starts on an on/off switch no longer flips it.
+- The close, history and other header buttons of a sheet now press in when you tap them, like the power button.
+- The hover shade on a name in a room card and on the rows of the Source and Sound mode lists no longer stays after a tap.
+- Dragging the mouse out of a sheet no longer closes it.
+- Media card in a sheet: with the Source or Sound mode list open, a tap on another button now reaches that button. A tap anywhere else now closes the list.
+- A long badge value is cut short with an ellipsis inside the badge.
+- A very large `write_hold` no longer ends the hold at once. It is capped at 3600 seconds (one hour).
+
 ## 0.4.0
 
 ### Added
