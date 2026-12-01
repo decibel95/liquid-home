@@ -154,7 +154,7 @@ describe('media in the sheet (plan 2.8)', () => {
     btn(sheet, 'repeat')!.click();
     expect(shuffle).toHaveBeenCalledTimes(1);
     expect(repeat).toHaveBeenCalledTimes(1);
-    expect(mediaWriters.refs(ID)).toBeGreaterThan(1);
+    expect(mediaWriters.refs(ID)).toBe(2);
     sheet.close();
     await settle();
     expect(mediaWriters.refs(ID)).toBe(1);
@@ -175,7 +175,7 @@ describe('media in the sheet (plan 2.8)', () => {
 
   it('releases the writer on disconnect', async () => {
     const { sheet } = await open(mediaHass('playing'));
-    expect(mediaWriters.refs(ID)).toBeGreaterThanOrEqual(1);
+    expect(mediaWriters.refs(ID)).toBe(1);
     sheet.remove();
     await settle();
     expect(mediaWriters.refs(ID)).toBe(0);
@@ -183,7 +183,7 @@ describe('media in the sheet (plan 2.8)', () => {
 
   it('releases the writer on a native-only dialog close', async () => {
     const { sheet } = await open(mediaHass('playing'));
-    expect(mediaWriters.refs(ID)).toBeGreaterThanOrEqual(1);
+    expect(mediaWriters.refs(ID)).toBe(1);
     sheet.shadowRoot!.querySelector('dialog')!.close();
     await settle();
     expect(mediaWriters.refs(ID)).toBe(0);

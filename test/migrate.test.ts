@@ -204,3 +204,91 @@ describe('0.3 configs in 0.4', () => {
     expect(await names(withMedia)).toEqual(shown);
   });
 });
+
+describe('0.4 configs in 0.5 (D-19: no config_version bump, every new option additive)', () => {
+  const V04 = {
+    media: { type: CARD_TYPES.media, entity: 'media_player.kitchen', name: 'Kitchen', controls: { sources: false }, write_hold: 30, look: { glass: 'dark' }, config_version: 1 },
+    tileLight: { type: CARD_TYPES.tile, entity: 'light.ceiling_lights', tap_action: 'more-info', config_version: 1 },
+    tileMedia: { type: CARD_TYPES.tile, entity: 'media_player.kitchen', controls: { sound_modes: false }, write_hold: 60, config_version: 1 },
+    badgeLight: { type: CARD_TYPES.badge, entity: 'light.ceiling_lights', icon_only: true, config_version: 1 },
+    badgeMedia: { type: CARD_TYPES.badge, entity: 'media_player.kitchen', tap_action: 'sheet', look: { blur: 12 }, config_version: 1 },
+    roomArea: { type: CARD_TYPES.room, title: 'Living', area: 'living_room', exclude: ['light.ceiling_lights'], config_version: 1, domains: ['light', 'media_player'], source: 'area' },
+    roomList: { type: CARD_TYPES.room, entities: ['light.ceiling_lights', { entity: 'media_player.kitchen', name: 'Radio' }], config_version: 1, source: 'list', domains: ['light', 'media_player'] },
+  } as const;
+  const MODULES: Record<keyof typeof V04, string> = {
+    media: 'media',
+    tileLight: 'tile',
+    tileMedia: 'tile',
+    badgeLight: 'badge',
+    badgeMedia: 'badge',
+    roomArea: 'room',
+    roomList: 'room',
+  };
+
+  it.each(Object.keys(V04) as (keyof typeof V04)[])('%s: migrate, normalize and prune give the same bytes, still config_version 1', async (name) => {
+    const raw = V04[name];
+    const json = JSON.stringify(raw);
+    expect(JSON.stringify(migrateConfig(structuredClone(raw)))).toBe(json);
+    const { normalizeConfig, pruneConfig } = await import(`../src/cards/${MODULES[name]}/config.ts`);
+    const normalized = normalizeConfig(structuredClone(raw));
+    expect(normalized.config_version).toBe(1);
+    expect(normalized).not.toHaveProperty('thresholds');
+    expect(JSON.stringify(pruneConfig(normalized))).toBe(json);
+  });
+
+  /** The media hass with sensors added in the living room (temperature, humidity, an open door), as a 0.5 home has. */
+  async function withSensors() {
+    const { makeMediaHass } = await import('./cards/room/helpers');
+    const plain = makeMediaHass().hass;
+    const add = {
+      'sensor.living_room_temperature': { state: '21.4', attributes: { device_class: 'temperature', unit_of_measurement: '°C', state_class: 'measurement' } },
+      'sensor.living_room_humidity': { state: '48', attributes: { device_class: 'humidity', unit_of_measurement: '%', state_class: 'measurement' } },
+      'binary_sensor.living_room_door': { state: 'on', attributes: { device_class: 'door' } },
+    };
+    const states = { ...plain.states };
+    const entities = { ...plain.entities };
+    for (const [id, s] of Object.entries(add)) {
+      states[id] = { entity_id: id, ...s } as (typeof states)[string];
+      entities[id] = { entity_id: id, platform: 'template', area_id: 'living_room' };
+    }
+    return { plain, sensors: { ...plain, states, entities } };
+  }
+
+  /** The shadow markup without Lit's comment markers. */
+  const markup = (el: Element) => el.shadowRoot!.innerHTML.replace(/<!--[^]*?-->/g, '');
+
+  it.each(['tileLight', 'tileMedia', 'badgeLight', 'badgeMedia'] as const)('%s renders exactly the same with sensors in the home', async (name) => {
+    await import('../src/index');
+    const { plain, sensors } = await withSensors();
+    const tag = String(V04[name].type).replace('custom:', '');
+    const render = async (hass: typeof plain) => {
+      const el = document.createElement(tag) as HTMLElement & { setConfig(c: unknown): void; hass?: unknown; updateComplete: Promise<unknown> };
+      el.setConfig(structuredClone(V04[name]));
+      el.hass = hass;
+      document.body.append(el);
+      await el.updateComplete;
+      const out = markup(el);
+      el.remove();
+      return out;
+    };
+    const before = await render(plain);
+    expect(before.length).toBeGreaterThan(100);
+    expect(await render(sensors)).toBe(before);
+  });
+
+  it.each(['roomArea', 'roomList'] as const)('%s keeps the same members and tiles with sensors in its area', async (name) => {
+    const { mountRoom, tiles, text } = await import('./cards/room/helpers');
+    await import('../src/cards/room');
+    const { plain, sensors } = await withSensors();
+    const names = async (hass: typeof plain) => {
+      const card = mountRoom(structuredClone(V04[name]) as Record<string, unknown>, hass);
+      await card.updateComplete;
+      const out = tiles(card).map((b) => text(b.querySelector('.rname')));
+      card.remove();
+      return out;
+    };
+    const shown = await names(plain);
+    expect(shown.length).toBeGreaterThan(0);
+    expect(await names(sensors)).toEqual(shown);
+  });
+});

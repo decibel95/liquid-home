@@ -527,3 +527,229 @@ test.describe('media sheet header actions, keyboard only', () => {
     expect([o.style === 'none', o.width]).toEqual([false, '2px']);
   });
 });
+
+/** The element with keyboard focus, through open shadow roots, as plain data (inputs and selects have no aria-label). */
+async function activeNode(page: Page): Promise<{ tag: string; label: string | null; data: string | null; text: string }> {
+  return page.evaluate(() => {
+    let el = document.activeElement as HTMLElement | null;
+    while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement as HTMLElement;
+    const data = el ? Object.keys(el.dataset)[0] ?? null : null;
+    return { tag: el?.localName ?? '', label: el?.getAttribute('aria-label') ?? null, data, text: (el?.textContent ?? '').trim().slice(0, 40) };
+  });
+}
+
+/**
+ * H10 (plan 2.13): the sensor card, keyboard only. The sparkline is one tab stop after History: Left and Right move one
+ * bucket, Home and End the ends, Escape returns to live; the live region speaks on keyboard moves only.
+ */
+test.describe('sensor card, keyboard only', () => {
+  const SENSOR = '#slot-sensor [data-glass="dark"] liquid-home-sensor-card';
+  async function openSensor(page: Page): Promise<string[]> {
+    const errors = watchErrors(page);
+    await stubFavicon(page);
+    await page.goto('/dev/?sensor=ramp&glass=dark');
+    await expect(page.locator(`${SENSOR} .lc-spark-card`)).toBeVisible();
+    await page.waitForTimeout(500);
+    return errors;
+  }
+
+  test('Tab visits History, then the sparkline, top to bottom; nothing else in the card is a tab stop', async ({ page }) => {
+    const errors = await openSensor(page);
+    await page.locator(`${SENSOR} h2`).click();
+    await page.keyboard.press('Tab');
+    const history = (await focusedElement(page))!;
+    await page.keyboard.press('Tab');
+    const spark = (await focusedElement(page))!;
+    expect([history.label, history.tag]).toEqual(['History', 'button']);
+    expect([spark.role, spark.label]).toEqual(['img', 'Ramp, last 24 hours, from 14.0 to 17.9 °C']);
+    expect(spark.top, 'the sparkline is below History').toBeGreaterThan(history.top);
+    await page.keyboard.press('Tab');
+    expect((await focusedElement(page))?.role, 'the next stop is outside the card').not.toBe('img');
+    expect(errors.filter((e) => !/Lit is in dev mode|change-in-update/.test(e))).toEqual([]);
+  });
+
+  test('ArrowLeft, ArrowRight, Home, End and Escape move the scrub; the live region speaks the value and the time', async ({ page }) => {
+    await openSensor(page);
+    await page.locator(`${SENSOR} h2`).click();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    const live = page.locator(`${SENSOR} .lc-spark-live`);
+    const sub = page.locator(`${SENSOR} header .sub`);
+    await page.keyboard.press('ArrowLeft');
+    await expect(live).toHaveText(/^1[34]\.\d °C, \d{2}:\d{2}$/);
+    const newest = await live.textContent();
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(() => live.textContent()).not.toBe(newest);
+    await page.keyboard.press('Home');
+    await expect(live).toHaveText(/^14\.[2-5] °C, \d{2}:\d{2}$/);
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('End');
+    await expect(live).toHaveText(newest!);
+    await expect(sub).toHaveText(/^\d{2}:\d{2}, min 14\.0, max 17\.9$/);
+    await page.keyboard.press('Escape');
+    await expect(live).toHaveText('');
+    await expect(sub).toHaveText(/^Updated /);
+  });
+
+  test('the sparkline focus ring is the 2 px outline at offset 2 with the 12 px radius', async ({ page }) => {
+    await openSensor(page);
+    await page.locator(`${SENSOR} h2`).click();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    const ring = await focusedOutline(page);
+    expect([ring.style, ring.width, ring.offset]).toEqual(['solid', '2px', '2px']);
+    expect(await page.locator(`${SENSOR} .lc-spark-card`).evaluate((e) => getComputedStyle(e).borderTopLeftRadius)).toBe('12px');
+  });
+
+  test('the ring is not drawn after a mouse press on the sparkline (:focus-visible only)', async ({ page }) => {
+    await openSensor(page);
+    await page.locator(`${SENSOR} .lc-spark-card`).click({ position: { x: 60, y: 30 } });
+    const ring = await focusedOutline(page);
+    expect(ring.style === 'none' || ring.width === '0px').toBe(true);
+  });
+});
+
+/**
+ * H10 (plan 2.13): the device card, keyboard only. The fold heads are buttons (Enter and Space), collapsed rows are not
+ * reachable, a row opens the sheet and Escape returns focus to the row.
+ */
+test.describe('device card, keyboard only', () => {
+  const DEVICE = '#slot-device [data-glass="dark"] liquid-home-device-card';
+  async function openDevice(page: Page, cell = 'multisensor'): Promise<string[]> {
+    const errors = watchErrors(page);
+    await stubFavicon(page);
+    await page.goto(`/dev/?device=${cell}&glass=dark`);
+    await expect(page.locator(`${DEVICE} button.mitem`).first()).toBeVisible();
+    await page.waitForTimeout(500);
+    return errors;
+  }
+  const labels = async (page: Page, count: number): Promise<(string | null)[]> => {
+    const out: (string | null)[] = [];
+    for (let i = 0; i < count; i++) {
+      await page.keyboard.press('Tab');
+      out.push((await focusedElement(page))?.label ?? null);
+    }
+    return out;
+  };
+
+  test('Tab visits the battery pill, History, then the rows of the open sections in order; the fold heads come after Sensors', async ({ page }) => {
+    await openDevice(page);
+    await page.locator(`${DEVICE} h2`).click();
+    const seen = await labels(page, 17);
+    expect(seen.slice(0, 5)).toEqual(['Battery 87%', 'History', 'Child lock, Off', 'Indicator LED, On', 'Light, On']);
+    expect(seen.slice(5, 16)).toHaveLength(11);
+    expect(seen.slice(16)).toEqual(['Configuration, 4']);
+  });
+
+  test('Enter and Space on a fold head open and close its section; the rows enter the tab order only while it is open', async ({ page }) => {
+    await openDevice(page);
+    const head = page.locator(`${DEVICE} button.shead[aria-controls="fold-config"]`);
+    await head.focus();
+    await expect(head).toHaveAttribute('aria-expanded', 'false');
+    await page.keyboard.press('Enter');
+    await expect(head).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Tab');
+    expect((await focusedElement(page))?.label).toBe('Humidity offset, 0%');
+    await head.focus();
+    await page.keyboard.press('Space');
+    await expect(head).toHaveAttribute('aria-expanded', 'false');
+    await page.keyboard.press('Tab');
+    expect((await focusedElement(page))?.label, 'collapsed: the next stop is Diagnostic').toBe('Diagnostic, 4');
+  });
+
+  test('the fold head and the rows show the 2 px focus ring on keyboard focus', async ({ page }) => {
+    await openDevice(page);
+    await page.locator(`${DEVICE} button.shead[aria-controls="fold-config"]`).focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    const head = await focusedOutline(page);
+    expect([head.style, head.width]).toEqual(['solid', '2px']);
+    await page.keyboard.press('Shift+Tab');
+    const row = await focusedOutline(page);
+    expect([row.style, row.width], 'a row uses the core menu ring').toEqual(['solid', '2px']);
+  });
+
+  test('Enter on a sensor row opens the sheet with the sensor card; Escape closes it and focus returns to the row', async ({ page }) => {
+    await openDevice(page);
+    const row = page.locator(`${DEVICE} button.mitem[data-entity="sensor.multisensor_temperature"]`);
+    await row.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('liquid-home-sheet liquid-home-sensor-card')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect.poll(() => page.locator('liquid-home-sheet').evaluate((el) => (el as HTMLElement & { isOpen: boolean }).isOpen)).toBe(false);
+    await expect.poll(async () => (await focusedElement(page))?.label).toBe('Temperature, 21.4 °C');
+  });
+
+  test('the row sparklines are not tab stops', async ({ page }) => {
+    await openDevice(page);
+    const stops = await page.locator(`${DEVICE} .lc-spark-row`).evaluateAll((els) => els.filter((e) => e.getAttribute('tabindex') !== null).length);
+    expect(stops).toBe(0);
+  });
+});
+
+/**
+ * H10 (plan 2.13): the thresholds editor of the sensor card, keyboard only: add a rule (focus lands on its value), type a
+ * limit, pick a colour with the arrow keys, remove the rule (focus lands on the next control). The harness shows the YAML the
+ * editor saves next to it.
+ */
+test.describe('sensor card thresholds editor, keyboard only', () => {
+  const ROW = '[data-editor="liquid-home-sensor-card-editor"]';
+  const EDITOR = `${ROW} liquid-home-sensor-card-editor`;
+  const yaml = (page: Page) => page.locator(`${ROW} pre`).textContent();
+
+  async function openEditor(page: Page): Promise<string[]> {
+    const errors = watchErrors(page);
+    await stubFavicon(page);
+    await page.goto('/dev/');
+    await page.waitForSelector(EDITOR);
+    await page.waitForTimeout(1200);
+    return errors;
+  }
+
+  test('Tab walks the two rules in visual order: when, value, colour, remove, and ends on Add rule', async ({ page }) => {
+    await openEditor(page);
+    await page.locator(`${EDITOR} [data-rule] select`).first().focus();
+    const seen: string[] = [];
+    for (let i = 0; i < 8; i++) {
+      await page.keyboard.press('Tab');
+      const n = await activeNode(page);
+      seen.push(n.data ? `${n.tag}[data-${n.data}]` : n.label ? `${n.tag}:${n.label}` : n.tag);
+    }
+    expect(seen).toEqual(['input[data-value]', 'select', 'button[data-remove]', 'select', 'input[data-value]', 'select', 'button[data-remove]', 'button[data-addRule]']);
+  });
+
+  test('Add rule adds a rule and puts focus on its value; typing a limit and Tab saves it; the arrow keys pick the colour', async ({ page }) => {
+    const errors = await openEditor(page);
+    await page.locator(`${EDITOR} [data-add-rule]`).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator(`${EDITOR} [data-rule]`)).toHaveCount(3);
+    expect((await activeNode(page)).data, 'focus is on the new rule value').toBe('value');
+    await page.keyboard.press('Control+a');
+    await page.keyboard.type('25');
+    await page.keyboard.press('Tab');
+    await expect.poll(() => yaml(page)).toContain('above: 25');
+    // The colour select follows: ArrowDown moves from Warn to Alert.
+    expect((await activeNode(page)).tag).toBe('select');
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(() => yaml(page)).toMatch(/above: 25\n\s+colour: alert$/);
+    expect(errors).toEqual([]);
+  });
+
+  test('Remove on the last rule removes it and puts focus on Add rule; on a middle rule focus goes to the next Remove', async ({ page }) => {
+    await openEditor(page);
+    await page.locator(`${EDITOR} [data-remove]`).nth(1).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator(`${EDITOR} [data-rule]`)).toHaveCount(1);
+    expect((await activeNode(page)).data, 'focus lands on Add rule').toBe('addRule');
+    await expect.poll(() => yaml(page)).not.toContain('above: 22');
+    await page.locator(`${EDITOR} [data-add-rule]`).focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Control+a');
+    await page.keyboard.type('30');
+    await page.keyboard.press('Tab');
+    await page.locator(`${EDITOR} [data-remove]`).first().focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator(`${EDITOR} [data-rule]`)).toHaveCount(1);
+    expect((await activeNode(page)).label, 'focus goes to the remove button that took its place').toBe('Remove rule 1');
+  });
+});

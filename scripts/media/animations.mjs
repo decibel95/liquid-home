@@ -9,6 +9,7 @@ const HOLD = 450;
 const slider = 'liquid-home-light-card .lc-slider';
 const coverSlider = 'liquid-home-cover-card .lc-slider';
 const seekSlider = 'liquid-home-media-card .lc-slider-h';
+const sparkline = 'liquid-home-sensor-card .lc-spark-scrub';
 
 /**
  * Reusable interaction segments. Every one ends in the state it started in, so any sequence
@@ -35,6 +36,23 @@ export const steps = {
     await p.dragThrough([{ x, y }, { x: x + to * 0.7, y }, { x: x + to * 1.1, y }, { x: x + to, y }], 380);
     await sleep(1400);
   },
+  /** Glide over the sparkline from its left to its right edge and back to the middle, pause on the way, then leave it (live again). */
+  async scrubLine(page, p, selector = sparkline) {
+    const box = await page.locator(selector).first().boundingBox();
+    if (!box) throw new Error(`No box for ${selector}`);
+    const y = box.y + box.height / 2;
+    const at = (f) => box.x + box.width * f;
+    await p.move(at(0.04), y, 600);
+    await sleep(500);
+    await p.move(at(0.4), y, 1500);
+    await sleep(700);
+    await p.move(at(0.96), y, 1800);
+    await sleep(700);
+    await p.move(at(0.55), y, 1000);
+    await sleep(500);
+    await p.move(at(0.55), y + 120, 500);
+    await sleep(700);
+  },
 };
 
 /**
@@ -58,6 +76,13 @@ export const ANIMATIONS = {
     query: { live: '1' },
     first: (page) => centerOf(page, seekSlider).then((c) => ({ x: c.x - 40, y: c.y + 90 })),
     run: (page, p) => steps.dragSeek(page, p),
+  },
+  // The sensor card line scrubbed: the pointer glides over it, the readout and the subline follow, then it returns to live.
+  'sensor-scrub': {
+    scene: 'sensor',
+    query: { single: '1' },
+    first: (page) => centerOf(page, sparkline).then((c) => ({ x: c.x, y: c.y + 110 })),
+    run: (page, p) => steps.scrubLine(page, p),
   },
 };
 

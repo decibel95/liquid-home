@@ -1,0 +1,21 @@
+{
+  "card": {
+    "name": "Tarjeta de dispositivo",
+    "description": "Tarjeta de cristal para un dispositivo: todas sus entidades en secciones, con la batería en la cabecera.",
+    "notFound": "Dispositivo no encontrado: {device}",
+    "empty": "No hay entidades que mostrar"
+  },
+  "section": {
+    "controls": "Controles",
+    "sensors": "Sensores",
+    "config": "Configuración",
+    "diagnostic": "Diagnóstico"
+  },
+  "sub": {
+    "entities": "{n} entidades",
+    "entity": "1 entidad"
+  },
+  "aria": {
+    "battery": "Batería {value}"
+  }
+}

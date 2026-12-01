@@ -1,7 +1,7 @@
 {
   "product": {
     "name": "Liquid Home",
-    "description": "Cartes en verre pour les lumières, volets, ventilateurs et lecteurs multimédias de Home Assistant"
+    "description": "Cartes en verre pour les lumières, volets, ventilateurs, lecteurs multimédias, capteurs et appareils de Home Assistant"
   },
   "common": {
     "commandFailed": "Échec de la commande"
@@ -32,7 +32,7 @@
     "tapCard": "Ouvrir la carte",
     "tapMoreInfo": "Plus d'infos",
     "tapNothing": "Rien",
-    "tileHint": "Les options de carte dans la configuration de la tuile s'appliquent à la carte qu'elle ouvre : modes et effets pour une lumière, préréglages pour un ventilateur, sources et modes sonores pour un lecteur multimédia, et l'affichage de la valeur envoyée pour une lumière, un volet, un ventilateur ou un lecteur multimédia.",
+    "tileHint": "Les options de carte dans la configuration de la tuile s'appliquent à la carte qu'elle ouvre : modes et effets pour une lumière, préréglages pour un ventilateur, sources et modes sonores pour un lecteur multimédia, seuils et heures à afficher pour un capteur, et l'affichage de la valeur envoyée pour une lumière, un volet, un ventilateur ou un lecteur multimédia.",
     "iconOnly": "Icône seule",
     "title": "Titre",
     "source": "Source",
@@ -71,6 +71,30 @@
     "sourceCount": "{n} sources",
     "soundModes": "Modes sonores",
     "soundModeCount": "{n} modes sonores",
-    "notSupportedPlayer": "Non pris en charge par ce lecteur multimédia"
+    "notSupportedPlayer": "Non pris en charge par ce lecteur multimédia",
+    "sensors": "Capteurs",
+    "chooseSensor": "Choisissez un capteur",
+    "hoursToShow": "Heures à afficher",
+    "hoursHint": "Au-delà de 48 heures, il faut des statistiques à long terme ; les capteurs qui n'en ont pas affichent 48 heures au plus.",
+    "thresholds": "Seuils",
+    "below": "En dessous",
+    "above": "Au-dessus",
+    "colourCool": "Frais",
+    "colourWarn": "Avertissement",
+    "colourAlert": "Alerte",
+    "when": "Quand",
+    "value": "Valeur",
+    "valueUnit": "Valeur ({unit})",
+    "colour": "Couleur",
+    "addRule": "Ajouter une règle",
+    "removeRuleN": "Supprimer la règle {n}",
+    "thresholdsHint": "Les règles sont vérifiées de haut en bas et la première qui correspond fixe la couleur ; sans correspondance, la couleur est neutre. Les valeurs sont dans l'unité qu'affiche la carte.",
+    "device": "Appareil",
+    "chooseDevice": "Choisissez un appareil",
+    "nameHintDevice": "Vide : le nom de l'appareil est utilisé.",
+    "showDiagnostic": "Afficher le diagnostic",
+    "showHidden": "Afficher les cachées",
+    "sparklines": "Minigraphiques",
+    "showSensors": "Afficher la température, l'humidité et les alertes"
   }
 }

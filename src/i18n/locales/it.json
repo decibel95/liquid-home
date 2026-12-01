@@ -1,7 +1,7 @@
 {
   "product": {
     "name": "Liquid Home",
-    "description": "Schede in vetro per le luci, le tapparelle, i ventilatori e i lettori multimediali di Home Assistant"
+    "description": "Schede in vetro per le luci, le tapparelle, i ventilatori, i lettori multimediali, i sensori e i dispositivi di Home Assistant"
   },
   "common": {
     "commandFailed": "Comando non riuscito"
@@ -32,7 +32,7 @@
     "tapCard": "Apri la scheda",
     "tapMoreInfo": "Più info",
     "tapNothing": "Niente",
-    "tileHint": "Le opzioni della scheda nella configurazione del riquadro valgono per la scheda che apre: modalità ed effetti per una luce, preimpostazioni per un ventilatore, sorgenti e modalità audio per un lettore multimediale, e la visualizzazione del valore inviato per una luce, una tapparella, un ventilatore o un lettore multimediale.",
+    "tileHint": "Le opzioni della scheda nella configurazione del riquadro valgono per la scheda che apre: modalità ed effetti per una luce, preimpostazioni per un ventilatore, sorgenti e modalità audio per un lettore multimediale, soglie e ore da mostrare per un sensore, e la visualizzazione del valore inviato per una luce, una tapparella, un ventilatore o un lettore multimediale.",
     "iconOnly": "Solo icona",
     "title": "Titolo",
     "source": "Origine",
@@ -71,6 +71,30 @@
     "sourceCount": "{n} sorgenti",
     "soundModes": "Modalità audio",
     "soundModeCount": "{n} modalità audio",
-    "notSupportedPlayer": "Non supportato da questo lettore multimediale"
+    "notSupportedPlayer": "Non supportato da questo lettore multimediale",
+    "sensors": "Sensori",
+    "chooseSensor": "Scegli un sensore",
+    "hoursToShow": "Ore da mostrare",
+    "hoursHint": "Oltre 48 ore servono le statistiche a lungo termine; i sensori che non le hanno mostrano al massimo 48 ore.",
+    "thresholds": "Soglie",
+    "below": "Sotto",
+    "above": "Sopra",
+    "colourCool": "Fresco",
+    "colourWarn": "Avviso",
+    "colourAlert": "Allarme",
+    "when": "Quando",
+    "value": "Valore",
+    "valueUnit": "Valore ({unit})",
+    "colour": "Colore",
+    "addRule": "Aggiungi regola",
+    "removeRuleN": "Rimuovi regola {n}",
+    "thresholdsHint": "Le regole vengono controllate dall'alto verso il basso e la prima che corrisponde imposta il colore; senza corrispondenza resta neutro. I valori sono nell'unità che mostra la scheda.",
+    "device": "Dispositivo",
+    "chooseDevice": "Scegli un dispositivo",
+    "nameHintDevice": "Vuoto usa il nome del dispositivo.",
+    "showDiagnostic": "Mostra diagnostica",
+    "showHidden": "Mostra nascoste",
+    "sparklines": "Minigrafici",
+    "showSensors": "Mostra temperatura, umidità e allarmi"
   }
 }

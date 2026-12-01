@@ -1,7 +1,7 @@
 {
   "product": {
     "name": "Liquid Home",
-    "description": "Glazen kaarten voor Home Assistant-lampen, -bedekkingen, -ventilatoren en -mediaspelers"
+    "description": "Glazen kaarten voor Home Assistant-lampen, -bedekkingen, -ventilatoren, -mediaspelers, -sensoren en -apparaten"
   },
   "common": {
     "commandFailed": "Opdracht mislukt"
@@ -32,7 +32,7 @@
     "tapCard": "Kaart openen",
     "tapMoreInfo": "Meer info",
     "tapNothing": "Niets",
-    "tileHint": "Kaartopties in de tegelconfiguratie gelden voor de kaart die de tegel opent: modi en effecten voor een lamp, voorinstellingen voor een ventilator, bronnen en geluidsmodi voor een mediaspeler, en de weergave van de verzonden waarde voor een lamp, bedekking, ventilator of mediaspeler.",
+    "tileHint": "Kaartopties in de tegelconfiguratie gelden voor de kaart die de tegel opent: modi en effecten voor een lamp, voorinstellingen voor een ventilator, bronnen en geluidsmodi voor een mediaspeler, drempels en aantal uren voor een sensor, en de weergave van de verzonden waarde voor een lamp, bedekking, ventilator of mediaspeler.",
     "iconOnly": "Alleen pictogram",
     "title": "Titel",
     "source": "Bron",
@@ -71,6 +71,30 @@
     "sourceCount": "{n} bronnen",
     "soundModes": "Geluidsmodi",
     "soundModeCount": "{n} geluidsmodi",
-    "notSupportedPlayer": "Niet ondersteund door deze mediaspeler"
+    "notSupportedPlayer": "Niet ondersteund door deze mediaspeler",
+    "sensors": "Sensoren",
+    "chooseSensor": "Kies een sensor",
+    "hoursToShow": "Aantal uren",
+    "hoursHint": "Meer dan 48 uur vraagt langetermijnstatistieken; sensoren zonder tonen hoogstens 48 uur.",
+    "thresholds": "Drempels",
+    "below": "Onder",
+    "above": "Boven",
+    "colourCool": "Koel",
+    "colourWarn": "Waarschuwing",
+    "colourAlert": "Alarm",
+    "when": "Wanneer",
+    "value": "Waarde",
+    "valueUnit": "Waarde ({unit})",
+    "colour": "Kleur",
+    "addRule": "Regel toevoegen",
+    "removeRuleN": "Regel {n} verwijderen",
+    "thresholdsHint": "Regels worden van boven naar beneden gecontroleerd en de eerste die past bepaalt de kleur; geen match is neutraal. Waarden staan in de eenheid die de kaart toont.",
+    "device": "Apparaat",
+    "chooseDevice": "Kies een apparaat",
+    "nameHintDevice": "Leeg gebruikt de naam van het apparaat.",
+    "showDiagnostic": "Diagnose tonen",
+    "showHidden": "Verborgen tonen",
+    "sparklines": "Minigrafieken",
+    "showSensors": "Temperatuur, luchtvochtigheid en meldingen tonen"
   }
 }

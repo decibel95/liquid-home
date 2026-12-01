@@ -1,7 +1,7 @@
 {
   "product": {
     "name": "Liquid Home",
-    "description": "Glaskarten für Lichter, Rollläden, Ventilatoren und Mediaplayer in Home Assistant"
+    "description": "Glaskarten für Lichter, Rollläden, Ventilatoren, Mediaplayer, Sensoren und Geräte in Home Assistant"
   },
   "common": {
     "commandFailed": "Befehl fehlgeschlagen"
@@ -32,7 +32,7 @@
     "tapCard": "Karte öffnen",
     "tapMoreInfo": "Mehr Infos",
     "tapNothing": "Nichts",
-    "tileHint": "Kartenoptionen in der Kachelkonfiguration gelten für die Karte, die die Kachel öffnet: Modi und Effekte für ein Licht, Voreinstellungen für einen Ventilator, Quellen und Klangmodi für einen Mediaplayer und die Anzeige des gesendeten Werts für Licht, Rollladen, Ventilator oder Mediaplayer.",
+    "tileHint": "Kartenoptionen in der Kachelkonfiguration gelten für die Karte, die die Kachel öffnet: Modi und Effekte für ein Licht, Voreinstellungen für einen Ventilator, Quellen und Klangmodi für einen Mediaplayer, Schwellenwerte und anzuzeigende Stunden für einen Sensor und die Anzeige des gesendeten Werts für Licht, Rollladen, Ventilator oder Mediaplayer.",
     "iconOnly": "Nur Symbol",
     "title": "Titel",
     "source": "Quelle",
@@ -71,6 +71,30 @@
     "sourceCount": "{n} Quellen",
     "soundModes": "Klangmodi",
     "soundModeCount": "{n} Klangmodi",
-    "notSupportedPlayer": "Von diesem Mediaplayer nicht unterstützt"
+    "notSupportedPlayer": "Von diesem Mediaplayer nicht unterstützt",
+    "sensors": "Sensoren",
+    "chooseSensor": "Wähle einen Sensor",
+    "hoursToShow": "Anzuzeigende Stunden",
+    "hoursHint": "Mehr als 48 Stunden brauchen Langzeitstatistiken; Sensoren ohne sie zeigen höchstens 48 Stunden.",
+    "thresholds": "Schwellenwerte",
+    "below": "Unter",
+    "above": "Über",
+    "colourCool": "Kühl",
+    "colourWarn": "Warnung",
+    "colourAlert": "Alarm",
+    "when": "Wenn",
+    "value": "Wert",
+    "valueUnit": "Wert ({unit})",
+    "colour": "Farbe",
+    "addRule": "Regel hinzufügen",
+    "removeRuleN": "Regel {n} entfernen",
+    "thresholdsHint": "Die Regeln werden von oben nach unten geprüft und die erste passende legt die Farbe fest; ohne Treffer bleibt sie neutral. Die Werte stehen in der Einheit, die die Karte anzeigt.",
+    "device": "Gerät",
+    "chooseDevice": "Wähle ein Gerät",
+    "nameHintDevice": "Leer verwendet den Namen des Geräts.",
+    "showDiagnostic": "Diagnose anzeigen",
+    "showHidden": "Versteckte anzeigen",
+    "sparklines": "Minidiagramme",
+    "showSensors": "Temperatur, Luftfeuchtigkeit und Warnungen anzeigen"
   }
 }

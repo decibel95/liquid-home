@@ -22,6 +22,8 @@ export interface RoomConfig {
   /** The domains this room shows (P2-CHO-17, P3-CHO-22): a subset of light, cover, fan and media_player, default light only. */
   domains?: RoomDomain[];
   area?: string;
+  /** Area rooms only: the temperature and humidity line and the alert chips (P4-CHO-19 A). Default true; only `false` is written. */
+  show_sensors?: boolean;
   power_entity?: string;
   entities?: (string | RoomEntry)[];
   exclude?: string[];
@@ -68,9 +70,9 @@ export function normalizeConfig(raw: RawConfig): RoomConfig {
  * form are unchanged.
  */
 export const pruneConfig = (config: RoomConfig): Partial<RoomConfig> => {
-  const { domains, ...rest } = pruneDefaults(config, defaultConfig);
+  const { domains, show_sensors, ...rest } = pruneDefaults(config, defaultConfig);
   const own = roomDomains(domains);
-  return { ...rest, ...(domains && own.join() !== DEFAULT_DOMAINS.join() ? { domains: own } : {}), source: config.source };
+  return { ...rest, ...(show_sensors === false ? { show_sensors } : {}), ...(domains && own.join() !== DEFAULT_DOMAINS.join() ? { domains: own } : {}), source: config.source };
 };
 
 /** The `entities` list as entries: a string is an entity id, an object carries an optional name. Anything else is dropped. */

@@ -921,6 +921,8 @@ describe('every editor', () => {
     [TAGS.roomEditor, { type: CARD_TYPES.room, area: AREA }],
     [TAGS.coverEditor, { type: CARD_TYPES.cover, entity: 'cover.hall_window' }],
     [TAGS.fanEditor, { type: CARD_TYPES.fan, entity: 'fan.lh_fixture_ten' }],
+    [TAGS.sensorEditor, { type: CARD_TYPES.sensor, entity: 'sensor.outside_temperature', thresholds: [{ below: 5, colour: 'cool' }] }],
+    [TAGS.deviceEditor, { type: CARD_TYPES.device, device: 'dev_light.ceiling_lights' }],
   ];
   it.each(editors)('%s does not save anything on setConfig', async (tag, cfg) => {
     const { fired } = await mount(tag, cfg);

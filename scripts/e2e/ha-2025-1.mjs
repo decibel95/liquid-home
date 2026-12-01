@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 /**
- * Minimum-version smoke test (plan P18 and 2.12, local only): a throwaway Home Assistant 2025.1.4 container with the demo
- * integration and the Liquid Home bundle, a Playwright check that the cards render (light, cover, fan, media, tile, room,
- * badge) and a check that the HA card editor opens for each of them (the media card editor included), with no Liquid Home
- * console error. Demo lights, covers, fans and media players (modern template lights do not exist in 2025.1). The container
+ * Minimum-version smoke test (plan P18, 2.12 and 2.13, local only): a throwaway Home Assistant 2025.1.4 container with the
+ * demo integration and the Liquid Home bundle, a Playwright check that the cards render (light, cover, fan, media, tile,
+ * room, badge and, since 0.5, the sensor card for a sensor and a binary sensor, the device card, a sensor tile and a sensor
+ * badge) and a check that the HA card editor opens for each of them (the media, sensor and device card editors included),
+ * with no Liquid Home console error. The 0.5 part also reads what HA 2025.1 gives the cards: `hass.connection` (the js-websocket
+ * 9.4.0 connection of that frontend), no `parent_device_id` in the device registry, no `formatEntityStateToParts`. Demo lights, covers, fans and media players (modern template lights do not exist in 2025.1). The container
  * is created with --pull=never from the local image (by digest) and always removed by `down` (`all` does it in a finally).
  *
  * Usage: node scripts/e2e/ha-2025-1.mjs <up | onboard | run | down | all>
@@ -47,6 +49,10 @@ const LIGHTS = {
 const COVERS = { hall: 'cover.hall_window', living: 'cover.living_room_window', kitchen: 'cover.kitchen_window', pergola: 'cover.pergola_roof' };
 const MEDIA = { living: 'media_player.living_room', kitchen: 'media_player.kitchen', lounge: 'media_player.lounge_room' };
 const FANS = { living: 'fan.living_room_fan', ceiling: 'fan.ceiling_fan', preset: 'fan.preset_only_limited_fan' };
+/** 0.5: the demo sensors and binary sensors, and the demo device they sit on (its registry id is looked up at onboarding). */
+const SENSORS = { temperature: 'sensor.outside_temperature', humidity: 'sensor.outside_humidity' };
+const BINARY = { wet: 'binary_sensor.basement_floor_wet' };
+const DEVICE_NAME = 'Outside Temperature';
 
 const docker = (args, opts = {}) => spawnSync('docker', args, { encoding: 'utf8', ...opts });
 const log = (...a) => console.log('[ha-2025.1]', ...a);
@@ -128,7 +134,7 @@ async function ws(token, commands) {
   return results;
 }
 
-function dashboardConfig() {
+function dashboardConfig(deviceId) {
   const look = { glass: 'dark' };
   return {
     title: 'Liquid Home smoke',
@@ -140,8 +146,10 @@ function dashboardConfig() {
           { type: 'custom:liquid-home-badge', entity: LIGHTS.kitchen, tap_action: 'sheet', look },
           { type: 'custom:liquid-home-badge', entity: FANS.living, tap_action: 'sheet', look },
           { type: 'custom:liquid-home-badge', entity: MEDIA.kitchen, tap_action: 'sheet', look },
+          { type: 'custom:liquid-home-badge', entity: SENSORS.temperature, look },
         ],
-        // The order matters: the editor check addresses the cards by index (light 0, tile 1, room 2, cover 3, fan 4, media card 7).
+        // The order matters: the editor check addresses the cards by index (light 0, tile 1, room 2, cover 3, fan 4, media card 7,
+        // sensor card 10, device card 12).
         cards: [
           { type: 'custom:liquid-home-light-card', entity: LIGHTS.ceiling, look },
           { type: 'custom:liquid-home-tile', entity: LIGHTS.office, look },
@@ -153,6 +161,10 @@ function dashboardConfig() {
           { type: 'custom:liquid-home-media-card', entity: MEDIA.living, look },
           { type: 'custom:liquid-home-tile', entity: MEDIA.kitchen, tap_action: 'sheet', look },
           { type: 'custom:liquid-home-room', title: 'Media room', domains: ['media_player'], entities: [MEDIA.kitchen, MEDIA.lounge], look },
+          { type: 'custom:liquid-home-sensor-card', entity: SENSORS.temperature, thresholds: [{ below: 19, colour: 'cool' }, { above: 24, colour: 'warn' }], look },
+          { type: 'custom:liquid-home-sensor-card', entity: BINARY.wet, look },
+          { type: 'custom:liquid-home-device-card', device: deviceId, look },
+          { type: 'custom:liquid-home-tile', entity: SENSORS.temperature, tap_action: 'sheet', look },
         ],
       },
     ],
@@ -169,24 +181,30 @@ async function onboard() {
   for (const step of ['core_config', 'analytics']) await post(`/api/onboarding/${step}`, {}, t);
   await post('/api/onboarding/integration', { client_id: CLIENT_ID, redirect_uri: CLIENT_ID }, t);
   log('onboarding done (throwaway user stored in the config dir, not printed)');
-  await ws(t, [
-    { type: 'lovelace/resources/create', res_type: 'module', url: RESOURCE_URL },
-    { type: 'lovelace/config/save', config: dashboardConfig() },
-  ]);
-  // The demo platforms finish setting up after the onboarding call returns: wait until the media players exist.
+  // The demo platforms finish setting up after the onboarding call returns: wait until the media players and the demo
+  // sensors exist, then look up the registry id of the demo device the device card is configured with.
   let ids = new Set();
   for (let i = 0; i < 45; i++) {
     const [states] = await ws(t, [{ type: 'get_states' }]);
     ids = new Set(states.map((x) => x.entity_id));
-    if (Object.values(MEDIA).every((id) => ids.has(id))) break;
+    if ([...Object.values(MEDIA), ...Object.values(SENSORS), ...Object.values(BINARY)].every((id) => ids.has(id))) break;
     await sleep(2000);
   }
-  const missing = Object.values(MEDIA).filter((id) => !ids.has(id));
+  const missing = [...Object.values(MEDIA), ...Object.values(SENSORS), ...Object.values(BINARY)].filter((id) => !ids.has(id));
   if (missing.length) throw new Error(`the demo integration of this HA version has no ${missing.join(', ')} after 90 s; media players: ${[...ids].filter((i) => i.startsWith('media_player.')).join(', ')}`);
-  log(`resource ${RESOURCE_URL} and the dashboard installed; demo media players: ${[...ids].filter((i) => i.startsWith('media_player.')).join(', ')}`);
+  const [devices] = await ws(t, [{ type: 'config/device_registry/list' }]);
+  const device = devices.find((d) => (d.name_by_user ?? d.name) === DEVICE_NAME);
+  if (!device) throw new Error(`no device named "${DEVICE_NAME}" in the device registry: ${devices.map((d) => d.name).join(', ')}`);
+  writeFileSync(join(DIR, '.e2e-device.json'), JSON.stringify({ id: device.id, keys: Object.keys(device) }));
+  await ws(t, [
+    { type: 'lovelace/resources/create', res_type: 'module', url: RESOURCE_URL },
+    { type: 'lovelace/config/save', config: dashboardConfig(device.id) },
+  ]);
+  log(`resource ${RESOURCE_URL} and the dashboard installed; demo media players: ${[...ids].filter((i) => i.startsWith('media_player.')).join(', ')}; device "${DEVICE_NAME}" found`);
 }
 
 /** Runs in the page: finds an element by tag through open shadow roots. */
+const deepFindAll = `(tag) => { const out = []; const walk = (root) => { for (const el of root.querySelectorAll('*')) { if (el.localName === tag) out.push(el); if (el.shadowRoot) walk(el.shadowRoot); } }; walk(document); return out; }`;
 const deepFind = `(tag) => { const walk = (root) => { for (const el of root.querySelectorAll('*')) { if (el.localName === tag) return el; if (el.shadowRoot) { const f = walk(el.shadowRoot); if (f) return f; } } return null; }; return walk(document); }`;
 
 async function run() {
@@ -200,6 +218,7 @@ async function run() {
   const hassTokens = { ...user.tokens, access_token: fresh.access_token, expires_in: fresh.expires_in, expires: Date.now() + fresh.expires_in * 1000, hassUrl: BASE, clientId: CLIENT_ID };
 
   const browser = await chromium.launch({ headless: true, args: ['--force-color-profile=srgb'] });
+  const pip = docker(['exec', NAME, 'pip', 'show', 'home-assistant-frontend']).stdout.match(/^Version: (.+)$/m);
   const context = await browser.newContext({ viewport: { width: 1400, height: 1000 }, colorScheme: 'dark' });
   await context.addInitScript((tokens) => localStorage.setItem('hassTokens', JSON.stringify(tokens)), hassTokens);
   const page = await context.newPage();
@@ -209,10 +228,10 @@ async function run() {
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && events.push({ phase, kind: m.type(), text: m.text().slice(0, 300), url: m.location().url }));
   page.on('pageerror', (e) => events.push({ phase, kind: 'pageerror', text: `${e.name}: ${e.message}`.slice(0, 300), stack: (e.stack || '').split('\n').slice(0, 3).join(' | ') }));
 
-  const report = { ha: '2025.1.4', cards: {}, editors: {} };
+  const report = { ha: '2025.1.4', frontend: pip ? pip[1] : 'unknown', cards: {}, editors: {} };
   await page.goto(`${BASE}/lovelace/smoke`, { waitUntil: 'load' });
   const find = (tag) => page.evaluateHandle(`(${deepFind})(${JSON.stringify(tag)})`);
-  const tags = { light: 'liquid-home-light-card', tile: 'liquid-home-tile', room: 'liquid-home-room', badge: 'liquid-home-badge', cover: 'liquid-home-cover-card', fan: 'liquid-home-fan-card', media: 'liquid-home-media-card' };
+  const tags = { light: 'liquid-home-light-card', tile: 'liquid-home-tile', room: 'liquid-home-room', badge: 'liquid-home-badge', cover: 'liquid-home-cover-card', fan: 'liquid-home-fan-card', media: 'liquid-home-media-card', sensor: 'liquid-home-sensor-card', device: 'liquid-home-device-card' };
   for (const [key, tag] of Object.entries(tags)) {
     try {
       await page.waitForFunction(`(() => { const el = (${deepFind})(${JSON.stringify(tag)}); return !!el && !!el.shadowRoot && el.shadowRoot.querySelector('button, [role="slider"]'); })()`, null, { timeout: 30000 });
@@ -225,6 +244,76 @@ async function run() {
   mkdirSync(SHOTS, { recursive: true });
   await page.screenshot({ path: join(SHOTS, 'dashboard.png'), fullPage: true });
   report.dashboardEvents = events.filter((e) => e.kind).length;
+
+  // 0.5: what HA 2025.1 hands the cards, and the sensor and device cards at work on it.
+  report.ha05 = await page.evaluate(`(() => {
+    const hass = document.querySelector('home-assistant').hass;
+    const conn = hass.connection;
+    const devices = Object.values(hass.devices ?? {});
+    const close = String(conn?.constructor?.prototype?._handleClose ?? '');
+    return {
+      haVersion: hass.config?.version,
+      connection: !!conn,
+      connected: conn?.connected,
+      subscribeMessage: typeof conn?.subscribeMessage,
+      sendMessagePromise: typeof conn?.sendMessagePromise,
+      addEventListener: typeof conn?.addEventListener,
+      waitForSocket: typeof conn?._waitForSocket,
+      closeSourceHead: close.replace(/\s+/g, ' ').slice(0, 260),
+      componentsHaveHistory: !!hass.config?.components?.includes('history'),
+      componentsHaveRecorder: !!hass.config?.components?.includes('recorder'),
+      devices: devices.length,
+      devicesWithParentDeviceId: devices.filter((d) => 'parent_device_id' in d).length,
+      formatEntityStateToParts: typeof hass.formatEntityStateToParts,
+      formatEntityState: typeof hass.formatEntityState,
+      localeTimeZone: hass.locale?.time_zone,
+      configTimeZone: hass.config?.time_zone,
+    };
+  })()`);
+  try {
+    const handles = await page.evaluateHandle(`(${deepFindAll})('liquid-home-sensor-card')`);
+    const numeric = await handles.evaluateHandle((els) => els[0]);
+    const binary = await handles.evaluateHandle((els) => els[1]);
+    // A card outside the viewport skips its redraws (GD14) and draws its line when it scrolls in: bring it into view, then wait
+    // for the history answer (the first load draws the empty block).
+    await numeric.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await page.waitForFunction(`(() => { const el = (${deepFindAll})('liquid-home-sensor-card')[0]; return (el?.shadowRoot?.querySelector('.lc-spark-line')?.getAttribute('d') ?? '').length > 0; })()`, null, { timeout: 20000 }).catch(() => {});
+    const spark = await numeric.evaluateHandle((el) => el.shadowRoot.querySelector('.lc-spark-card'));
+    // The live readout first; then one keyboard step on the sparkline (a scrub, announced in the live region).
+    report.sensorCard = await numeric.evaluate((el) => {
+      const r = el.shadowRoot;
+      return { name: r.querySelector('h2')?.textContent, readout: r.querySelector('.big')?.textContent, unit: r.querySelector('.unit')?.textContent, label: r.querySelector('.lc-spark-card')?.getAttribute('aria-label'), pathLength: r.querySelector('.lc-spark-line')?.getAttribute('d')?.length ?? 0, band: r.querySelector('.hband')?.getAttribute('data-band') };
+    });
+    await spark.asElement().focus();
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForTimeout(400);
+    report.sensorCardScrub = await numeric.evaluate((el) => {
+      const r = el.shadowRoot;
+      return { readout: r.querySelector('.big')?.textContent, live: r.querySelector('.lc-spark-live')?.textContent, sub: r.querySelector('header .sub')?.textContent };
+    });
+    await page.keyboard.press('Escape');
+    report.binarySensorCard = await binary.evaluate((el) => {
+      const r = el.shadowRoot;
+      return { name: r.querySelector('h2')?.textContent, readout: r.querySelector('.big')?.textContent, sparkline: !!r.querySelector('.lc-spark'), band: r.querySelector('.hband')?.getAttribute('data-band') };
+    });
+    const dev = await page.evaluateHandle(`(${deepFind})('liquid-home-device-card')`);
+    report.deviceCard = await dev.evaluate((el) => {
+      const r = el.shadowRoot;
+      return {
+        title: r.querySelector('header h2')?.textContent,
+        sub: r.querySelector('header .sub')?.textContent,
+        sections: [...r.querySelectorAll('.mpanel')].map((p) => p.getAttribute('aria-label')),
+        rows: r.querySelectorAll('button.mitem').length,
+        folds: r.querySelectorAll('button.shead').length,
+        childPanels: r.querySelectorAll('.mpanel.child').length,
+        battery: r.querySelector('button.battery')?.getAttribute('aria-label') ?? null,
+        rowSparklines: r.querySelectorAll('.lc-spark-row').length,
+      };
+    });
+    report.sensorTile = await page.evaluate(`(() => { const t = (${deepFindAll})('liquid-home-tile').find((x) => x.shadowRoot?.querySelector('.lc-spark')); return t ? { sparkline: true, label: t.shadowRoot.querySelector('.lc-spark')?.getAttribute('aria-label') } : { sparkline: false }; })()`);
+  } catch (err) {
+    report.ha05Error = String(err.message).split('\n')[0];
+  }
 
   // Editors: edit mode, then the edit button of each card and of the badge.
   phase = mark('edit mode');
@@ -241,7 +330,7 @@ async function run() {
         await page.waitForFunction(`(() => { const d = (${deepFind})('hui-dialog-edit-card') || (${deepFind})('hui-dialog-edit-badge'); return !!d && !!d.shadowRoot; })()`, null, { timeout: 15000 });
         await page.waitForTimeout(2000);
         await page.screenshot({ path: join(SHOTS, `editor-${name}.png`) });
-        outcome = await page.evaluate(`(() => { const f = ${deepFind}; const editorTag = ['liquid-home-light-card-editor','liquid-home-tile-editor','liquid-home-room-editor','liquid-home-badge-editor','liquid-home-cover-card-editor','liquid-home-fan-card-editor','liquid-home-media-card-editor'].find((t) => f(t)); const yaml = !!f('ha-code-editor'); const err = f('hui-card-editor-error') || f('hui-error-card'); return { dialogOpened: true, liquidHomeEditorElement: editorTag || null, yamlEditorShown: yaml, errorCard: !!err }; })()`);
+        outcome = await page.evaluate(`(() => { const f = ${deepFind}; const editorTag = ['liquid-home-light-card-editor','liquid-home-tile-editor','liquid-home-room-editor','liquid-home-badge-editor','liquid-home-cover-card-editor','liquid-home-fan-card-editor','liquid-home-media-card-editor','liquid-home-sensor-card-editor','liquid-home-device-card-editor'].find((t) => f(t)); const ed = editorTag && f(editorTag); const rules = ed?.shadowRoot ? ed.shadowRoot.querySelectorAll('[data-rule]').length : null; const yaml = !!f('ha-code-editor'); const err = f('hui-card-editor-error') || f('hui-error-card'); return { dialogOpened: true, liquidHomeEditorElement: editorTag || null, yamlEditorShown: yaml, errorCard: !!err, thresholdRules: rules }; })()`);
       } catch (err) {
         outcome = { dialogOpened: false, error: String(err.message).split('\n')[0] };
       }
@@ -251,8 +340,8 @@ async function run() {
       await page.keyboard.press('Escape');
       await page.waitForTimeout(800);
     };
-    // [name, tag, index of the card in the dashboard]: light 0, tile 1, room 2, cover 3, fan 4, media 7 (cover tile 5, mixed room 6, media tile 8 and media room 9 render only).
-    for (const [name, tag, index] of [['light', tags.light, 0], ['tile', tags.tile, 1], ['room', tags.room, 2], ['cover', tags.cover, 3], ['fan', tags.fan, 4], ['media', tags.media, 7]]) {
+    // [name, tag, index of the card in the dashboard]: light 0, tile 1, room 2, cover 3, fan 4, media 7, sensor 10, device 12 (cover tile 5, mixed room 6, media tile 8, media room 9, binary sensor card 11 and sensor tile 13 render only).
+    for (const [name, tag, index] of [['light', tags.light, 0], ['tile', tags.tile, 1], ['room', tags.room, 2], ['cover', tags.cover, 3], ['fan', tags.fan, 4], ['media', tags.media, 7], ['sensor', tags.sensor, 10], ['device', tags.device, 12]]) {
       await edit(name, `(() => { const host = (${deepFind})(${JSON.stringify(tag)}); host.dispatchEvent(new CustomEvent('ll-edit-card', { bubbles: true, composed: true, detail: { path: [0, ${index}] } })); })()`);
     }
     await edit('badge', `(() => { const host = (${deepFind})('liquid-home-badge'); host.dispatchEvent(new CustomEvent('ll-edit-badge', { bubbles: true, composed: true, detail: { path: [0, 0] } })); })()`);
@@ -265,12 +354,31 @@ async function run() {
   const liquid = (e) => /liquid-home/i.test(`${e.url ?? ''} ${e.text ?? ''} ${e.stack ?? ''}`);
   report.consoleProblems = events.filter((e) => e.kind);
   report.liquidHomeProblems = report.consoleProblems.filter(liquid);
+  // The 0.5 pass criteria, each a named check (a missing report counts as a failed check).
+  const h = report.ha05 ?? {};
+  const sc = report.sensorCard ?? {};
+  const dc = report.deviceCard ?? {};
+  report.checks05 = [
+    ['hass.connection is there with subscribeMessage, sendMessagePromise and addEventListener', h.connection === true && h.subscribeMessage === 'function' && h.sendMessagePromise === 'function' && h.addEventListener === 'function'],
+    ['the connection is the js-websocket 9.4.0 one (no _waitForSocket, which arrived in 9.9.0)', h.waitForSocket === 'undefined'],
+    ['the history integration is loaded (config.components)', h.componentsHaveHistory === true],
+    ['no device of the registry carries parent_device_id', h.devices > 0 && h.devicesWithParentDeviceId === 0],
+    ['hass.formatEntityStateToParts is absent and formatEntityState is there', h.formatEntityStateToParts === 'undefined' && h.formatEntityState === 'function'],
+    ['the sensor card shows a value, a unit and a sparkline with a label', !!sc.readout && !!sc.unit && /(last 24 hours|since .*constant at|from .* to )/.test(sc.label ?? '') && sc.pathLength > 0],
+    ['a keyboard step on the sparkline fills the live region and the subline with the time, min and max', /\d/.test(report.sensorCardScrub?.live ?? '') && /min .*max /.test(report.sensorCardScrub?.sub ?? '')],
+    ['the binary sensor card shows a value and no sparkline', !!report.binarySensorCard?.readout && report.binarySensorCard?.sparkline === false],
+    ['the device card shows its name, sections, rows and no child panel', dc.title === DEVICE_NAME && dc.sections?.length > 0 && dc.rows > 0 && dc.childPanels === 0],
+    ['the sensor tile draws a sparkline', report.sensorTile?.sparkline === true],
+    ['the sensor and device card editors open with their own element', ['sensor', 'device'].every((n) => report.editors.find((e) => e.card === n)?.liquidHomeEditorElement === `liquid-home-${n === 'sensor' ? 'sensor-card' : 'device-card'}-editor` && !report.editors.find((e) => e.card === n)?.errorCard)],
+    ['the sensor card editor lists the two threshold rules', report.editors.find((e) => e.card === 'sensor')?.thresholdRules === 2],
+    ['no Liquid Home console or page error', report.liquidHomeProblems.length === 0],
+  ].map(([name, ok]) => ({ name, ok: !!ok }));
   const out = process.env.LH_HA_REPORT || join(DIR, 'report.json');
   writeFileSync(out, `${JSON.stringify(report, null, 2)}\n`);
   log(`report: ${out}`);
-  console.log(JSON.stringify({ cards: report.cards, editors: report.editors, liquidHomeProblems: report.liquidHomeProblems.length, otherConsoleProblems: report.consoleProblems.length - report.liquidHomeProblems.length, editorSetupError: report.editorSetupError }, null, 1));
+  console.log(JSON.stringify({ cards: report.cards, editors: report.editors, ha05: report.ha05, sensorCard: report.sensorCard, sensorCardScrub: report.sensorCardScrub, binarySensorCard: report.binarySensorCard, deviceCard: report.deviceCard, sensorTile: report.sensorTile, checks05: report.checks05, liquidHomeProblems: report.liquidHomeProblems.length, otherConsoleProblems: report.consoleProblems.length - report.liquidHomeProblems.length, editorSetupError: report.editorSetupError, ha05Error: report.ha05Error }, null, 1));
   const missing = Object.values(report.cards).some((c) => !c.rendered);
-  if (missing || report.liquidHomeProblems.length) process.exitCode = 1;
+  if (missing || report.liquidHomeProblems.length || report.checks05.some((c) => !c.ok)) process.exitCode = 1;
 }
 
 function down() {

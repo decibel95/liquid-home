@@ -1,0 +1,21 @@
+{
+  "card": {
+    "name": "Scheda dispositivo",
+    "description": "Scheda in vetro per un dispositivo: tutte le sue entità in sezioni, con la batteria nell'intestazione.",
+    "notFound": "Dispositivo non trovato: {device}",
+    "empty": "Nessuna entità da mostrare"
+  },
+  "section": {
+    "controls": "Controlli",
+    "sensors": "Sensori",
+    "config": "Configurazione",
+    "diagnostic": "Diagnostica"
+  },
+  "sub": {
+    "entities": "{n} entità",
+    "entity": "1 entità"
+  },
+  "aria": {
+    "battery": "Batteria {value}"
+  }
+}

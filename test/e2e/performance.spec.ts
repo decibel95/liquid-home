@@ -502,3 +502,150 @@ test('the media drag really moves the volume pill of the first card', async ({ b
     await ctx.close();
   }
 });
+
+/**
+ * Sensor page (plan 2.14, 0.5): 1, 6 and 12 sensor cards plus the open Multisensor device card (Configuration and
+ * Diagnostic open: 9 row sparklines), a fake connection that sends a live point per entity every 1 s or 5 s, and the
+ * off-screen skip on (the product) or off (no IntersectionObserver: every card redraws, the worst case). Same method as
+ * the dashboard and the media page: the drag of the main control (the scrub of the first sparkline, pointer events on every
+ * move), p95 frame time, median of REPEATS runs, unthrottled and with 4x CPU throttling, against Liquid Climate with the
+ * same glass count (the same number of dial cards plus one). Criteria: the ratio of the p95 values (asserted unless
+ * LH_E2E_PERF_ENFORCE=0) and the absolute budgets with LH_E2E_GPU=1. The load average is printed and written to the report:
+ * run on an idle machine for release evidence.
+ */
+const SENSOR_VARIANTS = [1, 6, 12].flatMap((cards) =>
+  (['on', 'off'] as const).flatMap((skip) => ([1000, 5000] as const).map((live) => ({ cards, skip, live }))),
+);
+
+test.describe('sensor page: 1, 6 and 12 sensor cards plus the open Multisensor card, live points every 1 s and 5 s, skip on and off', () => {
+  const baselines = new Map<string, Awaited<ReturnType<typeof measure>>>();
+
+  test.beforeAll(async () => {
+    const { loadavg, cpus } = await import('node:os');
+    results['sensors.environment'] = { loadAverageBefore: loadavg().map((n) => Math.round(n * 100) / 100), cpus: cpus().length };
+    console.log(`[sensors perf] load average before: ${JSON.stringify((results['sensors.environment'] as { loadAverageBefore: number[] }).loadAverageBefore)} (1, 5, 15 min), ${cpus().length} cpus`);
+  });
+  test.afterAll(async () => {
+    const { loadavg } = await import('node:os');
+    (results['sensors.environment'] as Record<string, unknown>).loadAverageAfter = loadavg().map((n) => Math.round(n * 100) / 100);
+    console.log(`[sensors perf] load average after: ${JSON.stringify((results['sensors.environment'] as { loadAverageAfter: number[] }).loadAverageAfter)}`);
+  });
+
+  for (const { cards, skip, live } of SENSOR_VARIANTS) {
+    const label = `${cards} sensor cards, skip ${skip}, live every ${live / 1000} s`;
+    const query = `page=sensors&lc=none&cards=${cards}&skip=${skip}&live=${live}`;
+
+    test(`${label}: the open Multisensor card draws 9 row sparklines, 9 history keys are open, one backdrop-filter per card`, async ({ browser }) => {
+      const ctx = await openPerfPage(browser, query);
+      try {
+        await ctx.page.waitForTimeout(600);
+        const counts = await ctx.page.evaluate(() => {
+          const w = window as unknown as { __perfSensors: { cards: number; rowSparks(): number; openStreams(): number } };
+          return {
+            sensorCards: document.querySelectorAll('liquid-home-sensor-card').length,
+            deviceCards: document.querySelectorAll('liquid-home-device-card').length,
+            rowSparks: w.__perfSensors.rowSparks(),
+            streams: w.__perfSensors.openStreams(),
+          };
+        });
+        const glass = await glassCount(ctx.page);
+        // One idle second: how many card redraws the live points cause (the off-screen skip keeps hidden cards out of it).
+        const u0 = await ctx.page.evaluate(() => (window as unknown as { __perfSensors: { updates(): number } }).__perfSensors.updates());
+        await ctx.page.waitForTimeout(live === 1000 ? 4000 : 6000);
+        const u1 = await ctx.page.evaluate(() => (window as unknown as { __perfSensors: { updates(): number } }).__perfSensors.updates());
+        const seconds = live === 1000 ? 4 : 6;
+        const redrawsPerSecond = Math.round(((u1 - u0) / seconds) * 10) / 10;
+        results[`sensors.${label}.layout`] = { ...counts, glass, redrawsPerSecond };
+        console.log(`[sensors perf] ${label}: ${JSON.stringify({ ...counts, glass, redrawsPerSecond })}`);
+        expect(counts).toEqual({ sensorCards: cards, deviceCards: 1, rowSparks: 9, streams: 9 });
+        expect(glass, 'exactly one backdrop-filter per card').toBe(cards + 1);
+        expect(ctx.errors).toEqual([]);
+      } finally {
+        await ctx.close();
+      }
+    });
+
+    for (const [rateName, rate] of [
+      ['unthrottled', 1],
+      ['4x CPU throttling', 4],
+    ] as const) {
+      test(`${label}, ${rateName}${ENFORCE_RATIO ? ': p95 within the allowance of the Liquid Climate p95 (same glass count)' : ' (ratio reported)'}`, async ({ browser }) => {
+        test.setTimeout(300_000);
+        const lhCtx = await openPerfPage(browser, query);
+        let lh: Awaited<ReturnType<typeof measure>>;
+        try {
+          await lhCtx.page.waitForTimeout(800);
+          lh = await measure(lhCtx.page, lhCtx.cdp, rate, REPEATS);
+          expect(lhCtx.errors).toEqual([]);
+        } finally {
+          await lhCtx.close();
+        }
+        const key = `${cards}.${rate}`;
+        if (!baselines.has(key)) {
+          const lcCtx = await openPerfPage(browser, `page=sensors&product=lc&cards=${cards}`);
+          try {
+            baselines.set(key, await measure(lcCtx.page, lcCtx.cdp, rate, REPEATS));
+            expect(lcCtx.errors).toEqual([]);
+          } finally {
+            await lcCtx.close();
+          }
+        }
+        const lc = baselines.get(key)!;
+        const ratio = (a: number, b: number) => Math.round((a / b) * 100) / 100;
+        const summary = {
+          lh: { frames: lh.drag.frames, p50: lh.drag.p50, p95: lh.drag.p95, max: lh.drag.max, longTasks: lh.drag.longTasks, runs: lh.runs },
+          lc: { frames: lc.drag.frames, p50: lc.drag.p50, p95: lc.drag.p95, max: lc.drag.max, longTasks: lc.drag.longTasks, runs: lc.runs },
+          ratioP50: ratio(lh.drag.p50, lc.drag.p50),
+          ratioP95: ratio(lh.drag.p95, lc.drag.p95),
+          allowanceP95: Math.round(ratioAllowance(lc.drag.p95) * 100) / 100,
+          withinLimit: lh.drag.p95 <= ratioAllowance(lc.drag.p95),
+          absoluteBudget: rate === 1 ? BUDGET_P95.unthrottled : BUDGET_P95.throttled4x,
+          absoluteOk: lh.drag.p95 <= (rate === 1 ? BUDGET_P95.unthrottled : BUDGET_P95.throttled4x),
+        };
+        results[`sensors.${label}.${rate === 1 ? 'unthrottled' : 'throttled4x'}`] = summary;
+        console.log(`[sensors perf ${label}, ${rateName}] LH p50 ${summary.lh.p50} p95 ${summary.lh.p95} (${summary.lh.frames} frames, ${summary.lh.longTasks} long tasks) | LC p50 ${summary.lc.p50} p95 ${summary.lc.p95} (${summary.lc.frames} frames) | ratio p50 ${summary.ratioP50} p95 ${summary.ratioP95} (allowance ${summary.allowanceP95}) | LH runs p95 ${summary.lh.runs.map((r) => r.p95)} LC runs p95 ${summary.lc.runs.map((r) => r.p95)}`);
+        expect(lh.drag.frames).toBeGreaterThan(5);
+        expect(lc.drag.frames).toBeGreaterThan(5);
+        if (ENFORCE_RATIO) expect(lh.drag.p95).toBeLessThanOrEqual(ratioAllowance(lc.drag.p95));
+        if (GPU) expect(lh.drag.p95).toBeLessThanOrEqual(summary.absoluteBudget);
+      });
+    }
+  }
+});
+
+test('the sensor drag really scrubs the first sparkline of the sensor page, and the baseline drag moves a dial', async ({ browser }) => {
+  const ctx = await openPerfPage(browser, 'page=sensors&lc=none&cards=6&skip=on&live=5000');
+  try {
+    const at = (phase: number) => ctx.page.evaluate((p) => (window as unknown as { __dragPath: (p: number) => { x: number; y: number } }).__dragPath(p), phase);
+    const sub = () => ctx.page.evaluate(() => document.querySelector('liquid-home-sensor-card')!.shadowRoot!.querySelector('header .sub')!.textContent);
+    const before = await sub();
+    const from = await at(0);
+    await ctx.page.mouse.move(from.x, from.y);
+    await ctx.page.mouse.down();
+    const to = await at(Math.PI / 2);
+    await ctx.page.mouse.move(to.x, to.y, { steps: 8 });
+    const during = await sub();
+    await ctx.page.mouse.up();
+    expect(during, `subline before the drag was ${before}`).toMatch(/min .*, max /);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('the Liquid Climate comparison page of the sensor page has as many backdrop-filter elements as the Liquid Home page', async ({ browser }) => {
+  const counts: Record<string, number> = {};
+  for (const [key, query] of [
+    ['lh', 'page=sensors&lc=none&cards=6'],
+    ['lc', 'page=sensors&product=lc&cards=6'],
+  ] as const) {
+    const ctx = await openPerfPage(browser, query);
+    try {
+      counts[key] = await glassCount(ctx.page);
+    } finally {
+      await ctx.close();
+    }
+  }
+  results['sensors.comparison.glassCount'] = counts;
+  console.log(`[sensors perf] backdrop-filter elements: LH ${counts.lh}, LC ${counts.lc}`);
+  expect(counts.lh).toBe(counts.lc);
+});

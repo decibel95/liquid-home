@@ -18,5 +18,7 @@
   "colour": "Color",
   "brightness": "Brillo",
   "stepDown": "Bajar el brillo",
-  "stepUp": "Subir el brillo"
+  "stepUp": "Subir el brillo",
+  "ariaTemperature": "Temperatura {value}",
+  "ariaHumidity": "Humedad {value}"
 }

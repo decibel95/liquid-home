@@ -22,6 +22,15 @@ area: living_room
 - The header power button is for the lights of the room: it turns them off when any is on, and on otherwise, in one service call. With a power entity, its state decides. See [Power entity](#room-power-entity). A room without the `light` domain has no power button.
 - With `source: area` the card lists every light, cover, fan and media player (of the domains you chose) in that area, whether the entity or its device is assigned to it, hidden and disabled entities excluded. A media player without an area (many demo and custom players have none) is not listed, see [Troubleshooting](/troubleshooting#troubleshooting-room). A card with no area and no entities shows a placeholder that asks you to choose an area. An area without any entity of the chosen domains reads `No devices in this area.` (`No lights in this area.` for a lights-only room).
 
+### Temperature, humidity and alerts {#room-sensors}
+
+With `source: area` the card reads the sensors of the area (the entity or its device is in the area, hidden and disabled ones left out):
+
+- Under the title it shows the temperature and then the humidity, each with its icon. When the area has several sensors of one kind, it shows the average of the sensors that share the most common unit, the others are ignored. Temperature has one decimal, humidity none. An area without such a sensor has no line.
+- Each binary sensor of the area that is on and in a danger class (battery, carbon monoxide, gas, glass break, heat, lock, moisture, problem, safety, smoke, sound, tamper) gets a chip under the header, with its name and state word and the icon in the `alert` colour. A tap opens the [sensor card](/cards/sensor) as a sheet. No alert, no chips.
+- Sensors are not room tiles and do not count in `3 of 5 active`. A room made from a list of entities (`source: list`) has no sensor line and takes no sensor in `entities`.
+- Turn the line and the chips off with `show_sensors: false`.
+
 ## Options {#room-options}
 
 | Option | Default | Description |
@@ -31,6 +40,7 @@ area: living_room
 | `source` | inferred | `area` or `list`. When missing: a list of entities gives `list`, otherwise `area`. The editor always writes it |
 | `area` | | With `source: area`, the area id |
 | `entities` | | With `source: list`, the entities in order. Each must be of a domain in `domains`. Each item is an entity id, or `entity` plus an optional `name` |
+| `show_sensors` | `true` | Area rooms: the temperature and humidity under the title and a chip for each alert. `false` hides them |
 | `exclude` | `[]` | Entities left out, for both sources. The editor sets it with the per-light switches of an area card |
 | `power_entity` | | A light entity, normally a light group. It must exist. Lights only: ignored in a room without lights |
 | `look` | | `glass`, `blur` and `motion`, see [Theming](/theming) |
@@ -70,6 +80,10 @@ Lights, Covers, Fans and Media players: what the room shows. Lights only by defa
 With `source: area` the editor shows an area picker and one switch per entity of the chosen domains in that area. Switching one off adds it to `exclude`. Options: `area`, `exclude`.
 
 With `source: list` each entity is a row with a name field (option `name` of the entry, empty uses the light name), Up and Down buttons to change the order, and Remove. Add an entity in the text field below the rows: it suggests entities of the chosen domains and accepts only existing ones that are not already listed. Options: `entities`.
+
+### Temperature, humidity and alerts {#room-show-sensors}
+
+A switch for the sensor line and the alert chips of an area room. It is shown with `source: area` only. Option: `show_sensors`.
 
 ### Power entity {#room-power-entity}
 

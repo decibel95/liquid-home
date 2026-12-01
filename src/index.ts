@@ -5,6 +5,8 @@ import './cards/room';
 import './cards/cover';
 import './cards/fan';
 import './cards/media';
+import './cards/sensor';
+import './cards/device';
 import './cards/sheet';
 import './editor';
 import './register';

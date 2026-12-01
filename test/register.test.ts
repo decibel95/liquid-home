@@ -2,7 +2,7 @@
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { CARD_TYPES, DOCS_URL, TAGS } from '../src/const';
 
-/** The documented tags: seven cards, their seven editors and the internal sheet (plan section 4). */
+/** The documented tags: nine cards, their nine editors and the internal sheet (plan section 4). */
 const DOCUMENTED = [
   'liquid-home-light-card',
   'liquid-home-light-card-editor',
@@ -18,6 +18,10 @@ const DOCUMENTED = [
   'liquid-home-fan-card-editor',
   'liquid-home-media-card',
   'liquid-home-media-card-editor',
+  'liquid-home-sensor-card',
+  'liquid-home-sensor-card-editor',
+  'liquid-home-device-card',
+  'liquid-home-device-card-editor',
   'liquid-home-sheet',
 ];
 
@@ -53,6 +57,8 @@ describe('custom elements (plan 2.3, 4.2)', () => {
       [TAGS.cover, TAGS.coverEditor],
       [TAGS.fan, TAGS.fanEditor],
       [TAGS.media, TAGS.mediaEditor],
+      [TAGS.sensor, TAGS.sensorEditor],
+      [TAGS.device, TAGS.deviceEditor],
     ]) {
       const Card = customElements.get(card) as unknown as {
         getConfigElement(): Promise<HTMLElement>;
@@ -72,16 +78,18 @@ describe('custom elements (plan 2.3, 4.2)', () => {
 });
 
 describe('picker entries (plan 2.3, D-16)', () => {
-  it('lists seven entries: the light, cover, fan and media cards, tile, badge and room once each, next to Liquid Climate', async () => {
+  it('lists nine entries: the light, cover, fan, media, sensor and device cards, tile, badge and room once each, next to Liquid Climate', async () => {
     vi.resetModules();
     await import('../src/register');
     const ours = window.customCards!.filter((c) => c.type.startsWith('liquid-home-'));
-    expect(ours.map((c) => c.type)).toEqual([TAGS.light, TAGS.cover, TAGS.fan, TAGS.media, TAGS.tile, TAGS.badge, TAGS.room]);
+    expect(ours.map((c) => c.type)).toEqual([TAGS.light, TAGS.cover, TAGS.fan, TAGS.media, TAGS.sensor, TAGS.device, TAGS.tile, TAGS.badge, TAGS.room]);
     expect(ours.map((c) => c.name)).toEqual([
       'Liquid Home light card',
       'Liquid Home cover card',
       'Liquid Home fan card',
       'Liquid Home media card',
+      'Liquid Home sensor card',
+      'Liquid Home device card',
       'Liquid Home tile',
       'Liquid Home badge',
       'Liquid Home room',
@@ -96,9 +104,13 @@ describe('picker entries (plan 2.3, D-16)', () => {
     }
   });
 
-  it('tile, badge and room describe lights, covers, fans and media players; the cover, fan and media cards their own domain', () => {
+  it('tile and badge describe lights, covers, fans, media players and sensors, the room its sensor line; each card its own domain', () => {
     const by = (type: string) => window.customCards!.find((c) => c.type === type)!.description;
-    for (const type of [TAGS.tile, TAGS.badge, TAGS.room]) expect(by(type)).toMatch(/lights?, covers?, fans? (and|or) media players?/);
+    for (const type of [TAGS.tile, TAGS.badge]) expect(by(type)).toMatch(/light, cover, fan, media player or sensor/);
+    expect(by(TAGS.room)).toMatch(/lights, covers, fans and media players/);
+    expect(by(TAGS.room)).toMatch(/temperature, humidity and alerts from its sensors/);
+    expect(by(TAGS.sensor)).toContain('one sensor');
+    expect(by(TAGS.device)).toContain('one device');
     expect(by(TAGS.cover)).toContain('cover');
     expect(by(TAGS.fan)).toContain('fan');
     expect(by(TAGS.media)).toContain('media player');
@@ -107,8 +119,8 @@ describe('picker entries (plan 2.3, D-16)', () => {
   it('the package description names every domain, as the product description does', async () => {
     const pkg = (await import('../package.json')).default as { description: string };
     const en = (await import('../src/i18n/locales/en.json')).default as { product: { description: string } };
-    expect(pkg.description).toMatch(/lights, covers, fans and media players$/);
-    expect(en.product.description).toBe('Glass cards for Home Assistant lights, covers, fans and media players');
+    expect(pkg.description).toMatch(/lights, covers, fans, media players, sensors and devices$/);
+    expect(en.product.description).toBe('Glass cards for Home Assistant lights, covers, fans, media players, sensors and devices');
   });
 
   it('every card offers a stub config of its own type and domain for the picker preview', async () => {
@@ -122,6 +134,8 @@ describe('picker entries (plan 2.3, D-16)', () => {
     expect(stub(TAGS.tile)).toMatchObject({ type: `custom:${TAGS.tile}`, entity: expect.stringMatching(/^light\./) });
     expect(stub(TAGS.badge)).toMatchObject({ type: `custom:${TAGS.badge}`, entity: expect.stringMatching(/^light\./) });
     expect(stub(TAGS.room)).toMatchObject({ type: `custom:${TAGS.room}`, source: 'area', area: expect.any(String) });
+    expect(stub(TAGS.sensor)).toMatchObject({ type: `custom:${TAGS.sensor}`, entity: expect.stringMatching(/^(binary_)?sensor\./) });
+    expect(stub(TAGS.device)).toMatchObject({ type: `custom:${TAGS.device}`, device: expect.any(String) });
     // Without hass (HA can call it before states are in): an example entity, still a valid config of that card.
     for (const tag of [TAGS.cover, TAGS.fan, TAGS.media]) expect(() => (customElements.get(tag) as any).getStubConfig(undefined)).not.toThrow();
     expect((customElements.get(TAGS.media) as any).getStubConfig(undefined)).toMatchObject({ type: CARD_TYPES.media, entity: 'media_player.example' });
@@ -130,7 +144,7 @@ describe('picker entries (plan 2.3, D-16)', () => {
   it('the picker preview is guarded: each card mounts its stub on a hass without its domain, and on none at all', async () => {
     const { makeHass } = await import('./cards/room/helpers');
     const { hass } = makeHass();
-    for (const tag of [TAGS.light, TAGS.cover, TAGS.fan, TAGS.media, TAGS.tile, TAGS.badge, TAGS.room]) {
+    for (const tag of [TAGS.light, TAGS.cover, TAGS.fan, TAGS.media, TAGS.sensor, TAGS.device, TAGS.tile, TAGS.badge, TAGS.room]) {
       const Card = customElements.get(tag) as unknown as { getStubConfig(h: unknown): Record<string, unknown> };
       for (const h of [hass, undefined]) {
         const el = document.createElement(tag) as HTMLElement & { setConfig(c: unknown): void; hass?: unknown; updateComplete: Promise<unknown> };

@@ -13,5 +13,6 @@
   "onKelvin": "Encendida, {kelvin} K",
   "groupOn": "{on} de {total} encendidas",
   "loading": "Cargando",
-  "entityNotFound": "Entidad {entity} no encontrada"
+  "entityNotFound": "Entidad {entity} no encontrada",
+  "ariaSensor": "Sensor {name}"
 }

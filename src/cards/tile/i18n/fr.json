@@ -13,5 +13,6 @@
   "onKelvin": "Allumée, {kelvin} K",
   "groupOn": "{on}/{total} allumées",
   "loading": "Chargement",
-  "entityNotFound": "Entité {entity} introuvable"
+  "entityNotFound": "Entité {entity} introuvable",
+  "ariaSensor": "Capteur {name}"
 }

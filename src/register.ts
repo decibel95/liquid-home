@@ -47,24 +47,38 @@ export const PICKER = {
     preview: true,
     documentationURL: `${DOCS_URL}/cards/media`,
   },
+  sensor: {
+    type: TAGS.sensor,
+    name: 'Liquid Home sensor card',
+    description: 'Glass card for one sensor: the value, a line of its recent history and colours for thresholds.',
+    preview: true,
+    documentationURL: `${DOCS_URL}/cards/sensor`,
+  },
+  device: {
+    type: TAGS.device,
+    name: 'Liquid Home device card',
+    description: 'Glass card for one device: all its entities in sections, with the battery in the header.',
+    preview: true,
+    documentationURL: `${DOCS_URL}/cards/device`,
+  },
   tile: {
     type: TAGS.tile,
     name: 'Liquid Home tile',
-    description: 'Compact glass row for a light, cover, fan or media player: icon action, status and steps. Tap to open its card as a sheet.',
+    description: 'Compact glass row for a light, cover, fan, media player or sensor: icon action, status and steps or a line of its history. Tap to open its card as a sheet.',
     preview: true,
     documentationURL: `${DOCS_URL}/cards/tile`,
   },
   badge: {
     type: TAGS.badge,
     name: 'Liquid Home badge',
-    description: 'Glass status pill for a light, cover, fan or media player: its state and level.',
+    description: 'Glass status pill for a light, cover, fan, media player or sensor: its state and level.',
     preview: true,
     documentationURL: `${DOCS_URL}/cards/badge`,
   },
   room: {
     type: TAGS.room,
     name: 'Liquid Home room',
-    description: 'The lights, covers, fans and media players of a room in one glass card: a tile for each, a strip for the selected one and a header power button for the lights.',
+    description: "The lights, covers, fans and media players of a room in one glass card: a tile for each, a strip for the selected one, a header power button for the lights, and the room's temperature, humidity and alerts from its sensors.",
     preview: true,
     documentationURL: `${DOCS_URL}/cards/room`,
   },
@@ -76,7 +90,7 @@ function register(list: PickerEntry[], entry: PickerEntry) {
 }
 
 window.customCards = window.customCards || [];
-for (const entry of [PICKER.light, PICKER.cover, PICKER.fan, PICKER.media, PICKER.tile, PICKER.badge, PICKER.room]) register(window.customCards, entry);
+for (const entry of [PICKER.light, PICKER.cover, PICKER.fan, PICKER.media, PICKER.sensor, PICKER.device, PICKER.tile, PICKER.badge, PICKER.room]) register(window.customCards, entry);
 // The badge is in both lists, as the Liquid Climate badge.
 window.customBadges = window.customBadges || [];
 register(window.customBadges, PICKER.badge);

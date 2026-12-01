@@ -37,6 +37,21 @@ const SCANS: Scan[] = [
   { scope: 'media tiles on light glass', include: '#slot-tile [data-glass="light"]', cards: { selector: '#slot-tile [data-glass="light"] liquid-home-tile[data-entity^="media_player."]', min: 24 } },
   { scope: 'media badges on dark glass', include: '#slot-badge [data-glass="dark"]', cards: { selector: '#slot-badge [data-glass="dark"] liquid-home-badge[data-entity^="media_player."]', min: 24 } },
   { scope: 'media badges on light glass', include: '#slot-badge [data-glass="light"]', cards: { selector: '#slot-badge [data-glass="light"] liquid-home-badge[data-entity^="media_player."]', min: 24 } },
+  // H10 (plan 2.13): the 0.5 sensor and device states of the dev harness, both glasses (35 sensor card states, the 9 device cells,
+  // 22 sensor and 10 binary sensor tiles, the sensor badges in pill and round form).
+  { scope: 'sensor card states on dark glass', include: '#slot-sensor [data-glass="dark"]', cards: { selector: '#slot-sensor [data-glass="dark"] liquid-home-sensor-card', min: 35 } },
+  { scope: 'sensor card states on light glass', include: '#slot-sensor [data-glass="light"]', cards: { selector: '#slot-sensor [data-glass="light"] liquid-home-sensor-card', min: 35 } },
+  { scope: 'device card states on dark glass', include: '#slot-device [data-glass="dark"]', cards: { selector: '#slot-device [data-glass="dark"] liquid-home-device-card', min: 9 } },
+  { scope: 'device card states on light glass', include: '#slot-device [data-glass="light"]', cards: { selector: '#slot-device [data-glass="light"] liquid-home-device-card', min: 9 } },
+  { scope: 'sensor tiles on dark glass', include: '#slot-tile [data-glass="dark"]', cards: { selector: '#slot-tile [data-glass="dark"] liquid-home-tile[data-entity^="sensor."]', min: 22 } },
+  { scope: 'sensor tiles on light glass', include: '#slot-tile [data-glass="light"]', cards: { selector: '#slot-tile [data-glass="light"] liquid-home-tile[data-entity^="sensor."]', min: 22 } },
+  { scope: 'binary sensor tiles on dark glass', include: '#slot-tile [data-glass="dark"]', cards: { selector: '#slot-tile [data-glass="dark"] liquid-home-tile[data-entity^="binary_sensor."]', min: 10 } },
+  { scope: 'binary sensor tiles on light glass', include: '#slot-tile [data-glass="light"]', cards: { selector: '#slot-tile [data-glass="light"] liquid-home-tile[data-entity^="binary_sensor."]', min: 10 } },
+  { scope: 'sensor badges on dark glass', include: '#slot-badge [data-glass="dark"]', cards: { selector: '#slot-badge [data-glass="dark"] liquid-home-badge[data-entity^="sensor."]', min: 46 } },
+  { scope: 'sensor badges on light glass', include: '#slot-badge [data-glass="light"]', cards: { selector: '#slot-badge [data-glass="light"] liquid-home-badge[data-entity^="sensor."]', min: 46 } },
+  { scope: 'binary sensor badges on dark glass', include: '#slot-badge [data-glass="dark"]', cards: { selector: '#slot-badge [data-glass="dark"] liquid-home-badge[data-entity^="binary_sensor."]', min: 20 } },
+  { scope: 'binary sensor badges on light glass', include: '#slot-badge [data-glass="light"]', cards: { selector: '#slot-badge [data-glass="light"] liquid-home-badge[data-entity^="binary_sensor."]', min: 20 } },
+  { scope: 'room cards (sensor line and alert chip) on the harness', include: '#slot-room', cards: { selector: '#slot-room liquid-home-room', min: 36 } },
 ];
 
 async function settle(page: Page): Promise<void> {
@@ -112,6 +127,55 @@ for (const glass of ['dark', 'light'] as const) {
     await expect(page.locator('liquid-home-sheet button.history')).toBeVisible();
     await page.waitForTimeout(1500);
     const report = await scan(page, { scope: `media sheet, ${glass}`, include: 'liquid-home-sheet' }, info);
+    expect(errors).toEqual([]);
+    expect(report.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+  });
+}
+
+/**
+ * H10 (plan 2.13): states a static scan does not see. A sensor card mid-scrub with keyboard focus on its sparkline (hairline,
+ * dot, focus ring, live region), the device card with Configuration and Diagnostic open, and the sensor sheet opened from a
+ * tile, on both glasses.
+ */
+for (const glass of ['dark', 'light'] as const) {
+  test(`axe: sensor card mid-scrub with keyboard focus on ${glass} glass has no serious or critical violation`, async ({ page }, info) => {
+    const errors = watchErrors(page);
+    await stubFavicon(page);
+    await page.goto(`/dev/?sensor=ramp&glass=${glass}`);
+    await page.waitForFunction(() => document.querySelectorAll('#slot-sensor liquid-home-sensor-card').length > 0);
+    await page.waitForTimeout(800);
+    await page.locator(`#slot-sensor [data-glass="${glass}"] .lc-spark-card`).focus();
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.locator(`#slot-sensor [data-glass="${glass}"] .lc-spark-live`)).toHaveText(/\d{2}:\d{2}$/);
+    await page.waitForTimeout(1200);
+    const report = await scan(page, { scope: `sensor card scrub, ${glass}`, include: `#slot-sensor [data-glass="${glass}"]` }, info);
+    expect(errors).toEqual([]);
+    expect(report.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+  });
+
+  test(`axe: device card with Configuration and Diagnostic open on ${glass} glass has no serious or critical violation`, async ({ page }, info) => {
+    const errors = watchErrors(page);
+    await stubFavicon(page);
+    await page.goto(`/dev/?device=multisensor_open&glass=${glass}`);
+    await page.waitForFunction(() => document.querySelectorAll('#slot-device liquid-home-device-card').length > 0);
+    await page.waitForTimeout(800);
+    await expect(page.locator(`#slot-device [data-glass="${glass}"] button.shead[aria-expanded="true"]`)).toHaveCount(2);
+    const report = await scan(page, { scope: `device card open, ${glass}`, include: `#slot-device [data-glass="${glass}"]` }, info);
+    expect(errors).toEqual([]);
+    expect(report.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+  });
+
+  test(`axe: sensor sheet opened from a tile on ${glass} glass has no serious or critical violation`, async ({ page }, info) => {
+    const errors = watchErrors(page);
+    await stubFavicon(page);
+    await page.goto(`/dev/?domain=sensor&glass=${glass}`);
+    await page.waitForFunction(() => document.querySelectorAll('#slot-tile liquid-home-tile[data-entity^="sensor."]').length > 5);
+    await page.locator('#slot-tile liquid-home-tile[data-fixture="ramp"] button.body').first().click();
+    await expect(page.locator('liquid-home-sheet liquid-home-sensor-card')).toBeVisible();
+    await expect(page.locator('liquid-home-sheet button.history')).toBeVisible();
+    await page.waitForTimeout(1500);
+    const report = await scan(page, { scope: `sensor sheet, ${glass}`, include: 'liquid-home-sheet' }, info);
     expect(errors).toEqual([]);
     expect(report.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
   });

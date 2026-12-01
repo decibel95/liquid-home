@@ -126,30 +126,30 @@ describe('scripts/size.mjs', () => {
     expect(r.stdout).toMatch(/1000 bytes raw.*bytes gzip/);
   });
 
-  it('fails above 290,000 bytes raw', () => {
-    const r = run('scripts/size.mjs', file(new Uint8Array(290_001)));
+  it('fails above 390,000 bytes raw', () => {
+    const r = run('scripts/size.mjs', file(new Uint8Array(390_001)));
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain('raw 290001 > 290000');
+    expect(r.stderr).toContain('raw 390001 > 390000');
   });
 
-  it('passes exactly 290,000 bytes raw when it compresses', () => {
-    expect(run('scripts/size.mjs', file(new Uint8Array(290_000))).status).toBe(0);
+  it('passes exactly 390,000 bytes raw when it compresses', () => {
+    expect(run('scripts/size.mjs', file(new Uint8Array(390_000))).status).toBe(0);
   });
 
-  it('passes exactly 86,000 bytes gzip', () => {
-    // noise(85952) gzips to exactly 86,000 bytes
-    expect(run('scripts/size.mjs', file(noise(85_952))).status).toBe(0);
+  it('passes exactly 116,000 bytes gzip', () => {
+    // noise(115942) gzips to exactly 116,000 bytes
+    expect(run('scripts/size.mjs', file(noise(115_942))).status).toBe(0);
   });
 
-  it('fails at 86,001 bytes gzip even when raw is within budget', () => {
-    // noise(85953) gzips to exactly 86,001 bytes
-    const r = run('scripts/size.mjs', file(noise(85_953)));
+  it('fails at 116,001 bytes gzip even when raw is within budget', () => {
+    // noise(115943) gzips to exactly 116,001 bytes
+    const r = run('scripts/size.mjs', file(noise(115_943)));
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain('gzip 86001 > 86000');
+    expect(r.stderr).toContain('gzip 116001 > 116000');
   });
 
   it('prints the standing-rule message when over budget', () => {
-    expect(run('scripts/size.mjs', file(noise(86_500))).stderr).toContain('Raise the budget and record the old value');
+    expect(run('scripts/size.mjs', file(noise(116_500))).stderr).toContain('Raise the budget and record the old value');
   });
 
   it('fails when the bundle does not exist', () => {
@@ -161,16 +161,16 @@ describe('scripts/e2e/core-share.mjs budget', () => {
   const probe = (raw: number) =>
     spawnSync(
       'node',
-      ['--input-type=module', '-e', `import { reportCoreShare, MAX_CORE_RAW } from './scripts/e2e/core-share.mjs'; if (MAX_CORE_RAW !== 105000) process.exit(3); process.exit(reportCoreShare({ names: 1, raw: ${raw}, gzip: 1, rawWithLit: ${raw}, gzipWithLit: 1 }) ? 0 : 1);`],
+      ['--input-type=module', '-e', `import { reportCoreShare, MAX_CORE_RAW } from './scripts/e2e/core-share.mjs'; if (MAX_CORE_RAW !== 142000) process.exit(3); process.exit(reportCoreShare({ names: 1, raw: ${raw}, gzip: 1, rawWithLit: ${raw}, gzipWithLit: 1 }) ? 0 : 1);`],
       { encoding: 'utf8' },
     );
 
-  it('passes 105,000 bytes raw', () => {
-    expect(probe(105_000).status).toBe(0);
+  it('passes 142,000 bytes raw', () => {
+    expect(probe(142_000).status).toBe(0);
   });
 
-  it('fails 105,001 bytes raw with the standing-rule message', () => {
-    const r = probe(105_001);
+  it('fails 142,001 bytes raw with the standing-rule message', () => {
+    const r = probe(142_001);
     expect(r.status).toBe(1);
     expect(r.stderr).toContain('Raise the budget and record the old value, the new value and the reason in the phase plan and the gates file.');
   });
@@ -184,14 +184,14 @@ describe('scripts/e2e/fetch-lc.mjs pin (D-17)', () => {
       { encoding: 'utf8' },
     );
 
-  it('pins the Liquid Climate v0.13.0 release asset by sha256 and size', () => {
+  it('pins the Liquid Climate v0.13.2 release asset by sha256 and size', () => {
     const r = probe();
     expect(r.status).toBe(0);
     expect(JSON.parse(r.stdout)).toEqual([
-      'v0.13.0',
-      'https://github.com/decibel95/liquid-climate/releases/download/v0.13.0/liquid-climate.js',
-      'bec2a35630f24e8c503f0daa9dd839ce710fbb7fc5422fb317a4ceea0ceb35ae',
-      355735,
+      'v0.13.2',
+      'https://github.com/decibel95/liquid-climate/releases/download/v0.13.2/liquid-climate.js',
+      'fdeefcf1e220088964f72806a02b8818e57b055ca529286066af6afc2a84d147',
+      358324,
     ]);
   });
 });
@@ -202,6 +202,53 @@ describe('scripts/e2e/fetch-lc.mjs size check', () => {
     expect(src).toContain('body.length !== LC_BYTES');
     expect(src).toContain("res.headers.get('content-length')");
     expect(src.indexOf('body.length !== LC_BYTES')).toBeLessThan(src.indexOf('sha256(body)'));
+  });
+});
+
+describe('scripts/e2e/build-perf-sensors.mjs (D-16, the real-device perf page)', () => {
+  const out = path.join(base, 'perf-sensors');
+  const built = spawnSync('node', ['scripts/e2e/build-perf-sensors.mjs', '--out', out], { encoding: 'utf8' });
+  const report = built.stdout ? (JSON.parse(built.stdout) as { files: Record<string, { bytes: number; lines: number; longest: number }>; total: number; limitTotal: number; planLimitTotal: number; limitLine: number; problems: string[]; withTile: boolean; strippedPathComments: number }) : undefined;
+  const js = () => fs.readFileSync(path.join(out, 'perf-sensors.js'), 'utf8');
+  const html = () => fs.readFileSync(path.join(out, 'perf-sensors.html'), 'utf8');
+
+  it('builds the html and the js with no problem reported', () => {
+    expect(built.status, built.stderr).toBe(0);
+    expect(report!.problems).toEqual([]);
+    expect(Object.keys(report!.files).sort()).toEqual(['perf-sensors.html', 'perf-sensors.js']);
+  });
+
+  it('stays within its total (the plan said 150,000 bytes, raised to 185,000 and then 190,000 for 182,4xx and 185,9xx measured, see the budget history) and has no line over 400 characters', () => {
+    expect(report!.planLimitTotal).toBe(150_000);
+    expect(report!.limitTotal).toBe(190_000);
+    expect(report!.total).toBeLessThanOrEqual(190_000);
+    expect(report!.limitLine).toBe(400);
+    for (const [name, f] of Object.entries(report!.files)) expect(f.longest, name).toBeLessThanOrEqual(400);
+  });
+
+  it('keeps whitespace: the js is read by line (thousands of lines, indented), never one huge line', () => {
+    const lines = js().split('\n');
+    expect(lines.length).toBeGreaterThan(3000);
+    expect(lines.filter((l) => l.startsWith('  ')).length).toBeGreaterThan(1000);
+    expect(fs.readFileSync('scripts/e2e/build-perf-sensors.mjs', 'utf8')).toMatch(/minifyWhitespace: false/);
+    expect(fs.readFileSync('scripts/e2e/build-perf-sensors.mjs', 'utf8')).not.toMatch(/minifyWhitespace: true/);
+  });
+
+  it('has no local path, no module path comment and no http request in the output', () => {
+    for (const text of [js(), html()]) {
+      expect(text).not.toMatch(/\/home\/|\/Users\/|\/tmp\/|node_modules\/|[A-Za-z]:\\/);
+      expect(text).not.toMatch(/(^|\n)\/\/ (\.\.?\/|src\/)/);
+    }
+    // The one URL left is the repository constant of src/const.ts (a string, never fetched).
+    expect(js().match(/https?:\/\/[^"`\s]+/g)).toEqual(['https://github.com/decibel95/liquid-home']);
+    expect(html()).not.toMatch(/https?:\/\//);
+    expect(report!.strippedPathComments).toBeGreaterThan(20);
+  });
+
+  it('holds the sensor card and the device card, not the generic tile, and defines each tag once', () => {
+    const defines = [...js().matchAll(/customElements\.define\((\w+)\.(\w+),/g)].map((m) => m[2]);
+    expect(defines.sort()).toEqual(['device', 'sensor']);
+    expect(report!.withTile).toBe(false);
   });
 });
 

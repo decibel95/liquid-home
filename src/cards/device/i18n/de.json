@@ -1,0 +1,21 @@
+{
+  "card": {
+    "name": "Gerätekarte",
+    "description": "Glaskarte für ein Gerät: alle Entitäten in Abschnitten, mit dem Akku in der Kopfzeile.",
+    "notFound": "Gerät nicht gefunden: {device}",
+    "empty": "Keine Entitäten anzuzeigen"
+  },
+  "section": {
+    "controls": "Steuerung",
+    "sensors": "Sensoren",
+    "config": "Konfiguration",
+    "diagnostic": "Diagnose"
+  },
+  "sub": {
+    "entities": "{n} Entitäten",
+    "entity": "1 Entität"
+  },
+  "aria": {
+    "battery": "Akku {value}"
+  }
+}

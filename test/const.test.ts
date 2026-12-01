@@ -37,6 +37,10 @@ describe('const.ts', () => {
       fanEditor: 'liquid-home-fan-card-editor',
       media: 'liquid-home-media-card',
       mediaEditor: 'liquid-home-media-card-editor',
+      sensor: 'liquid-home-sensor-card',
+      sensorEditor: 'liquid-home-sensor-card-editor',
+      device: 'liquid-home-device-card',
+      deviceEditor: 'liquid-home-device-card-editor',
       sheet: 'liquid-home-sheet',
     });
     expect(new Set(Object.values(TAGS)).size).toBe(Object.keys(TAGS).length);

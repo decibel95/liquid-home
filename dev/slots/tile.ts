@@ -6,6 +6,7 @@ import { createCoverSim } from '../../test/covers/sim';
 import { applyFanCall, FAN_FIXTURES, fanIds, type FanState } from '../../test/fans/fixtures';
 import { EXTRA } from '../../test/cards/tile/domains';
 import { applyMediaCall, MEDIA_FIXTURES, mediaIds } from '../../test/cards/media/fixtures';
+import { cardStates, sensorCardHass, type CardState } from '../../test/cards/sensor/fixtures';
 import type { SlotContext, SlotMount } from './types';
 
 type Card = HTMLElement & { hass?: HomeAssistant; setConfig(c: Record<string, unknown>): void };
@@ -171,6 +172,81 @@ export function domainSource(ctx: SlotContext): { readonly hass: HomeAssistant; 
   };
 }
 
+/**
+ * The sensor states the tile and badge slots show (plan 2.8, the gate 1 SensorTiles board): the sensor card fixtures
+ * (test/cards/sensor/fixtures.ts) plus Front Door closed, derived from the open door. Label, state key and the extra
+ * config (thresholds come with the fixture).
+ */
+export const SENSOR_SHOWN: [string, string][] = [
+  ['temperature', 'temperature'],
+  ['humidity', 'humidity'],
+  ['power', 'power'],
+  ['energy', 'energy'],
+  ['gas', 'gas'],
+  ['negative', 'negative'],
+  ['ramp', 'ramp'],
+  ['band cool', 'threshold_cool'],
+  ['band normal', 'threshold_normal'],
+  ['band warn', 'threshold_warn'],
+  ['battery 12', 'battery_12'],
+  ['battery 99', 'battery_99'],
+  ['battery 8', 'battery_8'],
+  ['enum', 'enum'],
+  ['timestamp', 'timestamp'],
+  ['text', 'text'],
+  ['long value', 'long_value'],
+  ['no unit', 'no_unit'],
+  ['no history', 'no_history'],
+  ['unavailable', 'unavailable'],
+  ['unknown', 'unknown_empty'],
+  ['unknown, past', 'unknown_past'],
+  ['motion on', 'motion_on'],
+  ['moisture off', 'moisture_off'],
+  ['moisture on', 'moisture_on'],
+  ['door open', 'door_open'],
+  ['door closed', 'door_closed'],
+  ['smoke', 'smoke'],
+  ['battery low', 'battery_low'],
+  ['connectivity off', 'connectivity_off'],
+  ['charging off', 'charging_off'],
+  ['binary unavailable', 'binary_unavailable'],
+];
+
+/** Every sensor state of the slots: the sensor card fixtures plus the derived closed door. */
+export function sensorStates(): CardState[] {
+  const all = cardStates();
+  const open = all.find((c) => c.key === 'door_open')!;
+  return [
+    ...all,
+    { ...open, key: 'door_closed', stateObj: { ...open.stateObj, entity_id: 'binary_sensor.lh_fixture_door_closed', state: 'off' }, expect: { value: 'Closed', spark: 'none', band: 'plain' } },
+  ];
+}
+
+/**
+ * The hass for sensor tiles and badges: the harness hass with the sensor states on top and one fake history connection
+ * (test/cards/sensor/fake-connection.ts) that serves their series, as the sensor slot. Nothing talks to Home Assistant.
+ */
+export function sensorSource(ctx: SlotContext): { readonly hass: HomeAssistant; states: CardState[]; onHass(l: (h: HomeAssistant) => void): void } {
+  const states = sensorStates();
+  const { hass: first, connection } = sensorCardHass(states, ctx.hass);
+  let hass = first;
+  const listeners: ((h: HomeAssistant) => void)[] = [];
+  ctx.onHass((next) => {
+    hass = sensorCardHass(states, next, connection).hass;
+    for (const l of listeners) l(hass);
+  });
+  return {
+    get hass() {
+      return hass;
+    },
+    states,
+    onHass: (l) => listeners.push(l),
+  };
+}
+
+/** A long sensor name for the 390 px check (the fixture's own long name, and longer through `name`). */
+export const LONG_SENSOR_NAME = 'Upstairs Guest Bathroom Skylight Over The Bathtub Left Side Near The Window Temperature';
+
 /** A caption between the domains of a glass column. */
 export function domainCaption(col: HTMLElement, label: string): void {
   const h = document.createElement('div');
@@ -180,8 +256,9 @@ export function domainCaption(col: HTMLElement, label: string): void {
 }
 
 /**
- * Dev harness slot of the tile: every light fixture state, then the cover, fan and media states of plan 2.6, on both
- * glasses. `?domain=light|cover|fan|media` shows one domain only, `?glass=dark|light` one glass (for screenshots).
+ * Dev harness slot of the tile: every light fixture state, then the cover, fan, media and sensor states of plan 2.6 and
+ * 2.8, on both glasses, and long-name sensor tiles (`data-long-sensor`, for the 390 px check).
+ * `?domain=light|cover|fan|media|sensor` shows one domain only, `?glass=dark|light` one glass (for screenshots).
  */
 export const mount: SlotMount = (ctx) => {
   const params = new URLSearchParams(location.search);
@@ -190,9 +267,11 @@ export const mount: SlotMount = (ctx) => {
   const lights: Card[] = [];
   const others: Card[] = [];
   const domains = domainSource(ctx);
-  const add = (col: HTMLElement, label: string, entity: string, glass: 'dark' | 'light', list: Card[], hass: HomeAssistant) => {
+  const sensors = sensorSource(ctx);
+  const sensorTiles: Card[] = [];
+  const add = (col: HTMLElement, label: string, entity: string, glass: 'dark' | 'light', list: Card[], hass: HomeAssistant, extra: Record<string, unknown> = {}) => {
     const tile = document.createElement(TAGS.tile) as Card;
-    tile.setConfig({ type: `custom:${TAGS.tile}`, entity, look: { glass } });
+    tile.setConfig({ type: `custom:${TAGS.tile}`, entity, ...extra, look: { glass } });
     tile.style.width = '420px';
     tile.dataset.fixture = label;
     tile.dataset.entity = entity;
@@ -217,7 +296,37 @@ export const mount: SlotMount = (ctx) => {
       domainCaption(col, 'media players');
       for (const [label, id] of MEDIA_SHOWN) add(col, label, id, glass, others, domains.hass);
     }
+    if (!only || only === 'sensor') {
+      domainCaption(col, 'sensors and binary sensors');
+      for (const [label, key] of SENSOR_SHOWN) {
+        const st = sensors.states.find((c) => c.key === key)!;
+        add(col, label, st.stateObj.entity_id, glass, sensorTiles, sensors.hass, st.config ?? {});
+      }
+      domainCaption(col, 'long names (390 px)');
+      const long = document.createElement('div');
+      long.dataset.glass = glass;
+      long.dataset.longSensor = 'true';
+      long.style.cssText = 'display:flex;flex-direction:column;gap:12px;max-width:100%';
+      for (const extra of [{}, { name: LONG_SENSOR_NAME }]) {
+        const tile = document.createElement(TAGS.tile) as Card;
+        tile.setConfig({ type: `custom:${TAGS.tile}`, entity: 'sensor.backup_last_successful_automatic_backup_size', ...extra, look: { glass } });
+        tile.style.cssText = 'display:block;width:420px;max-width:100%';
+        tile.hass = sensors.hass;
+        sensorTiles.push(tile);
+        long.append(tile);
+      }
+      for (const extra of [{ name: LONG_SENSOR_NAME }]) {
+        const tile = document.createElement(TAGS.tile) as Card;
+        tile.setConfig({ type: `custom:${TAGS.tile}`, entity: 'sensor.lh_fixture_ramp', ...extra, look: { glass } });
+        tile.style.cssText = 'display:block;width:420px;max-width:100%';
+        tile.hass = sensors.hass;
+        sensorTiles.push(tile);
+        long.append(tile);
+      }
+      col.append(long);
+    }
   }
   ctx.onHass((hass) => lights.forEach((c) => (c.hass = hass)));
   domains.onHass((hass) => others.forEach((c) => (c.hass = hass)));
+  sensors.onHass((hass) => sensorTiles.forEach((c) => (c.hass = hass)));
 };

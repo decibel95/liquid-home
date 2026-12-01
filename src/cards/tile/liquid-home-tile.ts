@@ -4,18 +4,25 @@ import { styleMap } from 'lit/directives/style-map.js';
 import {
   ArtworkController,
   DISABLED_OPACITY,
+  HISTORY_HOURS,
   ICONS,
   PALETTE,
+  SPARKLINE,
+  SparklineController,
   TINT,
   UNAVAILABLE_POWER_OPACITY,
   WriterLease,
   artworkStyles,
+  bandMotion,
+  classIcon,
   focusRing,
   glassTokens,
   hassNeedsRender,
   resolveGlass,
   renderArtwork,
+  renderSparkline,
   rgba,
+  sparklineStyles,
   tileChrome,
   tone,
   type HassEntity,
@@ -30,7 +37,9 @@ import { brightnessPatch, colourOf, groupMembers, lightView, lightWriters, power
 import { coverColour, coverGlyph, coverTileSub, coverWriters, iconAction, isCoverActive, isCoverUnavailable, stepState as coverStepState, type CoverWriter } from '../../covers';
 import { fanColour, fanIconAction, fanSub, fanView, fanWriters, powerPatch as fanPowerPatch, stepFan, stepState as fanStepState, type FanWriter } from '../../fans';
 import { isMediaLit, mediaTileSub, mediaView, mediaWriters, type MediaState, type MediaView, type MediaWriter } from '../../media';
+import { hasSparkline, isUnusable, sensorBand, sensorDp, sensorKind, type SensorHass } from '../../sensors';
 import { ENTITY_ERROR, percentText, statusText, tileDomain, type TileDomain } from './text';
+import { bandTint, RelativeTicker, sensorValueText, shownTimestamp, tileSparkLabel } from './sensor';
 
 type Glass = 'dark' | 'light';
 type AnyWriter = LightWriter | CoverWriter | FanWriter | MediaWriter;
@@ -88,6 +97,12 @@ interface TileParts {
   icon: { button: boolean; label: string; pressed?: boolean; disabled: boolean };
   /** The entity is unavailable (or missing): the icon is drawn at the unavailable power opacity. */
   unavailable: boolean;
+  /** The colour of an untinted icon: fg2 (default), fg3 for a plain sensor (P4-CHO-32). */
+  plain?: string;
+  /** Sensors: the tint fades between bands (GD8, core bandMotion). */
+  bandMotion?: boolean;
+  /** Sensors: what sits where the steps sit (the tile sparkline, P4-CHO-16), or nothing. */
+  aside?: TemplateResult | typeof nothing;
   sub: string;
   /** The steps, or null where they are hidden (on/off-only lights, toggle covers, toggle fans, media without volume). */
   steps: {
@@ -100,15 +115,16 @@ interface TileParts {
 }
 
 /** The tile's aria label per domain ("Kitchen Lights light", "Hall Window cover", "Living Room Fan fan"). */
-const ARIA: Record<TileDomain, string> = { light: 'tile.ariaTile', cover: 'tile.ariaCover', fan: 'tile.ariaFan', media: 'tile.ariaMedia' };
+const ARIA: Record<TileDomain, string> = { light: 'tile.ariaTile', cover: 'tile.ariaCover', fan: 'tile.ariaFan', media: 'tile.ariaMedia', sensor: 'tile.ariaSensor' };
 
 /**
- * Glass tile for a light, a cover, a fan or a media player (plan 2.6; the tag stays generic). Icon button with the
- * entity colour tint at the TINT levels, name and status, step buttons (hidden on on/off-only lights, toggle covers,
- * toggle fans and media players without volume). The icon is the light's power, the cover's toggle, toggle tilt or Stop
- * (P2-CHO-8, D-15), the fan's power and the media player's play or pause (P3-CHO-14). A media tile draws the core
- * artwork-backdrop at the tile radius (P3-CHO-16). A tap on the name opens the card of the entity as a sheet, with
- * History. Sizes, radius, fonts and spacing are the Liquid Climate tile's.
+ * Glass tile for a light, a cover, a fan, a media player, a sensor or a binary sensor (plan 2.6, 2.8; the tag stays
+ * generic). Icon button with the entity colour tint at the TINT levels, name and status, step buttons (hidden on
+ * on/off-only lights, toggle covers, toggle fans and media players without volume). The icon is the light's power, the
+ * cover's toggle, toggle tilt or Stop (P2-CHO-8, D-15), the fan's power and the media player's play or pause
+ * (P3-CHO-14); a sensor's class icon is a static span tinted by band, with the tile sparkline where the steps sit
+ * (P4-CHO-16 to 18). A media tile draws the core artwork-backdrop at the tile radius (P3-CHO-16). A tap on the name
+ * opens the card of the entity as a sheet, with History. Sizes, radius, fonts and spacing are the Liquid Climate tile's.
  */
 export class LiquidHomeTile extends LitElement {
   @property({ attribute: false }) hass!: HomeAssistant;
@@ -125,6 +141,10 @@ export class LiquidHomeTile extends LitElement {
   private _art?: ArtworkController;
   /** The media view of this update, computed once in willUpdate and read by render. */
   private _view?: MediaView;
+  /** The tile sparkline of a numeric sensor (plan 2.1.2, P4-TOK-2), created when a config first names a sensor. */
+  private _spark?: SparklineController;
+  /** A timestamp sensor's relative time stays right while shown (SN-1). */
+  private readonly _ticker = new RelativeTicker(this);
 
   private _leaseFor(domain: TileDomain): WriterLease<AnyWriter> {
     const onChange = () => this.requestUpdate();
@@ -140,6 +160,8 @@ export class LiquidHomeTile extends LitElement {
    */
   private _writer(): AnyWriter | undefined {
     const cfg = this._config;
+    // A sensor has nothing to write: no writer is ever acquired for it.
+    if (this._domain === 'sensor') return undefined;
     if (!cfg?.entity || !this.isConnected) return this._lease.current;
     const w = this._lease.get(cfg.entity);
     if (this.hass && !w.hass) w.hass = this.hass;
@@ -178,6 +200,18 @@ export class LiquidHomeTile extends LitElement {
       this.removeController(this._art);
       this._art = undefined;
     }
+    if (domain === 'sensor') {
+      this._spark ??= new SparklineController(this, {
+        hass: () => this.hass,
+        entityId: () => this._sparkEntity(),
+        hours: () => this._config?.hours_to_show ?? HISTORY_HOURS.default,
+      });
+    } else if (this._spark) {
+      // Releases the history key of the sensor this tile showed.
+      if (this.isConnected) this._spark.hostDisconnected();
+      this.removeController(this._spark);
+      this._spark = undefined;
+    }
     this._config = next;
     reconfigureLightSheet(this, sheetConfig(next) as unknown as LightCardConfig);
   }
@@ -215,8 +249,16 @@ export class LiquidHomeTile extends LitElement {
   protected override shouldUpdate(changed: PropertyValues): boolean {
     if (changed.has('hass') && this._config && this.hass) this._writer()?.observe(this.hass);
     if (!changed.has('hass') || changed.size > 1 || !this._config) return true;
+    const prev = changed.get('hass') as HomeAssistant | undefined;
+    // A sensor tile, as the sensor card: after an HA restart only the loaded components or the connection change, and
+    // the sparkline controller must still see them.
+    if (this._domain === 'sensor' && prev && this.hass && (prev.config?.components !== this.hass.config?.components || prev.connection !== this.hass.connection)) return true;
     const ids = this._watched.length ? this._watched : [this._config.entity];
-    return hassNeedsRender(changed.get('hass') as HomeAssistant | undefined, this.hass, ids);
+    return hassNeedsRender(prev, this.hass, ids);
+  }
+
+  protected override updated(): void {
+    this._ticker.show(this._domain === 'sensor' ? shownTimestamp(this._entity()) : undefined);
   }
 
   // ---- Interaction -----------------------------------------------------
@@ -245,7 +287,7 @@ export class LiquidHomeTile extends LitElement {
    */
   private _icon() {
     const s = this._entity();
-    if (!s) return;
+    if (!s || this._domain === 'sensor') return;
     if (this._domain === 'media') {
       const a = mediaIconAction(this._mediaView(s));
       if (a.disabled) return;
@@ -272,7 +314,7 @@ export class LiquidHomeTile extends LitElement {
    */
   private _step(dir: 1 | -1) {
     const s = this._entity();
-    if (!s) return;
+    if (!s || this._domain === 'sensor') return;
     if (this._domain === 'media') {
       // P3-CHO-17, GD2: through the shared throttle writer (VOLUME_SET) or volume_up/volume_down at once (VOLUME_STEP).
       (this._interacting() as MediaWriter | undefined)?.step(dir);
@@ -410,6 +452,47 @@ export class LiquidHomeTile extends LitElement {
     };
   }
 
+  /** The sparkline entity: a numeric sensor that is not unavailable (D-24, P4-CHO-33), as the sensor card; else no history key. */
+  private _sparkEntity(): string | undefined {
+    const s = this._domain === 'sensor' ? this._entity() : undefined;
+    return s && hasSparkline(s) && s.state !== 'unavailable' ? s.entity_id : undefined;
+  }
+
+  /**
+   * A sensor or binary sensor (plan 2.8, P4-CHO-16 to 18, P4-CHO-32, P4-CHO-33): the class icon as a static span,
+   * tinted by band at the TINT levels (thresholdColour, the neutral for a normal reading, P4-CHO-17 A); `plain` (an off
+   * binary sensor, unavailable, unknown) draws no tint and the fg3 icon, unavailable and unknown at
+   * UNAVAILABLE_POWER_OPACITY. The subline is the formatted value; numeric sensors draw the tile sparkline 96 x 44 where
+   * the steps sit (not focusable, no scrub), an unknown one keeps its past points; everything else leaves it empty.
+   */
+  private _sensorParts(hass: HomeAssistant, s: HassEntity | undefined, name: string, glass: Glass): TileParts {
+    const cfg = this._config!;
+    const binary = cfg.entity.startsWith('binary_sensor.');
+    const domain = binary ? 'binary_sensor' : 'sensor';
+    const base = { icon: { button: false, label: '', disabled: false }, plain: 'var(--lc-fg3)', bandMotion: true, steps: null };
+    if (!s) return { ...base, glyph: ICONS[classIcon(domain)], tint: null, unavailable: true, sub: t(hass, 'tile.entityNotFound', { entity: cfg.entity }), aside: nothing };
+    const band = sensorBand(hass as SensorHass, s, cfg.thresholds);
+    const line = this._spark && hasSparkline(s) && s.state !== 'unavailable';
+    let aside: TemplateResult | typeof nothing = nothing;
+    if (line) {
+      const snap = this._spark!.value;
+      const points = this._spark!.points(SPARKLINE.tile.width);
+      const from = snap?.from ?? 0;
+      const to = snap?.to ?? 0;
+      const dp = sensorDp(hass as SensorHass, s, points);
+      const label = tileSparkLabel(hass, s, name, { points, from, hours: snap?.hours ?? cfg.hours_to_show ?? HISTORY_HOURS.default, dp });
+      aside = renderSparkline({ size: 'tile', points, from, to, dp, glass, label });
+    }
+    return {
+      ...base,
+      glyph: ICONS[classIcon(sensorKind(s) === 'binary' ? 'binary_sensor' : 'sensor', s.attributes.device_class as string | undefined)],
+      tint: bandTint(band, glass),
+      unavailable: isUnusable(s),
+      sub: sensorValueText(hass, s),
+      aside,
+    };
+  }
+
   // ---- Rendering -------------------------------------------------------
 
   private _svg(path: string, size: number, sw: number) {
@@ -425,7 +508,9 @@ export class LiquidHomeTile extends LitElement {
     const glassKind = resolveGlass(cfg.look?.glass ?? 'theme', hass, this);
     if (this._domain !== 'light') this._watched = [cfg.entity];
     const p =
-      this._domain === 'media'
+      this._domain === 'sensor'
+        ? this._sensorParts(hass, s, name, glassKind)
+        : this._domain === 'media'
         ? this._mediaParts(hass, s, name, glassKind)
         : this._domain === 'cover'
           ? this._coverParts(hass, s, name, glassKind)
@@ -440,15 +525,17 @@ export class LiquidHomeTile extends LitElement {
     const iconStyle = styleMap({
       background: p.tint ? rgba(p.tint, TINT.tile) : undefined,
       borderColor: p.tint ? rgba(p.tint, TINT.tileEdge) : undefined,
-      color: p.tint ? 'var(--lc-bright)' : 'var(--lc-fg2)',
+      color: p.tint ? 'var(--lc-bright)' : (p.plain ?? 'var(--lc-fg2)'),
       // Disabled while available (a cover's Stop while still, a fan's power without its TURN bit): DISABLED_OPACITY.
       // Unavailable: the core .power:disabled rule (UNAVAILABLE_POWER_OPACITY); the plain icon gets the same value.
       opacity: p.unavailable ? (p.icon.button ? undefined : String(UNAVAILABLE_POWER_OPACITY)) : p.icon.disabled && p.icon.button ? String(DISABLED_OPACITY) : undefined,
     });
     const glyph = this._svg(p.glyph, 22, 1.9);
+    // Sensors: the look's motion class, so core bandMotion is instant under `minimal` (GD8).
+    const motion = this._domain === 'sensor' ? ` m-${cfg.look.motion}` : '';
 
     return html`
-      <article class="tile rim g-${glassKind}" style=${styleMap({ '--_blur': `${cfg.look.blur}px` })} aria-label=${t(hass, ARIA[this._domain], { name })}>
+      <article class="tile rim g-${glassKind}${motion}" style=${styleMap({ '--_blur': `${cfg.look.blur}px` })} aria-label=${t(hass, ARIA[this._domain], { name })}>
         ${this._art && this._domain === 'media' ? renderArtwork(this._art, { motion: cfg.look.motion }) : nothing}
         ${p.icon.button
           ? html`<button
@@ -461,7 +548,7 @@ export class LiquidHomeTile extends LitElement {
             >
               ${glyph}
             </button>`
-          : html`<span class="power static" aria-hidden="true" style=${iconStyle}>${glyph}</span>`}
+          : html`<span class="power static${p.bandMotion ? ' band-motion' : ''}" aria-hidden="true" style=${iconStyle}>${glyph}</span>`}
         ${tap === 'none'
           ? html`<div class="body">${titles}</div>`
           : html`<button class="body" aria-haspopup=${tap === 'sheet' ? 'dialog' : nothing} @click=${this._tap}>${titles}</button>`}
@@ -481,7 +568,7 @@ export class LiquidHomeTile extends LitElement {
                 ${this._svg(ICONS.plus, 16, 2.2)}
               </button>
             </div>`
-          : nothing}
+          : (p.aside ?? nothing)}
       </article>
       <span class="sr" aria-live="polite">${announce}</span>
     `;
@@ -497,6 +584,8 @@ export class LiquidHomeTile extends LitElement {
     focusRing,
     tileChrome,
     artworkStyles,
+    sparklineStyles,
+    bandMotion,
     css`
       span.power {
         box-sizing: border-box;
@@ -505,6 +594,17 @@ export class LiquidHomeTile extends LitElement {
       }
       .target.muted {
         color: var(--lc-fg2);
+      }
+      /*
+       * SN-5: the tile is its own container; below 282 px the sparkline gives its 96 px back to the name and the value, so the name keeps about 80 px.
+       */
+      :host {
+        container-type: inline-size;
+      }
+      @container (max-width: 281px) {
+        .lc-spark-tile {
+          display: none;
+        }
       }
       /*
        * The readout grows past the core tileChrome .target width (64px, reused here, not a new visual value) when

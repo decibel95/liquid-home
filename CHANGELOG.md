@@ -3,6 +3,17 @@
 All notable changes to Liquid Home. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 <!-- #region entries -->
+## 0.5.0
+
+### Added
+- **Sensor card**: the value of a sensor, a line of the last 24 hours (change it with `hours_to_show`) that you can scrub to read a value from the past, and colours for `thresholds`.
+- **Device card**: every entity of one device in sections, with the battery in the header.
+- Sensors and binary sensors in the tile and the badge. Tiles and badges show times like "in 5 hours".
+- Room card: the temperature and humidity of the room under its name, and a chip for each alert. Turn this off with `show_sensors`.
+
+### Changed
+- Liquid Home uses a new version of its shared style library (liquid-core 0.7.0). After updating, reload the browser, or fully close and reopen the Home Assistant app (or clear its frontend cache).
+
 ## 0.4.1
 
 ### Fixed

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from 'playwright/test';
 import { writeReport } from './support/helpers';
 import { beginSeekDrag, mediaCalls, openMedia, seekBar } from './support/media';
+import { api, big, card, live, mountDevice, mountSensor, openSensors, pathOf, spark, sparkAt, sub } from './support/sensors';
 
 /**
  * Plan 2.11: the media card on a right-to-left page (`dir="rtl"` on the document element). The seek fill grows from the
@@ -130,6 +131,105 @@ test.describe('chip menu in RTL', () => {
     await page.locator('#card .mpanel').screenshot({ path: 'node_modules/.cache/lh-e2e/reports/rtl-menu.png' });
     // What is pinned: the page is RTL, every row is its own direction (rows follow the page), the menu opens with all four sources.
     expect(rows.map((r) => r.rowDirection)).toEqual(['rtl', 'rtl', 'rtl', 'rtl']);
+    // core 0.7.0 (plan 2.13): menu rows align to the start of the row (text-align: start), not to the left.
+    expect(rows.map((r) => r.rowTextAlign)).toEqual(['start', 'start', 'start', 'start']);
+    expect(header.align).toBe('start');
     expect(rows.map((r) => r.text)).toEqual(['HDMI 1', 'עברית שמע', 'قناة عربية', 'Netflix']);
+  });
+});
+
+/**
+ * H10 (plan 2.13, D-26): the 0.5 cards on a right-to-left page (`dir="rtl"`, test/e2e/pages/sensors.html, built bundle).
+ * Menu rows align to the start (the right edge); a sparkline is a time axis like HA's own graphs, so the newest point stays
+ * on the right, a pointer at the right edge reads the newest value, and the keys keep their meaning (Right = newer, Left =
+ * older).
+ */
+
+test.describe('sensor and device cards in RTL (D-26)', () => {
+  const lastX = (d: string) => Number(d.split('L').at(-1)!.trim().split(' ')[0]);
+  const firstX = (d: string) => Number(d.slice(1).split('L')[0]!.split(' ')[0]);
+
+  test('the page is right to left, the card follows it, and the line still runs from the oldest point on the left to the newest on the right', async ({ page }) => {
+    await openSensors(page, 'dir=rtl');
+    const id = await mountSensor(page, { key: 'ramp', width: 400 });
+    expect(await card(page, id).evaluate((el) => getComputedStyle(el).direction)).toBe('rtl');
+    await expect(spark(page, id)).toHaveAttribute('aria-label', /last 24 hours/);
+    const d = await pathOf(page, id);
+    const box = (await spark(page, id).boundingBox())!;
+    expect(firstX(d), 'the oldest point is at the left inset').toBe(2);
+    expect(lastX(d), 'the newest point is at the right inset').toBeGreaterThan(box.width - 6);
+  });
+
+  test('a pointer at the right edge reads the newest value (about 14.0) and at the left edge the oldest (about 14.3)', async ({ page }) => {
+    await openSensors(page, 'dir=rtl');
+    const id = await mountSensor(page, { key: 'ramp', width: 400 });
+    await expect(spark(page, id)).toHaveAttribute('aria-label', /last 24 hours/);
+    const right = await sparkAt(page, id, 0.995);
+    await page.mouse.move(right.x, right.y);
+    await expect(sub(page, id)).toHaveText(/min 14\.0, max 17\.9$/);
+    expect(Number(await big(page, id).textContent())).toBeLessThanOrEqual(14.2);
+    const left = await sparkAt(page, id, 0.01);
+    await page.mouse.move(left.x, left.y);
+    expect(Number(await big(page, id).textContent())).toBeGreaterThanOrEqual(14.2);
+  });
+
+  test('ArrowRight moves to a newer step and ArrowLeft to an older one, as on a left to right page; Home is the oldest, End the newest', async ({ page }) => {
+    await openSensors(page, 'dir=rtl');
+    const id = await mountSensor(page, { key: 'ramp', width: 400 });
+    await expect(spark(page, id)).toHaveAttribute('aria-label', /last 24 hours/);
+    await card(page, id).locator('h2').click();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('ArrowLeft');
+    const newest = await sub(page, id).textContent();
+    await page.keyboard.press('ArrowLeft');
+    const older = await sub(page, id).textContent();
+    expect(older!.split(',')[0]! < newest!.split(',')[0]!, `ArrowLeft is older: ${older} before ${newest}`).toBe(true);
+    await page.keyboard.press('ArrowRight');
+    await expect(sub(page, id)).toHaveText(newest!);
+    await page.keyboard.press('Home');
+    await expect(live(page, id)).toHaveText(/^14\.[2-5] °C/);
+    await page.keyboard.press('End');
+    await expect(sub(page, id)).toHaveText(newest!);
+  });
+
+  test('device card menu rows align to the start: text-align start, the name at the right edge and the value at the left, in RTL', async ({ page }) => {
+    await openSensors(page, 'dir=rtl');
+    await mountDevice(page, { device: 'multisensor', width: 400, id: 'd1' });
+    const rows = await card(page, 'd1').locator('.mpanel[aria-label="Sensors"] button.mitem').evaluateAll((els) =>
+      els.map((row) => {
+        const r = row.getBoundingClientRect();
+        const label = row.querySelector('.mlabel')!;
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const t = range.getBoundingClientRect();
+        const val = row.querySelector('.val')!.getBoundingClientRect();
+        const cs = getComputedStyle(row);
+        return { name: label.textContent, direction: cs.direction, textAlign: cs.textAlign, rowLeft: r.left, rowRight: r.right, textLeft: t.left, textRight: t.right, valueLeft: val.left };
+      }),
+    );
+    expect(rows.length).toBeGreaterThan(5);
+    for (const row of rows) {
+      expect(row.direction, row.name!).toBe('rtl');
+      expect(row.textAlign, `${row.name}: rows align to the start`).toBe('start');
+      expect(row.rowRight - row.textRight, `${row.name}: the name sits at the right (start) edge`).toBeLessThan(row.textLeft - row.rowLeft);
+      expect(row.valueLeft, `${row.name}: the value is at the left (end) side of the name`).toBeLessThan(row.textLeft);
+    }
+  });
+
+  test('row sparklines in RTL still run oldest left to newest right (time is not mirrored)', async ({ page }) => {
+    await openSensors(page, 'dir=rtl');
+    await mountDevice(page, { device: 'multisensor', width: 400, id: 'd1' });
+    await expect(card(page, 'd1').locator('.lc-spark-row .lc-spark-line').first()).toHaveAttribute('d', /^M2 /);
+    const lines = await card(page, 'd1').locator('.lc-spark-row .lc-spark-line').evaluateAll((els) => els.map((e) => e.getAttribute('d') ?? ''));
+    expect(lines.length).toBe(7);
+    for (const d of lines) expect(lastX(d), d.slice(0, 40)).toBeGreaterThan(firstX(d));
+  });
+
+  test('the battery pill keeps its label in RTL and the page makes no service call', async ({ page }) => {
+    await openSensors(page, 'dir=rtl');
+    await mountDevice(page, { device: 'multisensor', width: 400, id: 'd1' });
+    await expect(card(page, 'd1').locator('button.battery')).toHaveAttribute('aria-label', 'Battery 87%');
+    expect(await api(page, (s) => s.calls)).toEqual([]);
   });
 });

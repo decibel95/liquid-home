@@ -7,7 +7,7 @@ const base = process.env.DOCS_BASE || new URL(DOCS_URL).pathname.replace(/\/?$/,
 
 export default defineConfig({
   title: 'Liquid Home',
-  description: 'Glass cards for Home Assistant lights, covers, fans and media players: light, cover, fan and media cards, tile, badge and room card.',
+  description: 'Glass cards for Home Assistant lights, covers, fans, media players, sensors and devices: light, cover, fan, media, sensor and device cards, tile, badge and room card.',
   base,
   cleanUrls: true,
   lastUpdated: false,
@@ -31,6 +31,8 @@ export default defineConfig({
           { text: 'Tile', link: '/cards/tile' },
           { text: 'Badge', link: '/cards/badge' },
           { text: 'Room card', link: '/cards/room' },
+          { text: 'Sensor card', link: '/cards/sensor' },
+          { text: 'Device card', link: '/cards/device' },
         ],
       },
       {

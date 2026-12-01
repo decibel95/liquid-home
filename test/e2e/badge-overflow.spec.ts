@@ -160,3 +160,102 @@ for (const glass of ['dark', 'light'] as const) {
     expect(errors).toEqual([]);
   });
 }
+
+/**
+ * H10 (plan 2.8, 2.13): sensors and binary sensors at 390 px. The long-name sensor badge rows of the dev harness, the same
+ * badges in Home Assistant's badge row (min-width: fit-content), a text sensor whose value is far wider than the phone, the
+ * long-name sensor tiles, and the sensor and device cards themselves.
+ */
+test.describe('sensors at 390 px (H10)', () => {
+  test('the long-name sensor badge rows of the dev harness (data-long-sensor, both glasses) cap every badge at the row width and ellipsize the name', async ({ page }) => {
+    const errors = watchErrors(page);
+    await stubFavicon(page);
+    await page.goto('/dev/?domain=sensor');
+    await page.waitForFunction(() => document.querySelectorAll('[data-long-sensor="true"] liquid-home-badge').length >= 4);
+    await page.waitForTimeout(500);
+    const measures = await measure(page, '[data-long-sensor="true"]');
+    expect(measures.map((m) => m.entity)).toEqual(Array(4).fill('sensor.backup_last_successful_automatic_backup_size'));
+    for (const half of [measures.slice(0, 2), measures.slice(2)]) expectCapped(half, 2, 1);
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+    expect(errors).toEqual([]);
+  });
+
+  for (const glass of ['dark', 'light'] as const) {
+    test(`in Home Assistant's badge row a long-name sensor badge, a long-name binary sensor badge and a very long text value stay inside the row, ${glass} glass`, async ({ page }) => {
+      const errors = watchErrors(page);
+      await stubFavicon(page);
+      await page.goto(`/test/e2e/pages/domains.html?show=badges-sensors&glass=${glass}`);
+      await page.waitForFunction(() => (window as unknown as { __domains: { ready: boolean } }).__domains.ready);
+      await page.waitForTimeout(500);
+      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+      const measures = await measure(page, '.badges.ha');
+      expect(measures.map((m) => m.entity)).toEqual(['sensor.long_name_sensor', 'sensor.long_name_sensor', 'sensor.lh_fixture_long_value', 'binary_sensor.lh_fixture_moisture_wet']);
+      // Three of the four carry a name longer than the row; the text sensor has a short name and a very long value.
+      for (const m of measures) {
+        expect(m.host.width, `${m.entity}: not wider than its row`).toBeLessThanOrEqual(m.rowWidth + 0.5);
+        expect(m.rowScrollWidth, `${m.entity}: the row does not scroll sideways`).toBeLessThanOrEqual(m.rowClientWidth);
+      }
+      expect(measures.filter((m) => m.name && m.name.scrollWidth > m.name.clientWidth).length, 'the long names are cut with an ellipsis').toBeGreaterThanOrEqual(3);
+      const value = await page.locator('.badges.ha liquid-home-badge[data-entity="sensor.lh_fixture_long_value"]').evaluate((b) => {
+        const v = b.shadowRoot!.querySelector<HTMLElement>('.pill .v')!;
+        const pill = b.shadowRoot!.querySelector<HTMLElement>('.pill')!.getBoundingClientRect();
+        const cs = getComputedStyle(v);
+        return { client: v.clientWidth, scroll: v.scrollWidth, right: v.getBoundingClientRect().right, pillRight: pill.right, overflow: cs.overflowX, textOverflow: cs.textOverflow };
+      });
+      expect(value.textOverflow).toBe('ellipsis');
+      expect(value.overflow).toBe('hidden');
+      expect(value.right, 'the value ends inside the badge').toBeLessThanOrEqual(value.pillRight + 0.5);
+      expect(value.scroll, 'the long value is really cut').toBeGreaterThan(value.client);
+      expect(errors).toEqual([]);
+    });
+
+    test(`a sensor tile with a very long name and a tile with a very long text value stay inside the page, one line each with an ellipsis, ${glass} glass`, async ({ page }) => {
+      const errors = watchErrors(page);
+      await stubFavicon(page);
+      await page.goto(`/test/e2e/pages/domains.html?show=tiles-sensors&glass=${glass}`);
+      await page.waitForFunction(() => (window as unknown as { __domains: { ready: boolean } }).__domains.ready);
+      await page.waitForTimeout(600);
+      expect(await horizontalOverflow(page), 'the page does not scroll sideways').toBeLessThanOrEqual(0);
+      for (const id of ['long-sensor-tile', 'long-value-tile']) {
+        const m = await page.locator(`#${id}`).evaluate((host) => {
+          const root = host.shadowRoot!;
+          const h = host.getBoundingClientRect();
+          const text = (sel: string) => {
+            const el = root.querySelector<HTMLElement>(sel);
+            if (!el) return null;
+            const cs = getComputedStyle(el);
+            return { text: (el.textContent ?? '').trim().slice(0, 40), scroll: el.scrollWidth, client: el.clientWidth, textOverflow: cs.textOverflow, whiteSpace: cs.whiteSpace, right: el.getBoundingClientRect().right };
+          };
+          return { hostRight: h.right, hostWidth: h.width, name: text('button.body .name'), sub: text('button.body .sub') };
+        });
+        console.log(`[long sensor tile ${glass}] ${id}: ${JSON.stringify(m)}`);
+        expect(m.hostRight, `${id}: the tile fits the 390 px page`).toBeLessThanOrEqual(390);
+        expect(m.name, `${id}: a name element`).not.toBeNull();
+        expect(m.name!.whiteSpace).toBe('nowrap');
+        expect(m.name!.textOverflow).toBe('ellipsis');
+        expect(m.name!.right, `${id}: the name ends inside the tile`).toBeLessThanOrEqual(m.hostRight);
+        if (id === 'long-sensor-tile') expect(m.name!.scroll, 'the long name is cut').toBeGreaterThan(m.name!.client);
+      }
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test('the sensor card and the device card slots of the dev harness do not widen the page at 390 px and keep every card inside it', async ({ page }) => {
+    const errors = watchErrors(page);
+    await stubFavicon(page);
+    await page.goto('/dev/');
+    await page.waitForFunction(() => document.querySelectorAll('#slot-sensor liquid-home-sensor-card').length >= 35 && document.querySelectorAll('#slot-device liquid-home-device-card').length >= 9);
+    await page.waitForTimeout(800);
+    const wide = await page.evaluate(() => {
+      const out: string[] = [];
+      for (const el of Array.from(document.querySelectorAll('#slot-sensor liquid-home-sensor-card, #slot-device liquid-home-device-card'))) {
+        const r = el.getBoundingClientRect();
+        if (r.right > 390.5) out.push(`${el.localName} ${(el.parentElement as HTMLElement).dataset.fixture}: right ${Math.round(r.right)}`);
+      }
+      return out;
+    });
+    expect(wide, 'cards wider than the 390 px page').toEqual([]);
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+    expect(errors.filter((e) => !/Lit is in dev mode/.test(e))).toEqual([]);
+  });
+});

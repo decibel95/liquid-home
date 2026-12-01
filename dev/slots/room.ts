@@ -76,6 +76,29 @@ const MEDIA_IN_AREA = ['media_player.kitchen', 'media_player.lounge_room', 'medi
 const KITCHEN_ROOM = ['media_player.kitchen', 'media_player.walkman_paused', 'media_player.group', 'media_player.bedroom'];
 
 /**
+ * DERIVED area sensors of the canvas Room board (plan 2.9, P4-CHO-19 A, P4-CHO-20): Outside Temperature and Outside
+ * Humidity as if they were in the Living Room (the real ones are in no area), and the wet moisture fixture
+ * binary_sensor.lh_fixture_moisture_wet ("Basement Floor Wet", on).
+ */
+export function withAreaSensors(hass: HomeAssistant): HomeAssistant {
+  const st = (id: string, state: string, attributes: Record<string, unknown>) => ({ entity_id: id, state, attributes, last_changed: '', last_updated: '', context: {} }) as HassEntity;
+  const states = {
+    ...hass.states,
+    'sensor.outside_temperature': st('sensor.outside_temperature', '15.6', { device_class: 'temperature', unit_of_measurement: '°C', state_class: 'measurement', friendly_name: 'Outside Temperature' }),
+    'sensor.outside_humidity': st('sensor.outside_humidity', '54', { device_class: 'humidity', unit_of_measurement: '%', state_class: 'measurement', friendly_name: 'Outside Humidity' }),
+    'binary_sensor.lh_fixture_moisture_wet': st('binary_sensor.lh_fixture_moisture_wet', 'on', { device_class: 'moisture', friendly_name: 'Basement Floor Wet' }),
+  };
+  const entities = { ...hass.entities };
+  for (const id of ['sensor.outside_temperature', 'sensor.outside_humidity', 'binary_sensor.lh_fixture_moisture_wet']) entities[id] = { entity_id: id, platform: 'demo', area_id: AREA };
+  return {
+    ...hass,
+    states,
+    entities,
+    formatEntityState: (s: HassEntity) => (s.attributes.device_class === 'moisture' ? (s.state === 'on' ? 'Wet' : 'Dry') : s.state),
+  } as HomeAssistant;
+}
+
+/**
  * Dev harness slot of the room card. Three configurations, each on dark and light glass at the three widths:
  * - CHO-12 (list): one member on (Ceiling Lights, 2631 K), one off (Living Room RGBWW), one unavailable (Office RGBW),
  *   with the derived group as power entity.
@@ -87,7 +110,9 @@ const KITCHEN_ROOM = ['media_player.kitchen', 'media_player.walkman_paused', 'me
  * - Media (0.4, P3-CHO-22 to 25): the mixed room with `domains: [light, cover, fan, media_player]` and the Living Room
  *   players of mediaPlayers(); Kitchen: a media-only room (`domains: [media_player]`, list source) without a power
  *   button. Media calls are logged and applied as a fake player after 0.8 s (test/cards/media/fixtures.ts).
- * `?room=mixed|media|kitchen` shows only that room, `?glass=dark|light` one glass (for screenshots).
+ * - Sensors (0.5, plan 2.9): the area room with the derived area sensors: the temperature and humidity line under the
+ *   title and one alert chip (Basement Floor Wet). The plain Area room above has no sensors: the 0.4 header.
+ * `?room=mixed|media|kitchen|sensors` shows only that room, `?glass=dark|light` one glass (for screenshots).
  */
 export const mount: SlotMount = ({ container, hass, ids, onHass, log }) => {
   const params = new URLSearchParams(location.search);
@@ -163,6 +188,11 @@ export const mount: SlotMount = ({ container, hass, ids, onHass, log }) => {
       config: { type: 'custom:liquid-home-room', area: AREA, domains: ['light', 'cover', 'fan', 'media_player'] },
     },
     {
+      key: 'sensors',
+      label: 'Sensors: area living_room with the sensor line and an alert chip (0.5, P4-CHO-19 A and 20)',
+      config: { type: 'custom:liquid-home-room', area: AREA, power_entity: GROUP },
+    },
+    {
       key: 'kitchen',
       label: 'Kitchen: media players only, no power button (0.4, P3-CHO-25)',
       config: { type: 'custom:liquid-home-room', title: 'Kitchen', domains: ['media_player'], entities: KITCHEN_ROOM },
@@ -171,13 +201,13 @@ export const mount: SlotMount = ({ container, hass, ids, onHass, log }) => {
   const configs = allConfigs.filter((c) => !only || ('key' in c && c.key === only));
 
   container.style.flexDirection = 'column';
-  type Kind = 'plain' | 'mixed' | 'media';
+  type Kind = 'plain' | 'mixed' | 'media' | 'sensors';
   const cards: { card: HTMLElement; kind: Kind }[] = [];
-  const hassFor = (kind: Kind) => (kind === 'media' ? mediaHass() : kind === 'mixed' ? mixedHass() : withRegistry(base, ids));
+  const hassFor = (kind: Kind) => (kind === 'media' ? mediaHass() : kind === 'mixed' ? mixedHass() : kind === 'sensors' ? withAreaSensors(withRegistry(base, ids)) : withRegistry(base, ids));
   for (const entry of configs) {
     const { label, config } = entry;
     const key = 'key' in entry ? entry.key : undefined;
-    const kind: Kind = key === 'media' || key === 'kitchen' ? 'media' : key ? 'mixed' : 'plain';
+    const kind: Kind = key === 'media' || key === 'kitchen' ? 'media' : key === 'sensors' ? 'sensors' : key ? 'mixed' : 'plain';
     for (const glass of glasses) {
       const heading = document.createElement('p');
       heading.className = 'note';
@@ -200,7 +230,7 @@ export const mount: SlotMount = ({ container, hass, ids, onHass, log }) => {
     }
   }
   function publish() {
-    const by = { plain: withRegistry(base, ids), mixed: mixedHass(), media: mediaHass() };
+    const by = { plain: withRegistry(base, ids), mixed: mixedHass(), media: mediaHass(), sensors: withAreaSensors(withRegistry(base, ids)) };
     for (const c of cards) (c.card as unknown as { hass: HomeAssistant }).hass = by[c.kind];
   }
   sim.onHass(() => publish());

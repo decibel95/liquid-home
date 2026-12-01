@@ -5,10 +5,11 @@
 Symptoms: "Custom element doesn't exist: liquid-home-light-card", or an empty box where the card should be.
 
 1. Check the resource. Settings, Dashboards, three dots, Resources. There must be an entry for `/local/liquid-home/liquid-home.js` (the Marketplace adds `/local/community/liquid-home/liquid-home.js`, and HACS adds its own path) of type JavaScript module.
-2. Check the card type. The seven types are `custom:liquid-home-light-card`, `custom:liquid-home-cover-card`, `custom:liquid-home-fan-card`, `custom:liquid-home-media-card`, `custom:liquid-home-tile`, `custom:liquid-home-badge` and `custom:liquid-home-room`.
-3. Hard refresh the browser (Ctrl+F5, or Cmd+Shift+R). Home Assistant caches `/local/` files for a long time: after you replace the file, add a version to the URL, for example `/local/liquid-home/liquid-home.js?v=0.4.1`. The font file picks up the same version.
+2. Check the card type. The nine types are `custom:liquid-home-light-card`, `custom:liquid-home-cover-card`, `custom:liquid-home-fan-card`, `custom:liquid-home-media-card`, `custom:liquid-home-sensor-card`, `custom:liquid-home-device-card`, `custom:liquid-home-tile`, `custom:liquid-home-badge` and `custom:liquid-home-room`.
+3. Hard refresh the browser (Ctrl+F5, or Cmd+Shift+R). Home Assistant caches `/local/` files for a long time: after you replace the file, add a version to the URL, for example `/local/liquid-home/liquid-home.js?v=0.5.0`. The font file picks up the same version.
 4. Open the browser console. A load error there names the cause.
 5. Check the Home Assistant version. Liquid Home needs 2025.1.0 or newer.
+6. After an update that changes the shared style library (the changelog says so), reload the browser, or fully close and reopen the Home Assistant app.
 
 ## The page feels slow {#troubleshooting-slow}
 
@@ -29,6 +30,23 @@ With `source: area` the card lists entities whose own area, or whose device area
 ## The media card shows no artwork {#troubleshooting-artwork}
 
 The card shows the cover only while the player is playing, paused or buffering, and only when the player reports a picture (`entity_picture`). A player without one, and an idle, standby or off player, shows plain glass. The picture also comes from your network: a remote image host that is slow (more than 3 s) or fails leaves plain glass, and the card does not try that address again until the picture changes or the card is shown again (for example after the dashboard reconnects). Open the picture address in the browser to check that it loads. On light glass the artwork is a faint tint by design, see [Theming](/theming#theming-artwork).
+
+## A sensor shows no line {#troubleshooting-sparkline}
+
+The line comes from the history of Home Assistant, so it needs history to draw.
+
+- A sensor that has no history has an empty space where the line goes. Check that the sensor is not excluded from the recorder (`recorder: exclude:` in your configuration) and that the sensor is a number: text, enum, timestamp and binary sensors never draw a line.
+- Home Assistant keeps the raw history for 10 days by default, but the card reads it only for the last 48 hours. With `hours_to_show` above 48 the card reads long-term statistics instead. A sensor without a state class (`measurement`, `total` or `total_increasing`) has none and shows at most 48 hours.
+- After Home Assistant restarts, the line may be empty for a moment until the history is loaded again. It fills by itself. If it stays empty, reload the browser.
+- A sensor that was only added a short while ago has a short line.
+
+## A device card has no panel for a child device {#troubleshooting-device-children}
+
+Child devices are drawn on Home Assistant 2026.9 and newer. Older versions do not say which device belongs to which, so the card shows the device you picked only.
+
+## A device row shows the device name in front of the name {#troubleshooting-device-names}
+
+Newer Home Assistant (2026.4 and newer) sends the name of an entity without the device name. On older versions the card removes the device name when the entity name starts with it, and some names it cannot clean. Rename the entity in Home Assistant to fix one row.
 
 ## A long badge name is cut off {#troubleshooting-badge-name}
 

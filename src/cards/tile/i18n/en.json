@@ -13,5 +13,6 @@
   "onKelvin": "On, {kelvin} K",
   "groupOn": "{on} of {total} on",
   "loading": "Loading",
-  "entityNotFound": "Entity {entity} not found"
+  "entityNotFound": "Entity {entity} not found",
+  "ariaSensor": "{name} sensor"
 }

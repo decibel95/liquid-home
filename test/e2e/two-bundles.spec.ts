@@ -1,19 +1,20 @@
 import { expect, test, type Page } from 'playwright/test';
 import { LC_BYTES, LC_SHA256 } from '../../scripts/e2e/fetch-lc.mjs';
+import { TAGS } from '../../src/const';
 import { definesOf, glassOf, recordDefines, stubFavicon, watchErrors } from './support/helpers';
 
 /**
- * Plan 2.3: liquid-climate.js (v0.13.0 release asset) and liquid-home.js on one page, in both orders (plus both at
+ * Plan 2.3: liquid-climate.js (v0.13.2 release asset) and liquid-home.js on one page, in both orders (plus both at
  * once, as Home Assistant may load its resources). The fake hass has one dimmed light and one climate entity.
  */
-const LH_TAGS = ['liquid-home-light-card', 'liquid-home-cover-card', 'liquid-home-fan-card', 'liquid-home-media-card', 'liquid-home-tile', 'liquid-home-badge', 'liquid-home-room'];
+const LH_TAGS = ['liquid-home-light-card', 'liquid-home-cover-card', 'liquid-home-fan-card', 'liquid-home-media-card', 'liquid-home-sensor-card', 'liquid-home-device-card', 'liquid-home-tile', 'liquid-home-badge', 'liquid-home-room'];
 const LC_TAGS = ['liquid-climate-card', 'liquid-climate-tile', 'liquid-climate-badge', 'liquid-climate-cluster'];
 
 interface Entry {
   type: string;
 }
 
-test('the Liquid Climate bundle under test is the pinned v0.13.0 asset (sha256 and size)', async ({ request }) => {
+test('the Liquid Climate bundle under test is the pinned v0.13.2 asset (sha256 and size)', async ({ request }) => {
   const res = await request.get('/__bundles/liquid-climate.js');
   const { createHash } = await import('node:crypto');
   const body = await res.body();
@@ -49,6 +50,11 @@ for (const order of ['lc-first', 'lh-first', 'parallel'] as const) {
       const names = (await definesOf(page)).map((d) => d.name);
       expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
       for (const tag of [...LH_TAGS, ...LC_TAGS]) expect(names, tag).toContain(tag);
+    });
+
+    test('every Liquid Home tag of the 0.5 list (cards, editors, sheet) is defined exactly once', async () => {
+      const names = (await definesOf(page)).map((d) => d.name);
+      for (const tag of Object.values(TAGS)) expect(names.filter((n) => n === tag), tag).toHaveLength(1);
     });
 
     test('every defined tag belongs to one of the two products', async () => {
@@ -89,6 +95,25 @@ for (const order of ['lc-first', 'lh-first', 'parallel'] as const) {
         await expect(page.locator(`${selector} [role="slider"]`).first()).toHaveAttribute('aria-label', role);
       });
     }
+
+    for (const [name, selector] of [
+      ['sensor', '#lh-sensor'],
+      ['device', '#lh-device'],
+    ] as const) {
+      test(`the Liquid Home ${name} card renders glass with one backdrop-filter and the 40px radius, beside Liquid Climate`, async () => {
+        const glass = await glassOf(page, selector);
+        expect(glass?.count).toBe(1);
+        expect(glass?.backdropFilter).toMatch(/blur\(\d+(\.\d+)?px\)/);
+        expect(glass?.borderRadius).toBe('40px');
+      });
+    }
+
+    test('the sensor card draws its readout and sparkline, the device card its header and rows', async () => {
+      await expect(page.locator('#lh-sensor .big')).toHaveText('14.0');
+      await expect(page.locator('#lh-sensor .lc-spark-card')).toHaveAttribute('aria-label', /^Ramp, last 24 hours/);
+      await expect(page.locator('#lh-device header h2')).toHaveText('Multisensor');
+      expect(await page.locator('#lh-device button.mitem').count()).toBeGreaterThan(10);
+    });
 
     test('the Liquid Climate dial renders glass with the 40px radius', async () => {
       const glass = await glassOf(page, '#lc-card');

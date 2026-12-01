@@ -1,7 +1,22 @@
 import { LitElement, css, html, nothing, svg, type PropertyValues, type TemplateResult } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
-import { ICONS, PALETTE, TINT, badgeChrome, focusRing, glassTokens, hassNeedsRender, resolveGlass, rgba, tone, type HassEntity, type HomeAssistant } from '@decibel95/liquid-core';
+import {
+  ICONS,
+  PALETTE,
+  TINT,
+  badgeChrome,
+  bandMotion,
+  classIcon,
+  focusRing,
+  glassTokens,
+  hassNeedsRender,
+  resolveGlass,
+  rgba,
+  tone,
+  type HassEntity,
+  type HomeAssistant,
+} from '@decibel95/liquid-core';
 import { TAGS } from '../../const';
 import { t } from '../../i18n';
 import { openEntitySheet, reconfigureLightSheet } from '../sheet/open';
@@ -10,7 +25,9 @@ import { colourOf, lightView, offColour, type Glass } from '../../lights';
 import { coverBadge, coverColour, coverGlyph, isCoverActive, isCoverUnavailable } from '../../covers';
 import { fanBadge, fanColour, fanView } from '../../fans';
 import { isMediaLit, mediaStateWord, mediaView } from '../../media';
+import { isUnusable, sensorBand, sensorKind, type SensorHass, type Threshold } from '../../sensors';
 import { ENTITY_ERROR, tileDomain, valueText } from '../tile/text';
+import { bandTint, RelativeTicker, sensorValueText, shownTimestamp } from '../tile/sensor';
 import { normalizeConfig, sheetConfig, type NormalizedBadgeConfig } from './config';
 
 export type BadgeKind = 'unavailable' | 'off' | 'on';
@@ -20,14 +37,16 @@ export interface BadgeState {
   value: string;
   /** The status colour as drawn on the glass: the entity's colour while on or open, status off grey otherwise. */
   color: string;
-  /** The device glyph (an ICONS path): bulb, blinds or door (P2-CHO-7), fan, speaker. */
+  /** The device glyph (an ICONS path): bulb, blinds or door (P2-CHO-7), fan, speaker, a sensor's class icon. */
   glyph: string;
   /**
    * The round (icon only) badge carries the colour. Lights always (0.2); covers, fans and media players only while
    * open, moving, on or playing: closed, off, paused, idle and unavailable round badges are plain glass (P2-CHO-21
-   * option B, P3-CHO-21).
+   * option B, P3-CHO-21); sensors only in a band (P4-CHO-T5).
    */
   roundTint: boolean;
+  /** Sensors: the tint fades between bands (GD8, core bandMotion on the pill icon). */
+  bandMotion?: boolean;
 }
 
 /**
@@ -37,10 +56,32 @@ export interface BadgeState {
  * Unavailable. A fan: 67%, the preset (Auto), On, Off, Unavailable. A media player: its state word (P3-CHO-20 option
  * A). Covers and fans draw the fan_only neutral while open, moving or on (P2-COL-1), media players while playing or
  * buffering (P3-COL-1, P3-CHO-21). Off, closed, paused, idle and unavailable draw status off grey (CHO-11, P2-COL-2).
+ * A sensor or binary sensor (plan 2.8, P4-CHO-T5): HA's formatted state, the class icon, the band colour
+ * (thresholdColour, the neutral for a normal reading or a binary sensor that is on, alert for an alert class that is
+ * on); an off binary sensor, unavailable and unknown draw status off grey and a plain round badge. `thresholds` are the
+ * badge's option (P4-CHO-31, D-15).
  */
-export function badgeState(hass: HomeAssistant, s: HassEntity | undefined, glass: Glass, entity: string | undefined = s?.entity_id): BadgeState {
+export function badgeState(
+  hass: HomeAssistant,
+  s: HassEntity | undefined,
+  glass: Glass,
+  entity: string | undefined = s?.entity_id,
+  thresholds?: readonly Threshold[],
+): BadgeState {
   // The domain comes from the configured entity id (as the tile), so a missing cover or fan keeps its own glyph.
   const domain = tileDomain(entity);
+  if (domain === 'sensor') {
+    // As the tile: a missing entity takes its class from the configured id, a present one from sensorKind().
+    if (!s) {
+      const cls = entity!.startsWith('binary_sensor.') ? 'binary_sensor' : 'sensor';
+      return { kind: 'unavailable', value: t(hass, 'core.unavailable'), color: offColour(glass), glyph: ICONS[classIcon(cls)], roundTint: false, bandMotion: true };
+    }
+    const cls = sensorKind(s) === 'binary' ? 'binary_sensor' : 'sensor';
+    const tint = bandTint(sensorBand(hass as SensorHass, s, thresholds), glass);
+    const kind: BadgeKind = isUnusable(s) ? 'unavailable' : tint ? 'on' : 'off';
+    const glyph = ICONS[classIcon(cls, s.attributes.device_class as string | undefined)];
+    return { kind, value: sensorValueText(hass, s), color: tint ?? offColour(glass), glyph, roundTint: tint !== null, bandMotion: true };
+  }
   if (domain === 'cover') {
     const on = isCoverActive(s);
     const kind: BadgeKind = isCoverUnavailable(s) ? 'unavailable' : on ? 'on' : 'off';
@@ -66,15 +107,18 @@ export function badgeState(hass: HomeAssistant, s: HassEntity | undefined, glass
 }
 
 /**
- * Glass status pill for a light, a cover, a fan or a media player, usable as a view badge and as a card (round when
- * icon_only). A tap opens HA's more-info (default) or the entity's card as a sheet with History (Q9 a); it never
- * switches the device and never calls a media service, so it stays enabled while buffering (D-13). No artwork.
+ * Glass status pill for a light, a cover, a fan, a media player, a sensor or a binary sensor, usable as a view badge
+ * and as a card (round when icon_only). A tap opens HA's more-info (default) or the entity's card as a sheet with
+ * History (Q9 a); it never switches the device and never calls a service, so it stays enabled while buffering (D-13).
+ * No artwork.
  */
 export class LiquidHomeBadge extends LitElement {
   @property({ attribute: false }) hass!: HomeAssistant;
   /** Set by HA while the badge is shown in the badge editor. */
   @property({ type: Boolean }) preview = false;
   @state() private _config?: NormalizedBadgeConfig;
+  /** A timestamp sensor's relative time stays right while shown (SN-1). */
+  private readonly _ticker = new RelativeTicker(this);
 
   setConfig(raw: Record<string, unknown>): void {
     if (!raw || !tileDomain(raw.entity)) throw new Error(ENTITY_ERROR);
@@ -104,6 +148,11 @@ export class LiquidHomeBadge extends LitElement {
     return hassNeedsRender(changed.get('hass') as HomeAssistant | undefined, this.hass, [this._config.entity]);
   }
 
+  protected override updated(): void {
+    const cfg = this._config;
+    this._ticker.show(cfg && tileDomain(cfg.entity) === 'sensor' ? shownTimestamp(this.hass?.states[cfg.entity]) : undefined);
+  }
+
   private _tap(e: Event) {
     const cfg = this._config;
     if (!cfg) return;
@@ -123,17 +172,19 @@ export class LiquidHomeBadge extends LitElement {
     const s = this.hass.states[cfg.entity];
     const name = cfg.name || s?.attributes.friendly_name || cfg.entity;
     const glassKind = resolveGlass(cfg.look?.glass ?? 'theme', this.hass, this);
-    const st = badgeState(this.hass, s, glassKind, cfg.entity);
+    const st = badgeState(this.hass, s, glassKind, cfg.entity, cfg.thresholds);
     const tint = rgba(st.color, TINT.badge);
     const label = t(this.hass, 'badge.label', { name, value: st.value });
-    const cls = `badge rim g-${glassKind} ${cfg.icon_only ? 'round' : 'pill'} k-${st.kind}`;
+    // Sensors: the look's motion class, so core bandMotion is instant under `minimal` (GD8).
+    const cls = `badge rim g-${glassKind} ${cfg.icon_only ? 'round' : 'pill'} k-${st.kind}${st.bandMotion ? ` m-${cfg.look.motion}` : ''}`;
     const style = styleMap({
       '--_blur': `${cfg.look.blur}px`,
       // Icon only: the whole circle carries the status colour, layered over the glass base (plain under option B).
       backgroundImage: cfg.icon_only && st.roundTint ? `linear-gradient(${tint}, ${tint})` : undefined,
     });
 
-    const icon = html`<span class="ic" style=${styleMap({ backgroundColor: cfg.icon_only ? undefined : tint })}
+    // GD8: the pill's tinted circle fades between bands (sensors); the round badge's gradient tint cannot transition.
+    const icon = html`<span class="ic${st.bandMotion && !cfg.icon_only ? ' band-motion' : ''}" style=${styleMap({ backgroundColor: cfg.icon_only ? undefined : tint })}
       >${svg`<svg class="i" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path d=${st.glyph}></path></svg>`}</span
     >`;
     // The space between name and value is a text node in a flex column: not drawn, but the visible text reads
@@ -159,6 +210,7 @@ export class LiquidHomeBadge extends LitElement {
     glassTokens,
     focusRing,
     badgeChrome,
+    bandMotion,
     css`
       .pill {
         display: grid;

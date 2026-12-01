@@ -1,0 +1,21 @@
+{
+  "card": {
+    "name": "Device card",
+    "description": "Glass card for one device: all its entities in sections, with the battery in the header.",
+    "notFound": "Device not found: {device}",
+    "empty": "No entities to show"
+  },
+  "section": {
+    "controls": "Controls",
+    "sensors": "Sensors",
+    "config": "Configuration",
+    "diagnostic": "Diagnostic"
+  },
+  "sub": {
+    "entities": "{n} entities",
+    "entity": "1 entity"
+  },
+  "aria": {
+    "battery": "Battery {value}"
+  }
+}

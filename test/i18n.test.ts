@@ -12,6 +12,8 @@ import { CARD_LOCALES as room } from '../src/cards/room/i18n';
 import { CARD_LOCALES as cover } from '../src/cards/cover/i18n';
 import { CARD_LOCALES as fan } from '../src/cards/fan/i18n';
 import { CARD_LOCALES as media } from '../src/cards/media/i18n';
+import { CARD_LOCALES as sensor } from '../src/cards/sensor/i18n';
+import { CARD_LOCALES as device } from '../src/cards/device/i18n';
 
 type Tree = { [key: string]: string | Tree };
 const flatten = (tree: Tree, prefix = ''): Record<string, string> =>
@@ -28,6 +30,8 @@ const sets: Record<string, Record<(typeof LANGS)[number], Tree>> = {
   cover,
   fan,
   media,
+  sensor,
+  device,
 };
 
 describe.each(Object.entries(sets))('%s strings', (_name, locales) => {

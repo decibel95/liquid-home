@@ -27,6 +27,11 @@
     "media.entity": "/cards/media#media-entity",
     "media.controls": "/cards/media#media-controls",
     "media.write_hold": "/cards/media#media-write-hold",
-    "media.look": "/cards/media#media-look"
+    "media.look": "/cards/media#media-look",
+    "sensor.entity": "/cards/sensor#sensor-entity",
+    "sensor.look": "/cards/sensor#sensor-look",
+    "device.device": "/cards/device#device-device",
+    "device.look": "/cards/device#device-look",
+    "room.show_sensors": "/cards/room#room-show-sensors"
   }
 }

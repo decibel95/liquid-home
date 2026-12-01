@@ -18,5 +18,7 @@
   "colour": "Kleur",
   "brightness": "Helderheid",
   "stepDown": "Helderheid lager",
-  "stepUp": "Helderheid hoger"
+  "stepUp": "Helderheid hoger",
+  "ariaTemperature": "Temperatuur {value}",
+  "ariaHumidity": "Luchtvochtigheid {value}"
 }

@@ -15,9 +15,10 @@ type LightCardElement = HTMLElement & {
   inSheet?: boolean;
 };
 
-/** The card a sheet hosts for an entity: the cover, fan and media cards by domain, the light card otherwise (plan 2.9, 2.8). */
+/** The card a sheet hosts for an entity: the cover, fan, media and sensor cards by domain, the light card otherwise (plan 2.10, 2.9, 2.8). */
 export function sheetCardTag(entity: string): string {
   const domain = entity.split('.')[0];
+  if (domain === 'sensor' || domain === 'binary_sensor') return TAGS.sensor;
   return domain === 'cover' ? TAGS.cover : domain === 'fan' ? TAGS.fan : domain === 'media_player' ? TAGS.media : TAGS.light;
 }
 

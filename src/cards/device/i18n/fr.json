@@ -1,0 +1,21 @@
+{
+  "card": {
+    "name": "Carte appareil",
+    "description": "Carte en verre pour un appareil : toutes ses entités en sections, avec la batterie dans l'en-tête.",
+    "notFound": "Appareil introuvable : {device}",
+    "empty": "Aucune entité à afficher"
+  },
+  "section": {
+    "controls": "Contrôles",
+    "sensors": "Capteurs",
+    "config": "Configuration",
+    "diagnostic": "Diagnostic"
+  },
+  "sub": {
+    "entities": "{n} entités",
+    "entity": "1 entité"
+  },
+  "aria": {
+    "battery": "Batterie {value}"
+  }
+}

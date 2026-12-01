@@ -161,7 +161,7 @@ describe('badge config and Lovelace API', () => {
   });
 
   it('rejects anything but a light entity', () => {
-    expect(() => (document.createElement('liquid-home-badge') as AnyEl).setConfig({ entity: 'sensor.x' })).toThrow('Choose a light entity');
+    expect(() => (document.createElement('liquid-home-badge') as AnyEl).setConfig({ entity: 'switch.x' })).toThrow('Choose a light entity');
   });
 
   it('grid options and card size equal the Liquid Climate badge; the stub picks a light', () => {

@@ -5,6 +5,8 @@ import type { SlotMount } from './slots/types';
 import { COVER_FIXTURES } from '../test/covers/fixtures';
 import { FAN_FIXTURES } from '../test/fans/fixtures';
 import { MEDIA_FIXTURES } from '../test/cards/media/fixtures';
+import { cardStates, sensorCardHass } from '../test/cards/sensor/fixtures';
+import { multisensor, outsideTemperature } from '../test/devices/fixtures';
 
 /** The covers, fans and media players the editor pickers offer (the fixture states, static), the real demo ones in the Living Room. */
 const EXTRA = [...Object.values(COVER_FIXTURES), ...Object.values(FAN_FIXTURES), ...Object.values(MEDIA_FIXTURES)].map((make) => make());
@@ -18,14 +20,24 @@ const IN_ROOM = [
   'media_player.lounge_room',
 ];
 
-/** The harness hass with the room registry plus the covers, fans and media players, so every editor can pick and list them. */
+/** The sensor card states (with their fake history) and the Multisensor and Outside Temperature devices. */
+const SENSORS = cardStates();
+const { connection } = sensorCardHass(SENSORS);
+const DEVICES = [multisensor(), outsideTemperature()];
+
+/**
+ * The harness hass with the room registry plus the covers, fans, media players, sensors and devices, so every editor
+ * can pick and list them.
+ */
 function withDomains(hass: HomeAssistant, ids: Record<string, string>): HomeAssistant {
   const h = withRegistry(hass, ids);
   const states = { ...h.states };
   for (const s of EXTRA) states[s.entity_id] = s as unknown as (typeof states)[string];
   const entities = { ...h.entities };
   for (const id of IN_ROOM) entities[id] = { entity_id: id, platform: 'demo', area_id: 'living_room' };
-  return { ...h, states, entities };
+  const merged = sensorCardHass(SENSORS, { ...h, states, entities }, connection).hass;
+  const merge = <K extends 'states' | 'entities' | 'devices' | 'areas'>(key: K) => Object.assign({}, merged[key], ...DEVICES.map((d) => d[key])) as HomeAssistant[K];
+  return { ...merged, states: merge('states'), entities: merge('entities'), devices: merge('devices'), areas: merge('areas') };
 }
 
 /** Home Assistant's own editor theme variables (default light and dark theme), so the editors look as in the HA card editor. */
@@ -56,7 +68,16 @@ export const mount: SlotMount = ({ container, hass, ids, onHass }) => {
     ['Cover card', TAGS.coverEditor, TAGS.cover, { type: CARD_TYPES.cover, entity: 'cover.living_room_window' }, 360],
     ['Fan card', TAGS.fanEditor, TAGS.fan, { type: CARD_TYPES.fan, entity: 'fan.lh_fixture_ten' }, 360],
     ['Media card', TAGS.mediaEditor, TAGS.media, { type: CARD_TYPES.media, entity: 'media_player.lounge_room' }, 360],
+    [
+      'Sensor card',
+      TAGS.sensorEditor,
+      TAGS.sensor,
+      { type: CARD_TYPES.sensor, entity: 'sensor.lh_fixture_threshold', thresholds: [{ below: 19, colour: 'cool' }, { above: 22, colour: 'warn' }] },
+      400,
+    ],
+    ['Device card', TAGS.deviceEditor, TAGS.device, { type: CARD_TYPES.device, device: 'multisensor' }, 400],
     ['Tile', TAGS.tileEditor, TAGS.tile, { type: CARD_TYPES.tile, entity: ids.colourTemp }, 360],
+    ['Sensor tile', TAGS.tileEditor, TAGS.tile, { type: CARD_TYPES.tile, entity: 'sensor.lh_fixture_ramp', hours_to_show: 12 }, 360],
     ['Badge', TAGS.badgeEditor, TAGS.badge, { type: CARD_TYPES.badge, entity: ids.colourTemp }, 360],
     ['Room card', TAGS.roomEditor, TAGS.room, { type: CARD_TYPES.room, source: 'area', area: 'living_room', power_entity: ids.group }, 560],
   ];

@@ -3,7 +3,7 @@
 ## Requirements {#requirements}
 
 - Home Assistant 2025.1.0 or newer.
-- At least one `light`, `cover`, `fan` or `media_player` entity.
+- At least one `light`, `cover`, `fan`, `media_player`, `sensor` or `binary_sensor` entity, or a device.
 
 ## Install {#install-hacs}
 
@@ -46,7 +46,7 @@ Liquid Home ships the Inter font, so the cards look the same on every device, wi
 
 ## Add a card {#add-card}
 
-The seven cards are in the card picker:
+The nine cards are in the card picker:
 
 | Picker name | Type |
 |-------------|------|
@@ -54,18 +54,22 @@ The seven cards are in the card picker:
 | Liquid Home cover card | `custom:liquid-home-cover-card` |
 | Liquid Home fan card | `custom:liquid-home-fan-card` |
 | Liquid Home media card | `custom:liquid-home-media-card` |
+| Liquid Home sensor card | `custom:liquid-home-sensor-card` |
+| Liquid Home device card | `custom:liquid-home-device-card` |
 | Liquid Home tile | `custom:liquid-home-tile` |
 | Liquid Home badge | `custom:liquid-home-badge` |
 | Liquid Home room | `custom:liquid-home-room` |
 
-The tile, badge and room card take lights, covers, fans and media players. The badge is also in the badge picker (Edit dashboard, Badges). Every card has a visual editor, and the YAML works as well:
+The tile and badge take lights, covers, fans, media players, sensors and binary sensors. The room card takes lights, covers, fans and media players, and shows the temperature, humidity and alerts of its area. The sensor card takes one sensor or binary sensor, the device card one device. The badge is also in the badge picker (Edit dashboard, Badges). Every card has a visual editor, and the YAML works as well:
 
 ```yaml
 type: custom:liquid-home-light-card
 entity: light.kitchen_lights
 ```
 
-See the pages of the [light card](/cards/light), [cover card](/cards/cover), [fan card](/cards/fan), [media card](/cards/media), [tile](/cards/tile), [badge](/cards/badge) and [room card](/cards/room) for every option.
+Options named `colour` use the British spelling, in every Liquid card.
+
+See the pages of the [light card](/cards/light), [cover card](/cards/cover), [fan card](/cards/fan), [media card](/cards/media), [sensor card](/cards/sensor), [device card](/cards/device), [tile](/cards/tile), [badge](/cards/badge) and [room card](/cards/room) for every option.
 
 ## Next to Liquid Climate {#next-to-climate}
 

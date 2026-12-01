@@ -1,0 +1,17 @@
+{
+  "card": {
+    "name": "Carte capteur",
+    "description": "Carte en verre pour un capteur : la valeur, une courbe de son historique récent et des couleurs pour les seuils.",
+    "loading": "Chargement",
+    "entityNotFound": "Entité introuvable : {entity}"
+  },
+  "sub": {
+    "updated": "Mis à jour {time}",
+    "updatedDate": "Mis à jour {date}, {time}",
+    "since": "Depuis {time}",
+    "sinceDate": "Depuis {date}, {time}",
+    "today": "Aujourd'hui",
+    "tomorrow": "Demain",
+    "yesterday": "Hier"
+  }
+}

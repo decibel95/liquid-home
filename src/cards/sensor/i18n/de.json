@@ -1,0 +1,17 @@
+{
+  "card": {
+    "name": "Sensorkarte",
+    "description": "Glaskarte für einen Sensor: der Wert, eine Linie mit dem jüngsten Verlauf und Farben für Schwellenwerte.",
+    "loading": "Wird geladen",
+    "entityNotFound": "Entität nicht gefunden: {entity}"
+  },
+  "sub": {
+    "updated": "Aktualisiert {time}",
+    "updatedDate": "Aktualisiert {date}, {time}",
+    "since": "Seit {time}",
+    "sinceDate": "Seit {date}, {time}",
+    "today": "Heute",
+    "tomorrow": "Morgen",
+    "yesterday": "Gestern"
+  }
+}

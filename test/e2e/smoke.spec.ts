@@ -3,11 +3,13 @@ import { expectCapped, measureBadges } from './support/badges';
 import { beginDrag, callsOf, watchCalls } from './support/domains';
 import { glassOf, stubFavicon, watchErrors } from './support/helpers';
 import { artState, beginSeekDrag, mediaCalls, openMedia, routeArt, seekBar } from './support/media';
+import { card, big, live, mountDevice, mountSensor, openSensors, spark, sparkAt, sub, SCRUB_SUB } from './support/sensors';
 
 /**
- * D-10 cross-browser smoke (plan 2.12): the subset that runs in Chromium, Firefox and WebKit. Everything else in
+ * D-10 cross-browser smoke (plan 2.12, 0.5 plan 2.13): the subset that runs in Chromium, Firefox and WebKit. Everything else in
  * test/e2e runs in Chromium only. Render the cover, fan and media cards, a drag write, the media seek drag, the media chip menu by keyboard and the artwork fallback, a keyboard step, the sheet History navigation, a long
- * badge at 390 px, and the room tile `overflow-x: clip` ellipsis (Safari 16 and later).
+ * badge at 390 px, the room tile `overflow-x: clip` ellipsis (Safari 16 and later), and (0.5) the sensor card render, the scrub by
+ * keyboard and the device card fold.
  * Firefox and WebKit: `LH_E2E_BROWSERS=firefox,webkit npx playwright test -c test/e2e/playwright.config.ts` (see the config).
  */
 const COVER = '#slot-cover liquid-home-cover-card';
@@ -225,5 +227,70 @@ test.describe('smoke: media card', () => {
     await page.locator('#card button[data-action="play"]').click();
     await expect.poll(async () => (await mediaCalls(page, 'media_pause')).length).toBe(1);
     expect(errors.filter((e) => !/Failed to load resource|NS_ERROR|404/.test(e))).toEqual([]);
+  });
+});
+
+/**
+ * 0.5 (plan 2.13): the sensor card renders, the sparkline scrubs by keyboard, the device card folds. The built bundle on the
+ * scriptable sensors page (test/e2e/pages/sensors.html), in Chromium, Firefox and WebKit. The keyboard is driven from the
+ * sparkline's own focus (as the cover and fan smoke tests do), not by Tab: WebKit's Tab order skips buttons by default.
+ */
+test.describe('smoke: sensor and device cards', () => {
+  test('the sensor card renders glass with its readout, unit, label and a sparkline, and no console error', async ({ page }) => {
+    const errors = await openSensors(page);
+    const id = await mountSensor(page, { key: 'ramp', width: 400 });
+    await expect(big(page, id)).toHaveText('14.0');
+    await expect(card(page, id).locator('.unit')).toHaveText('°C');
+    await expect(spark(page, id)).toHaveAttribute('aria-label', 'Ramp, last 24 hours, from 14.0 to 17.9 °C');
+    await expect.poll(async () => (await card(page, id).locator('.lc-spark-line').getAttribute('d')) ?? '').toMatch(/^M2 /);
+    expect((await spark(page, id).boundingBox())!.height).toBe(64);
+    const glass = await glassOf(page, `[data-id="${id}"]`);
+    expect(glass?.count, 'one backdrop-filter').toBe(1);
+    expect(glass?.backdropFilter).toMatch(/blur\(\d+(\.\d+)?px\)/);
+    expect(glass?.borderRadius).toBe('40px');
+    expect(errors).toEqual([]);
+  });
+
+  test('scrub by keyboard: ArrowLeft starts at the newest step and announces value and time, Home goes to the oldest, Escape returns to live', async ({ page }) => {
+    await openSensors(page);
+    const id = await mountSensor(page, { key: 'ramp', width: 400 });
+    await expect(spark(page, id)).toHaveAttribute('aria-label', /from 14\.0 to 17\.9/);
+    await spark(page, id).focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(sub(page, id)).toHaveText(SCRUB_SUB);
+    await expect(live(page, id)).toHaveText(/^1[34]\.\d °C, \d{2}:\d{2}$/);
+    await page.keyboard.press('Home');
+    await expect(live(page, id)).toHaveText(/^14\.[2-5] °C, \d{2}:\d{2}$/);
+    await page.keyboard.press('Escape');
+    await expect(big(page, id)).toHaveText('14.0');
+    await expect(live(page, id)).toHaveText('');
+  });
+
+  test('a pointer over the sparkline scrubs it and leaving returns to live', async ({ page }) => {
+    await openSensors(page);
+    const id = await mountSensor(page, { key: 'ramp', width: 400 });
+    await expect(spark(page, id)).toHaveAttribute('aria-label', /from 14\.0 to 17\.9/);
+    const at = await sparkAt(page, id, 0.48);
+    await page.mouse.move(at.x, at.y);
+    await expect(sub(page, id)).toHaveText(SCRUB_SUB);
+    await page.mouse.move(at.x, at.y - 200);
+    await expect(big(page, id)).toHaveText('14.0');
+  });
+
+  test('the device card folds: Configuration opens with its rows and closes again, collapsed rows are removed', async ({ page }) => {
+    const errors = await openSensors(page);
+    await mountDevice(page, { device: 'multisensor', width: 400, id: 'd1' });
+    await expect(card(page, 'd1').locator('header h2')).toHaveText('Multisensor');
+    const head = card(page, 'd1').locator('button.shead[aria-controls="fold-config"]');
+    const rows = card(page, 'd1').locator('#fold-config button.mitem');
+    await expect(head).toHaveAttribute('aria-expanded', 'false');
+    await expect(rows).toHaveCount(0);
+    await head.click();
+    await expect(head).toHaveAttribute('aria-expanded', 'true');
+    await expect(rows).toHaveCount(4);
+    await head.click();
+    await expect(head).toHaveAttribute('aria-expanded', 'false');
+    await expect(rows).toHaveCount(0);
+    expect(errors).toEqual([]);
   });
 });

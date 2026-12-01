@@ -18,11 +18,16 @@ import { COVER_FIXTURES } from '../test/covers/fixtures';
 import { FAN_FIXTURES, type FanState } from '../test/fans/fixtures';
 import { applyMediaCall, COVER as MEDIA_COVER, MEDIA_FIXTURES } from '../test/cards/media/fixtures';
 import { openEntitySheet } from '../src/cards/sheet/open';
+import { cardStates, sensorCardHass } from '../test/cards/sensor/fixtures';
+import type { FakeHistoryConnection } from '../test/cards/sensor/fake-connection';
+import { DEVICES, deviceHass } from './media-device';
 
 const params = new URLSearchParams(location.search);
 const dark = params.get('theme') === 'dark';
 const lang = params.get('lang') ?? 'en';
 const scene = params.get('scene') ?? '';
+/** Scenes that hold sensors: their hass carries the sensor states, formatter and history (test/cards/sensor/fixtures.ts). */
+const SENSOR_SCENES = new Set(['sensor', 'tile', 'badge', 'room', 'hero']);
 
 // Stills show a playing player: freeze the clock, so the position and the time labels are the same in every run.
 // The clip (live=1) keeps it running, so the bar advances as it does on a dashboard.
@@ -88,6 +93,18 @@ const KITCHEN = kitchenPlayer().entity_id;
 const LIVING = 'media_player.living_room_media';
 const BEDROOM = 'media_player.bedroom_media';
 
+/** The sensors of the scenes (gate 1 Fixture data): a threshold sensor in the warn band, a low battery, a ramp, a wet floor. */
+const SENSORS = { ramp: 'sensor.lh_fixture_ramp', threshold: 'sensor.lh_fixture_threshold', battery: 'sensor.outside_temperature_battery', wet: 'binary_sensor.lh_fixture_moisture_wet' };
+/** The example rules of the docs: `below 19 cool`, `above 22 warn`. */
+const RULES = [
+  { below: 19, colour: 'cool' },
+  { above: 22, colour: 'warn' },
+];
+/** The sensors that sit in the Living Room area (the line and the alert chip of the room card). */
+const AREA_SENSORS = ['sensor.outside_temperature', 'sensor.outside_humidity', SENSORS.wet];
+const sensorCases = cardStates();
+let sensorConnection: FakeHistoryConnection | undefined;
+
 /** The light harness hass plus the cover and fan fixtures the scenes show (service calls on them are ignored). */
 function withDomains(h: Harness['hass']): Harness['hass'] {
   const states = { ...h.states };
@@ -101,24 +118,26 @@ function withDomains(h: Harness['hass']): Harness['hass'] {
   }
   states[FAN] = presetFan() as never;
   Object.assign(states, players);
-  return {
-    ...h,
-    states,
-    callService: async (domain: string, service: string, data: Record<string, unknown> = {}) => {
-      if (domain !== 'media_player') return h.callService(domain, service, data);
-      setTimeout(() => {
-        const id = data.entity_id as string;
-        if (players[id]) players[id] = applyMediaCall(players[id], service, data);
-        for (const refresh of refreshers) refresh();
-      }, 250);
-    },
+  const callService = async (domain: string, service: string, data: Record<string, unknown> = {}) => {
+    if (domain !== 'media_player') return h.callService(domain, service, data);
+    setTimeout(() => {
+      const id = data.entity_id as string;
+      if (players[id]) players[id] = applyMediaCall(players[id], service, data);
+      for (const refresh of refreshers) refresh();
+    }, 250);
   };
+  const out = { ...h, states, callService };
+  if (!SENSOR_SCENES.has(scene)) return out;
+  // The sensors come with one fake history connection, kept for the whole page (the clip scrubs a line it already drew).
+  const withSensors = sensorCardHass(sensorCases, out, sensorConnection);
+  sensorConnection = withSensors.connection;
+  return withSensors.hass as unknown as Harness['hass'];
 }
 
 /** The Kitchen and Living Room players sit in the Living Room area, through the entity (the demo players have no area). */
 function withMediaArea(h: Harness['hass']): Harness['hass'] {
   const entities = { ...h.entities };
-  for (const id of [KITCHEN, LIVING]) entities[id] = { entity_id: id, platform: 'demo', area_id: 'living_room' };
+  for (const id of [KITCHEN, LIVING, ...(SENSOR_SCENES.has(scene) ? AREA_SENSORS : [])]) entities[id] = { ...(entities[id] ?? { entity_id: id, platform: 'demo' }), area_id: 'living_room' };
   return { ...h, entities };
 }
 
@@ -136,10 +155,10 @@ async function selectMember(room: CardEl, name: string): Promise<void> {
 type CardEl = HTMLElement & { hass?: unknown; setConfig(c: unknown): void };
 
 /** A card element with its config and the harness hass, glass forced to the theme of the page (the fake hass has no dark mode). */
-function card(ctx: SceneContext, tag: string, config: Record<string, unknown>, withAreas = false): CardEl {
+function card(ctx: SceneContext, tag: string, config: Record<string, unknown>, withAreas = false, build?: (h: Harness['hass']) => Harness['hass']): CardEl {
   const el = document.createElement(tag) as CardEl;
   el.setConfig({ ...config, look: { glass: dark ? 'dark' : 'light', ...(config.look as object | undefined) } });
-  const make = (h: Harness['hass']) => (withAreas ? withMediaArea(withMixedRegistry(withDomains(h), ctx.harness.ids)) : withDomains(h));
+  const make = (h: Harness['hass']) => build?.(h) ?? (withAreas ? withMediaArea(withMixedRegistry(withDomains(h), ctx.harness.ids)) : withDomains(h));
   el.hass = make(ctx.harness.hass);
   ctx.harness.onHass((h) => (el.hass = make(h)));
   refreshers.add(() => (el.hass = make(ctx.harness.hass)));
@@ -183,11 +202,44 @@ const SCENES: Record<string, Scene> = {
     ctx.stage.append(pad);
   },
 
+  // The sensor card: a threshold sensor in the warn band (`above 22 warn`, the line, a scrub reads a past value) and a wet floor
+  // (a binary sensor in an alert class). `single=1` draws the first card only, for the scrub clip.
+  sensor(ctx) {
+    const pad = box('pad row', params.get('single') === '1' ? 400 + 88 : 400 * 2 + 14 + 88);
+    pad.style.flexWrap = 'nowrap';
+    pad.style.alignItems = 'flex-start';
+    const w = (el: HTMLElement) => {
+      const b = box('', 400);
+      b.append(el);
+      return b;
+    };
+    pad.append(w(card(ctx, TAGS.sensor, { type: CARD_TYPES.sensor, entity: SENSORS.threshold, thresholds: RULES })));
+    if (params.get('single') !== '1') pad.append(w(card(ctx, TAGS.sensor, { type: CARD_TYPES.sensor, entity: SENSORS.wet })));
+    ctx.stage.append(pad);
+  },
+
+  // The device card: the Multisensor with its sections, and Outside Temperature with the battery in the warn band.
+  device(ctx) {
+    const pad = box('pad row');
+    pad.style.flexWrap = 'nowrap';
+    pad.style.alignItems = 'flex-start';
+    for (const d of Object.values(DEVICES)) {
+      const b = box('', 400);
+      b.append(card(ctx, TAGS.device, { type: CARD_TYPES.device, device: d.id }, false, (h) => deviceHass(h as never, d.make) as never));
+      pad.append(b);
+    }
+    ctx.stage.append(pad);
+  },
+
   // The tile, mixed domains: a light on in colour, an open cover, a fan, a closed cover, a playing and a paused player.
   tile(ctx) {
     const { ids } = ctx.harness;
     const col = box('pad col', 520 + 88);
     for (const id of [ids.dimmed, COVER, FAN, COVER_CLOSED, KITCHEN, LIVING]) col.append(card(ctx, TAGS.tile, { type: CARD_TYPES.tile, entity: id }));
+    // Sensors: a ramp, a threshold sensor in the warn band, a low battery and a wet floor.
+    col.append(card(ctx, TAGS.tile, { type: CARD_TYPES.tile, entity: SENSORS.ramp }));
+    col.append(card(ctx, TAGS.tile, { type: CARD_TYPES.tile, entity: SENSORS.threshold, thresholds: RULES }));
+    for (const id of [SENSORS.battery, SENSORS.wet]) col.append(card(ctx, TAGS.tile, { type: CARD_TYPES.tile, entity: id }));
     ctx.stage.append(col);
   },
 
@@ -197,15 +249,17 @@ const SCENES: Record<string, Scene> = {
     const pad = box('pad col');
     for (const iconOnly of [false, true]) {
       const row = box('row');
-      for (const id of [ids.dimmed, COVER, FAN, COVER_CLOSED, KITCHEN, LIVING, BEDROOM, ids.unavailable]) {
-        row.append(card(ctx, TAGS.badge, { type: CARD_TYPES.badge, entity: id, ...(iconOnly ? { icon_only: true } : {}) }));
+      for (const id of [ids.dimmed, COVER, FAN, COVER_CLOSED, KITCHEN, LIVING, BEDROOM, ids.unavailable, SENSORS.ramp, SENSORS.threshold, SENSORS.battery, SENSORS.wet]) {
+        const rules = id === SENSORS.threshold ? { thresholds: RULES } : {};
+        row.append(card(ctx, TAGS.badge, { type: CARD_TYPES.badge, entity: id, ...rules, ...(iconOnly ? { icon_only: true } : {}) }));
       }
       pad.append(row);
     }
     ctx.stage.append(pad);
   },
 
-  // The room card with lights, covers, fans and media players from one area (domains: all four), the Kitchen player selected.
+  // The room card with lights, covers, fans and media players from one area (domains: all four), the Kitchen player selected,
+  // the temperature and humidity of the area under the title and a chip for the wet floor.
   async room(ctx) {
     const pad = box('pad', 780 + 88);
     const room = card(ctx, TAGS.room, { type: CARD_TYPES.room, area: 'living_room', domains: ['light', 'cover', 'fan', 'media_player'] }, true);
@@ -235,13 +289,22 @@ const SCENES: Record<string, Scene> = {
       w(444, card(ctx, TAGS.media, { type: CARD_TYPES.media, entity: KITCHEN })),
     );
     const col = box('col', 520);
-    for (const id of [ids.dimmed, COVER, FAN, KITCHEN]) col.append(card(ctx, TAGS.tile, { type: CARD_TYPES.tile, entity: id }));
+    for (const id of [ids.dimmed, COVER, FAN, KITCHEN, SENSORS.ramp]) col.append(card(ctx, TAGS.tile, { type: CARD_TYPES.tile, entity: id }));
     const badges = box('row');
-    for (const id of [ids.dimmed, COVER, FAN, KITCHEN]) badges.append(card(ctx, TAGS.badge, { type: CARD_TYPES.badge, entity: id }));
+    for (const id of [ids.dimmed, COVER, FAN, KITCHEN, SENSORS.battery, SENSORS.wet]) badges.append(card(ctx, TAGS.badge, { type: CARD_TYPES.badge, entity: id }));
     col.append(badges);
+    const bottom = box('row');
+    bottom.style.alignItems = 'flex-start';
+    bottom.style.flexWrap = 'nowrap';
+    bottom.style.gap = '28px';
+    bottom.append(
+      col,
+      w(444, card(ctx, TAGS.sensor, { type: CARD_TYPES.sensor, entity: SENSORS.threshold, thresholds: RULES })),
+      w(444, card(ctx, TAGS.device, { type: CARD_TYPES.device, device: DEVICES.multisensor.id }, false, (h) => deviceHass(h as never, DEVICES.multisensor.make) as never)),
+    );
     const left = box('col');
     left.style.gap = '28px';
-    left.append(top, col);
+    left.append(top, bottom);
     pad.style.flexDirection = 'row';
     pad.style.alignItems = 'flex-start';
     pad.append(left, w(780, card(ctx, TAGS.room, { type: CARD_TYPES.room, area: 'living_room', domains: ['light', 'cover', 'fan', 'media_player'] }, true)));

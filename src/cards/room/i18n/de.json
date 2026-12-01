@@ -18,5 +18,7 @@
   "colour": "Farbe",
   "brightness": "Helligkeit",
   "stepDown": "Helligkeit verringern",
-  "stepUp": "Helligkeit erhöhen"
+  "stepUp": "Helligkeit erhöhen",
+  "ariaTemperature": "Temperatur {value}",
+  "ariaHumidity": "Luftfeuchtigkeit {value}"
 }

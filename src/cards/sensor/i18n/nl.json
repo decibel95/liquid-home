@@ -1,0 +1,17 @@
+{
+  "card": {
+    "name": "Sensorkaart",
+    "description": "Glazen kaart voor één sensor: de waarde, een lijn met de recente geschiedenis en kleuren voor drempels.",
+    "loading": "Laden",
+    "entityNotFound": "Entiteit niet gevonden: {entity}"
+  },
+  "sub": {
+    "updated": "Bijgewerkt {time}",
+    "updatedDate": "Bijgewerkt {date}, {time}",
+    "since": "Sinds {time}",
+    "sinceDate": "Sinds {date}, {time}",
+    "today": "Vandaag",
+    "tomorrow": "Morgen",
+    "yesterday": "Gisteren"
+  }
+}

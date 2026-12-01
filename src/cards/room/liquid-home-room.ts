@@ -4,6 +4,8 @@ import { styleMap } from 'lit/directives/style-map.js';
 import {
   CHEVRON,
   CLUSTER_ICON,
+  chipStyles,
+  classIcon,
   clusterChrome,
   ICONS,
   TINT,
@@ -14,6 +16,7 @@ import {
   hassNeedsRender,
   resolveGlass,
   rgba,
+  thresholdColour,
   type HomeAssistant,
 } from '@decibel95/liquid-core';
 import { defaultLook } from '../../config';
@@ -39,6 +42,7 @@ import {
   type MemberView,
   type RoomView,
 } from './model';
+import { roomAlerts, roomSensorIds, roomSensorLine, type AlertChip } from './sensors';
 import { roomStyles } from './styles';
 import { brightnessPatch, groupMembers, LIGHT_ERROR_KEY, lightWriters, neutralColour, stepLevel, type LightWriter } from '../../lights';
 import { coverMode, coverWriters, rowActions, rowHidden, stepState as coverStepState, type CoverAction, type CoverWriter } from '../../covers';
@@ -214,7 +218,8 @@ export class LiquidHomeRoom extends LitElement {
       this._leases.delete(id);
     }
     const groupMembers = views.flatMap((v) => (v.domain === 'light' && v.group ? (v.stateObj!.attributes.entity_id as string[]) : []));
-    this._watched = [...ids, ...groupMembers, ...(cfg.power_entity ? [cfg.power_entity] : [])];
+    const sensors = this._sensorsShown(cfg) ? roomSensorIds(this.hass, cfg.area) : [];
+    this._watched = [...ids, ...groupMembers, ...(cfg.power_entity ? [cfg.power_entity] : []), ...sensors];
     return views;
   }
 
@@ -319,6 +324,45 @@ export class LiquidHomeRoom extends LitElement {
   private _open(member: RoomMember, opts?: LightSheetOptions) {
     if (domainOf(member.entity) === 'light') openLightSheet(this, this.lightConfig(member.entity), opts);
     else openEntitySheet(this, this.sheetConfig(member.entity));
+  }
+
+  // ---- Sensor line and alert chips (plan 2.9) ---------------------------
+
+  /** The chip's tap: the Liquid sheet with the sensor card for that binary sensor; focus returns to the chip on close. */
+  private _openChip(chip: AlertChip): void {
+    openEntitySheet(this, { type: CARD_TYPES.sensor, entity: chip.entity, look: this._config?.look });
+  }
+
+  /** Area rooms only (D-14), and only with `show_sensors` (default on). */
+  private _sensorsShown(cfg: RoomConfig): boolean {
+    return cfg.source === 'area' && !!cfg.area && cfg.show_sensors !== false;
+  }
+
+  /** Temperature then humidity under the title row (P4-TOK-11): icon 14 stroke 2, text 13 fg2. Nothing when the area has none. */
+  private _sensorLine(cfg: RoomConfig) {
+    const items = this._sensorsShown(cfg) ? roomSensorLine(this.hass, cfg.area) : [];
+    if (!items.length) return nothing;
+    const label = (i: (typeof items)[number]) => t(this.hass, i.kind === 'temperature' ? 'room.ariaTemperature' : 'room.ariaHumidity', { value: i.text });
+    return html`<div class="rs" role="group" aria-label=${items.map(label).join(', ')}>
+      ${items.map(
+        (i) => html`<span class="rsi">${this._icon(i.kind === 'temperature' ? ICONS.thermometer : ICONS.drop, { size: 14, stroke: 2 })}<bdi dir="ltr">${i.text}</bdi></span>`,
+      )}
+    </div>`;
+  }
+
+  /** One chip per area alert binary sensor that is on: the existing core chip, the alert colour on the icon only. */
+  private _chips(cfg: RoomConfig, glass: 'light' | 'dark') {
+    const chips = this._sensorsShown(cfg) ? roomAlerts(this.hass, cfg.area) : [];
+    if (!chips.length) return nothing;
+    return html`<div class="chips alerts">
+      ${chips.map((c) => {
+        const cls = this.hass.states[c.entity]?.attributes.device_class as string | undefined;
+        return html`<button class="chip press" aria-haspopup="dialog" aria-label=${`${c.name}, ${c.state}`} @click=${() => this._openChip(c)}>
+          <span class="chip-icon" style=${styleMap({ color: thresholdColour('alert', glass) })}>${this._icon(ICONS[classIcon('binary_sensor', cls)], { size: 17, stroke: 2 })}</span>
+          <span class="txt"><span class="k">${c.name}</span> <span class="v">${c.state}</span></span>
+        </button>`;
+      })}
+    </div>`;
   }
 
   // ---- Rendering -------------------------------------------------------
@@ -611,14 +655,18 @@ export class LiquidHomeRoom extends LitElement {
     const sending = selected?.domain !== 'media_player' && !!w && 'sending' in w && w.sending;
     const announce = w?.error && !sending ? `${selected!.member.name}: ${w.error}` : this._powerError;
     const setup = needsSetup(cfg);
+    const titleRow = html`<div class="title">
+      <h2>${title}</h2>
+      ${views.length ? html`<span class="sum">${roomSummary(this.hass, views)}</span>` : nothing}
+    </div>`;
+    const sensorLine = this._sensorLine(cfg);
 
     return html`
       <section class="cluster rim g-${glass} m-${cfg.look?.motion ?? 'rich'}" style=${styleMap({ '--_blur': `${cfg.look?.blur ?? defaultLook.blur}px` })} aria-label=${title}>
         <header>
-          <div class="title">
-            <h2>${title}</h2>
-            ${views.length ? html`<span class="sum">${roomSummary(this.hass, views)}</span>` : nothing}
-          </div>
+          ${sensorLine === nothing
+            ? titleRow
+            : html`<div class="rtl">${titleRow}${sensorLine}</div>`}
           ${showPower
             ? html`<button
                 class="press step power"
@@ -632,6 +680,7 @@ export class LiquidHomeRoom extends LitElement {
               </button>`
             : nothing}
         </header>
+        ${this._chips(cfg, glass)}
         ${views.length ? html`<div class="rooms">${views.map((v) => this._roomTile(v, v === selected))}</div>` : nothing}
         ${views.length ? nothing : html`<p class="empty">${t(this.hass, setup ? 'room.chooseArea' : lightsOnly ? 'room.empty' : 'room.emptyAny')}</p>`}
         ${selected ? this._stripFor(selected) : nothing}
@@ -640,7 +689,7 @@ export class LiquidHomeRoom extends LitElement {
     `;
   }
 
-  static override styles = [glassTokens, focusRing, clusterChrome, roomStyles];
+  static override styles = [glassTokens, focusRing, clusterChrome, chipStyles, roomStyles];
 }
 
 if (!customElements.get(TAGS.room)) customElements.define(TAGS.room, LiquidHomeRoom);

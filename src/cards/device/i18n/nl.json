@@ -1,0 +1,21 @@
+{
+  "card": {
+    "name": "Apparaatkaart",
+    "description": "Glazen kaart voor één apparaat: alle entiteiten in secties, met de batterij in de kop.",
+    "notFound": "Apparaat niet gevonden: {device}",
+    "empty": "Geen entiteiten om te tonen"
+  },
+  "section": {
+    "controls": "Bediening",
+    "sensors": "Sensoren",
+    "config": "Configuratie",
+    "diagnostic": "Diagnose"
+  },
+  "sub": {
+    "entities": "{n} entiteiten",
+    "entity": "1 entiteit"
+  },
+  "aria": {
+    "battery": "Batterij {value}"
+  }
+}

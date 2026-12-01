@@ -1,7 +1,7 @@
 {
   "product": {
     "name": "Liquid Home",
-    "description": "Tarjetas de cristal para las luces, persianas, ventiladores y reproductores multimedia de Home Assistant"
+    "description": "Tarjetas de cristal para las luces, persianas, ventiladores, reproductores multimedia, sensores y dispositivos de Home Assistant"
   },
   "common": {
     "commandFailed": "El comando falló"
@@ -32,7 +32,7 @@
     "tapCard": "Abrir la tarjeta",
     "tapMoreInfo": "Más información",
     "tapNothing": "Nada",
-    "tileHint": "Las opciones de tarjeta en la configuración del mosaico se aplican a la tarjeta que abre: modos y efectos para una luz, preajustes para un ventilador, fuentes y modos de sonido para un reproductor multimedia, y la visualización del valor enviado para una luz, una persiana, un ventilador o un reproductor multimedia.",
+    "tileHint": "Las opciones de tarjeta en la configuración del mosaico se aplican a la tarjeta que abre: modos y efectos para una luz, preajustes para un ventilador, fuentes y modos de sonido para un reproductor multimedia, umbrales y horas a mostrar para un sensor, y la visualización del valor enviado para una luz, una persiana, un ventilador o un reproductor multimedia.",
     "iconOnly": "Solo icono",
     "title": "Título",
     "source": "Origen",
@@ -71,6 +71,30 @@
     "sourceCount": "{n} fuentes",
     "soundModes": "Modos de sonido",
     "soundModeCount": "{n} modos de sonido",
-    "notSupportedPlayer": "No compatible con este reproductor multimedia"
+    "notSupportedPlayer": "No compatible con este reproductor multimedia",
+    "sensors": "Sensores",
+    "chooseSensor": "Elige un sensor",
+    "hoursToShow": "Horas a mostrar",
+    "hoursHint": "Más de 48 horas requiere estadísticas a largo plazo; los sensores sin ellas muestran como máximo 48 horas.",
+    "thresholds": "Umbrales",
+    "below": "Por debajo",
+    "above": "Por encima",
+    "colourCool": "Frío",
+    "colourWarn": "Aviso",
+    "colourAlert": "Alerta",
+    "when": "Cuando",
+    "value": "Valor",
+    "valueUnit": "Valor ({unit})",
+    "colour": "Color",
+    "addRule": "Añadir regla",
+    "removeRuleN": "Quitar regla {n}",
+    "thresholdsHint": "Las reglas se comprueban de arriba abajo y la primera que coincide fija el color; si ninguna coincide, es el neutro. Los valores van en la unidad que muestra la tarjeta.",
+    "device": "Dispositivo",
+    "chooseDevice": "Elige un dispositivo",
+    "nameHintDevice": "Vacío usa el nombre del dispositivo.",
+    "showDiagnostic": "Mostrar diagnóstico",
+    "showHidden": "Mostrar ocultas",
+    "sparklines": "Minigráficos",
+    "showSensors": "Mostrar temperatura, humedad y alertas"
   }
 }

@@ -13,5 +13,6 @@
   "onKelvin": "Aan, {kelvin} K",
   "groupOn": "{on} van {total} aan",
   "loading": "Laden",
-  "entityNotFound": "Entiteit {entity} niet gevonden"
+  "entityNotFound": "Entiteit {entity} niet gevonden",
+  "ariaSensor": "{name} sensor"
 }

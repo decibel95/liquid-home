@@ -1,0 +1,17 @@
+{
+  "card": {
+    "name": "Sensor card",
+    "description": "Glass card for one sensor: the value, a line of its recent history and colours for thresholds.",
+    "loading": "Loading",
+    "entityNotFound": "Entity not found: {entity}"
+  },
+  "sub": {
+    "updated": "Updated {time}",
+    "updatedDate": "Updated {date}, {time}",
+    "since": "Since {time}",
+    "sinceDate": "Since {date}, {time}",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "yesterday": "Yesterday"
+  }
+}

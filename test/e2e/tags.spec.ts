@@ -19,7 +19,9 @@ test.describe('tags defined by liquid-home.js on its own', () => {
     expect(names.length).toBeGreaterThan(0);
     expect(names.filter((n) => !n.startsWith('liquid-home-'))).toEqual([]);
     expect(names.filter((n) => !(Object.values(TAGS) as string[]).includes(n))).toEqual([]);
-    for (const tag of [TAGS.light, TAGS.tile, TAGS.badge, TAGS.room, TAGS.cover, TAGS.fan, TAGS.media]) expect(names, tag).toContain(tag);
+    for (const tag of [TAGS.light, TAGS.tile, TAGS.badge, TAGS.room, TAGS.cover, TAGS.fan, TAGS.media, TAGS.sensor, TAGS.device]) expect(names, tag).toContain(tag);
+    // Every tag of the list (cards, editors, sheet) is defined by the bundle, none more than once (0.5).
+    for (const tag of Object.values(TAGS)) expect(names.filter((n) => n === tag), tag).toHaveLength(1);
   });
 
   test('loading the bundle twice defines every tag once and does not throw', async ({ page }) => {

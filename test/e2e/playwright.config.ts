@@ -4,7 +4,7 @@ import { defineConfig } from 'playwright/test';
  * End-to-end suite (plan P18). Run `npm run e2e` (or `npx playwright test -c test/e2e/playwright.config.ts`).
  * One worker: the frame-time measurement must not share the machine with other specs.
  * The web server (scripts/e2e/serve.mjs) serves the dev harness, the test pages and the two bundles
- * (dist/liquid-home.js, built when missing, and the Liquid Climate v0.13.0 asset from the cache directory).
+ * (dist/liquid-home.js, built when missing, and the Liquid Climate v0.13.2 asset from the cache directory).
  */
 /**
  * Browsers (D-10). Chromium runs the full suite. Firefox and WebKit run only the smoke subset (smoke.spec.ts). They are

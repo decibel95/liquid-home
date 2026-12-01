@@ -14,7 +14,9 @@ import ts from 'typescript';
 import { build } from 'vite';
 
 // Raised from 60,000 to 85,000 (2026-11-18), then to 95,000 for Liquid Home 0.4 (2026-11-27), then to 105,000 (2026-11-27): liquid-core 0.5.0-dev.3 measures 95,254 raw; plan 2.13 rule. The figure is unminified and includes comments.
-export const MAX_CORE_RAW = 105_000;
+// Raised from 105,000 to 149,000 for Liquid Home 0.5 (2026-12-01): the core 0.7.0 history module, sparkline, threshold API, class map, icons and strings add about 29,000 (24,000 to 36,000) on a 0.6.0 share measured at 99,575 raw by V0; about 10 % over the high estimate of 135,000, plan 2.15.
+// 0.5 final constants from the M3 build: old 450,000/129,000 and 149,000, new 380,000/114,000 and 142,000, measured 379,256/113,860 and 141,735.
+export const MAX_CORE_RAW = 142_000;
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CORE = '@decibel95/liquid-core';
 const VIRTUAL = 'lh-core-fixture.virtual.js';

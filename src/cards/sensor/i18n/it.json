@@ -1,0 +1,17 @@
+{
+  "card": {
+    "name": "Scheda sensore",
+    "description": "Scheda in vetro per un sensore: il valore, una linea con la cronologia recente e colori per le soglie.",
+    "loading": "Caricamento",
+    "entityNotFound": "Entità non trovata: {entity}"
+  },
+  "sub": {
+    "updated": "Aggiornato {time}",
+    "updatedDate": "Aggiornato {date}, {time}",
+    "since": "Da {time}",
+    "sinceDate": "Da {date}, {time}",
+    "today": "Oggi",
+    "tomorrow": "Domani",
+    "yesterday": "Ieri"
+  }
+}

@@ -5,17 +5,17 @@ import { coverIds } from '../../test/covers/fixtures';
 import { EXTRA } from '../../test/cards/tile/domains';
 import type { SlotContext, SlotMount } from './types';
 import { mediaIds } from '../../test/cards/media/fixtures';
-import { COVER_SHOWN, FAN_SHOWN, MEDIA_SHOWN, domainCaption, domainSource, glassColumn, labelled } from './tile';
+import { COVER_SHOWN, FAN_SHOWN, LONG_SENSOR_NAME, MEDIA_SHOWN, SENSOR_SHOWN, domainCaption, domainSource, glassColumn, labelled, sensorSource } from './tile';
 
 type Card = HTMLElement & { hass?: HomeAssistant; setConfig(c: Record<string, unknown>): void };
 
 /** A pill and a round badge of `entity` in one labelled row. */
-function badgeRow(parent: HTMLElement, label: string, entity: string, glass: 'dark' | 'light', hass: HomeAssistant, list: Card[]): void {
+function badgeRow(parent: HTMLElement, label: string, entity: string, glass: 'dark' | 'light', hass: HomeAssistant, list: Card[], extra: Record<string, unknown> = {}): void {
   const row = document.createElement('div');
   row.style.cssText = 'display:flex;align-items:center;gap:10px';
   for (const icon_only of [false, true]) {
     const badge = document.createElement(TAGS.badge) as Card;
-    badge.setConfig({ type: `custom:${TAGS.badge}`, entity, icon_only, tap_action: 'sheet', look: { glass } });
+    badge.setConfig({ type: `custom:${TAGS.badge}`, entity, icon_only, tap_action: 'sheet', ...extra, look: { glass } });
     badge.dataset.fixture = label;
     badge.dataset.entity = entity;
     badge.dataset.round = String(icon_only);
@@ -87,9 +87,31 @@ function mountLongMedia(container: HTMLElement, hass: HomeAssistant, glass: 'dar
 }
 
 /**
- * Dev harness slot of the badge: every light fixture state, then the cover, fan and media states of plan 2.6, on both
- * glasses, pill and round (icon_only), and the long-name rows. `?domain=light|cover|fan|media` shows one domain only,
- * `?glass=dark|light` one glass (for screenshots).
+ * Long-name sensor pill badges, in their own wrapping row (`data-long-sensor`, so the gate 3 long-name rows keep their
+ * five badges): a real long demo name and a longer one through `name`, for the 390 px check (plan 2.8).
+ */
+function mountLongSensors(container: HTMLElement, hass: HomeAssistant, glass: 'dark' | 'light', list: Card[]): void {
+  const row = document.createElement('div');
+  row.dataset.glass = glass;
+  row.dataset.longSensor = 'true';
+  row.style.cssText = `display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-radius:16px;background:${glass === 'dark' ? '#0b0e14' : '#e7e9ee'}`;
+  for (const extra of [{}, { name: LONG_SENSOR_NAME }]) {
+    const badge = document.createElement(TAGS.badge) as Card;
+    badge.setConfig({ type: `custom:${TAGS.badge}`, entity: 'sensor.backup_last_successful_automatic_backup_size', look: { glass }, ...extra });
+    badge.dataset.entity = 'sensor.backup_last_successful_automatic_backup_size';
+    badge.dataset.domain = 'sensor';
+    badge.hass = hass;
+    list.push(badge);
+    row.append(badge);
+  }
+  container.append(row);
+}
+
+/**
+ * Dev harness slot of the badge: every light fixture state, then the cover, fan, media and sensor states of plan 2.6
+ * and 2.8, on both glasses, pill and round (icon_only), and the long-name rows. `?domain=light|cover|fan|media|sensor`
+ * shows one domain only, `?glass=dark|light` one glass (for screenshots). Sensor badges keep the default tap
+ * (more-info, P4-CHO-18).
  */
 export const mount: SlotMount = (ctx) => {
   const params = new URLSearchParams(location.search);
@@ -98,6 +120,8 @@ export const mount: SlotMount = (ctx) => {
   const lights: Card[] = [];
   const others: Card[] = [];
   const domains = domainSource(ctx);
+  const sensors = sensorSource(ctx);
+  const sensorBadges: Card[] = [];
   for (const glass of glasses) {
     const col = glassColumn(ctx.container, glass, `${glass} glass, pill and round (tap opens the sheet)`);
     if (!only || only === 'light') {
@@ -118,6 +142,16 @@ export const mount: SlotMount = (ctx) => {
       col.append(long);
       mountLongMedia(long, domains.hass, glass, others);
     }
+    if (!only || only === 'sensor') {
+      domainCaption(col, 'sensors and binary sensors (tap: more-info)');
+      for (const [label, key] of SENSOR_SHOWN) {
+        const st = sensors.states.find((c) => c.key === key)!;
+        badgeRow(col, label, st.stateObj.entity_id, glass, sensors.hass, sensorBadges, { tap_action: 'more-info', ...(st.config ?? {}) });
+      }
+      const long = document.createElement('div');
+      col.append(long);
+      mountLongSensors(long, sensors.hass, glass, sensorBadges);
+    }
     domainCaption(col, 'long names');
     const long = document.createElement('div');
     col.append(long);
@@ -125,4 +159,5 @@ export const mount: SlotMount = (ctx) => {
   }
   ctx.onHass((hass) => lights.forEach((c) => (c.hass = hass)));
   domains.onHass((hass) => others.forEach((c) => (c.hass = hass)));
+  sensors.onHass((hass) => sensorBadges.forEach((c) => (c.hass = hass)));
 };

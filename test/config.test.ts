@@ -8,6 +8,8 @@ import * as room from '../src/cards/room/config';
 import * as cover from '../src/cards/cover/config';
 import * as fan from '../src/cards/fan/config';
 import * as media from '../src/cards/media/config';
+import * as sensor from '../src/cards/sensor/config';
+import * as device from '../src/cards/device/config';
 
 describe('pruneDefaults', () => {
   const defaults = { type: 'custom:x', entity: '', write_hold: 10, look: { glass: 'theme', blur: 30 }, exclude: [] as string[], config_version: 1 };
@@ -205,5 +207,32 @@ describe('write_hold maximum', () => {
     expect(norm(60)).toBe(60);
     // The milliseconds the writer waits stay below setTimeout's limit (2^31 - 1 ms).
     expect(norm(1e9) * 1000).toBeLessThan(2 ** 31 - 1);
+  });
+});
+
+describe('0.5 options round-trip (plan section 4)', () => {
+  const round = (m: { normalizeConfig(r: Record<string, unknown>): any; pruneConfig(c: any): unknown }, raw: Record<string, unknown>) => m.pruneConfig(m.normalizeConfig(structuredClone(raw)));
+
+  it('sensor card: every option non-default round-trips; the defaults are not written', () => {
+    const raw = { type: CARD_TYPES.sensor, entity: 'sensor.t', name: 'T', hours_to_show: 72, thresholds: [{ below: 19, colour: 'cool' }, { above: 22, colour: 'warn' }], look: { glass: 'dark', blur: 12, motion: 'minimal' }, config_version: 1 };
+    expect(round(sensor, raw)).toEqual(raw);
+    expect(round(sensor, { type: CARD_TYPES.sensor, entity: 'sensor.t', hours_to_show: 24 })).toEqual({ type: CARD_TYPES.sensor, entity: 'sensor.t', config_version: CONFIG_VERSION });
+  });
+
+  it('device card: every option non-default round-trips; the defaults are not written', () => {
+    const raw = { type: CARD_TYPES.device, device: 'abc', name: 'Outside', show_diagnostic: false, show_hidden: true, sparklines: false, look: { glass: 'light' }, config_version: 1 };
+    expect(round(device, raw)).toEqual(raw);
+    expect(round(device, { type: CARD_TYPES.device, device: 'abc', show_diagnostic: true, show_hidden: false, sparklines: true })).toEqual({ type: CARD_TYPES.device, device: 'abc', config_version: CONFIG_VERSION });
+  });
+
+  it('tile, badge and room: thresholds, hours_to_show and show_sensors round-trip; their defaults are not written', () => {
+    const t = { type: CARD_TYPES.tile, entity: 'sensor.t', hours_to_show: 6, thresholds: [{ above: 30, colour: 'alert' }], config_version: 1 };
+    expect(round(tile, t)).toEqual(t);
+    expect(round(tile, { ...t, hours_to_show: 24, thresholds: undefined })).toEqual({ type: CARD_TYPES.tile, entity: 'sensor.t', config_version: 1 });
+    const b = { type: CARD_TYPES.badge, entity: 'sensor.b', thresholds: [{ below: 10, colour: 'alert' }], config_version: 1 };
+    expect(round(badge, b)).toEqual(b);
+    const r = { type: CARD_TYPES.room, area: 'a', show_sensors: false, config_version: 1, source: 'area' };
+    expect(round(room, r)).toEqual(r);
+    expect(round(room, { ...r, show_sensors: true })).toEqual({ type: CARD_TYPES.room, area: 'a', config_version: 1, source: 'area' });
   });
 });

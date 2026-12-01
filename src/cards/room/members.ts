@@ -5,6 +5,10 @@ import { isCoverEntity } from '../../covers';
 import { isFanEntity } from '../../fans';
 import { isMediaEntity } from '../../media';
 import { DEFAULT_DOMAINS, ROOM_DOMAINS, roomEntries, type RoomConfig, type RoomDomain } from './config';
+import { areaOf, entityName, isHiddenEntity } from '../../devices';
+
+/** Moved to src/devices (plan 2.5), re-exported here for the room card; behaviour unchanged. */
+export { areaOf, entityName, isHiddenEntity };
 
 /** The registries a room reads: the same ones the Liquid Climate cluster groups its rooms by. */
 type Registries = Pick<HomeAssistant, 'states' | 'entities' | 'devices' | 'areas'>;
@@ -38,24 +42,6 @@ export function entryError(id: string, domains: readonly RoomDomain[] = DEFAULT_
   const allowed = ROOM_DOMAINS.filter((x) => domains.includes(x));
   const list = allowed.length > 1 ? `${allowed.slice(0, -1).join(', ')} or ${allowed[allowed.length - 1]}` : allowed[0];
   return `"${id}" in entities is not a ${list}`;
-}
-
-/** The entity's own area, else its device's area (as the Liquid Climate cluster's areaOf). */
-export function areaOf(hass: Partial<Registries>, entityId: string): string | undefined {
-  const e = hass.entities?.[entityId];
-  if (e?.area_id) return e.area_id;
-  const device = e?.device_id ? hass.devices?.[e.device_id] : undefined;
-  return device?.area_id ?? undefined;
-}
-
-/** Hidden or disabled in the entity registry. */
-export function isHiddenEntity(hass: Partial<Registries>, entityId: string): boolean {
-  const e = hass.entities?.[entityId];
-  return !!e && (e.hidden === true || !!e.hidden_by || !!e.disabled_by);
-}
-
-export function entityName(hass: Partial<Registries>, entityId: string): string {
-  return hass.states?.[entityId]?.attributes.friendly_name || hass.entities?.[entityId]?.name || entityId;
 }
 
 const byText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });

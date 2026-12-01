@@ -1,6 +1,6 @@
 # Tile {#tile}
 
-A compact glass row for one light, cover, fan or media player: an icon button, name and status, and steppers. Type: `custom:liquid-home-tile`. In the card picker it is called "Liquid Home tile".
+A compact glass row for one light, cover, fan, media player, sensor or binary sensor: an icon button, name and status, and steppers. A sensor tile shows its value and a small line instead. Type: `custom:liquid-home-tile`. In the card picker it is called "Liquid Home tile".
 
 <img class="light-only" src="/media/tile-light.png" alt="The tile in light glass" loading="lazy">
 <img class="dark-only" src="/media/tile-dark.png" alt="The tile in dark glass" loading="lazy">
@@ -10,7 +10,7 @@ type: custom:liquid-home-tile
 entity: light.ceiling_lights
 ```
 
-The same tile works for a cover, a fan or a media player, only the `entity` changes:
+The same tile works for a cover, a fan, a media player or a sensor, only the `entity` changes:
 
 ```yaml
 type: custom:liquid-home-tile
@@ -48,17 +48,24 @@ entity: cover.living_room_window
 - The status line reads `Artist, Title` (`Series, Title` for a TV show, the title alone when there is no second line) while playing, otherwise `Playing`, `Paused`, `Buffering`, `Idle`, `Standby`, `Off`, `On`, `Unavailable` or `Unknown`.
 - The icon is a speaker, tinted while the player plays or buffers, or while an on/off-only player is on. While it plays, pauses or buffers and has a cover, the cover is drawn blurred behind the tile, see [Artwork](/cards/media#media-artwork). An unavailable player is dimmed.
 
+### Sensors and binary sensors {#tile-sensors}
+
+- The icon is the class icon of the sensor. It is not a button. It is tinted with the colour of its band (see [Sensor card](/cards/sensor#sensor-thresholds)): the neutral for a normal reading, `cool`, `warn` or `alert` for a threshold or a low battery. A binary sensor that is on in a danger class is tinted `alert`, one in another class the neutral, and one that is off is plain.
+- The status line is the value as Home Assistant shows it, for example `14.0 °C`, `Detected` or `Unavailable`. The value is never coloured.
+- A numeric sensor draws a small line of its last `hours_to_show` hours (default 24) where the steppers sit on other tiles. A scrub is only on the [sensor card](/cards/sensor#sensor-scrub). Other sensors draw nothing there.
+- A tap on the name opens the [sensor card](/cards/sensor) as a sheet. `thresholds` and `hours_to_show` on the tile are passed on to it. The sensor card has no write hold.
+
 ### Tap on the name {#tile-tap}
 
 - Tapping the name and status does what `tap_action` says. By default it opens the card of the entity as a sheet, a modal dialog above the dashboard: the [light card](/cards/light), the [cover card](/cards/cover), the [fan card](/cards/fan) or the [media card](/cards/media). Escape, the close button or a click outside closes it.
-- The sheet has a history button next to the close button, for lights, covers, fans and media players alike. It closes the sheet and opens the Home Assistant history for that entity.
+- The sheet has a history button next to the close button, for lights, covers, fans, media players and sensors alike. It closes the sheet and opens the Home Assistant history for that entity.
 - The tile, the card in its sheet and any other Liquid Home card on the same entity share one writer, so their changes go out together.
 
 ## Options {#tile-options}
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `entity` | required | A `light`, `cover`, `fan` or `media_player` entity |
+| `entity` | required | A `light`, `cover`, `fan`, `media_player`, `sensor` or `binary_sensor` entity |
 | `name` | entity name | Name on the tile |
 | `tap_action` | `sheet` | Tap on the name: `sheet` (the card of the entity), `more-info` or `none` |
 | `write_hold` | `10` | Seconds a sent value stays on screen while Home Assistant has not reported it back. Passed on to the card in the sheet. At most 3600 |
@@ -67,10 +74,22 @@ entity: cover.living_room_window
 | `controls.presets` | `true` | Passed on to the fan card sheet: the preset chip |
 | `controls.sources` | `true` | Passed on to the media card sheet: the Source chip |
 | `controls.sound_modes` | `true` | Passed on to the media card sheet: the Sound mode chip |
+| `thresholds` | | Sensors only: rules for the colour, as on the [sensor card](/cards/sensor#sensor-thresholds). Passed on to the sheet |
+| `hours_to_show` | `24` | Sensors only: hours of the small line, 1 to 168. Passed on to the sheet |
 | `look` | | `glass`, `blur` and `motion`, see [Theming](/theming) |
 | `config_version` | `1` | Written by the editor |
 
-Card options can sit in the tile config too and are passed on to the sheet it opens: `controls.modes` and `controls.effects` for a light, `controls.presets` for a fan, `controls.sources` and `controls.sound_modes` for a media player. They change only the sheet, not the tile. The tile itself reads `name`, `tap_action`, `write_hold` and `look`.
+Card options can sit in the tile config too and are passed on to the sheet it opens: `controls.modes` and `controls.effects` for a light, `controls.presets` for a fan, `controls.sources` and `controls.sound_modes` for a media player. They change only the sheet, not the tile. The tile itself reads `name`, `tap_action`, `write_hold` and `look`, and for a sensor `thresholds` and `hours_to_show`.
+
+A sensor tile with colours for its value:
+
+```yaml
+type: custom:liquid-home-tile
+entity: sensor.living_room_temperature
+thresholds:
+  - { below: 19, colour: cool }
+  - { above: 22, colour: warn }
+```
 
 ```yaml
 type: custom:liquid-home-tile
@@ -86,7 +105,9 @@ controls:
 
 ### Entity {#tile-entity}
 
-Pick the light, cover, fan or media player. Option: `entity`. The name field below it is optional and uses the entity name when empty. Option: `name`.
+Pick the light, cover, fan, media player, sensor or binary sensor. Option: `entity`. The name field below it is optional and uses the entity name when empty. Option: `name`.
+
+For a sensor, the editor also shows Hours to show (option `hours_to_show`) and the list of Thresholds (option `thresholds`), as on the sensor card.
 
 ### Tap on the name {#tile-tap-action}
 

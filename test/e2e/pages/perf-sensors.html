@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Liquid Home sensor scroll check</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #0b0e14; color: #f4f6fa; font-family: system-ui, sans-serif; font-size: 15px; }
+      .blob { position: fixed; border-radius: 50%; filter: blur(90px); pointer-events: none; z-index: 0; }
+      .b1 { width: 520px; height: 520px; left: -160px; top: 80px; background: #24324a; opacity: 0.8; }
+      .b2 { width: 460px; height: 460px; right: -160px; bottom: 60px; background: #3a3320; opacity: 0.7; }
+      .b3 { width: 380px; height: 380px; left: 40%; top: 30%; background: #2a3a30; opacity: 0.6; }
+      main { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 16px; }
+      h1 { font-size: 18px; margin: 0 0 4px; }
+      p.note { margin: 0 0 14px; font-size: 13px; opacity: 0.7; line-height: 1.4; }
+      .panel { display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; }
+      .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .row > span.lbl { font-size: 13px; opacity: 0.7; min-width: 64px; }
+      button { font: inherit; color: inherit; background: rgba(128, 136, 150, 0.22); border: 1px solid rgba(128, 136, 150, 0.4); border-radius: 12px; padding: 10px 14px; min-height: 44px; }
+      button[aria-pressed="true"] { background: rgba(110, 150, 220, 0.4); border-color: rgba(110, 150, 220, 0.8); }
+      button.go { background: #3b6fd4; border-color: #5a8af0; color: #fff; font-weight: 600; }
+      button:disabled { opacity: 0.5; }
+      #fps { font: 13px ui-monospace, Consolas, monospace; padding: 10px 12px; border: 1px solid rgba(128, 136, 150, 0.4); border-radius: 12px; min-width: 88px; text-align: center; }
+      pre { margin: 0; padding: 12px; border-radius: 12px; background: rgba(128, 136, 150, 0.16); font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+      #stage { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 16px; align-items: start; min-height: calc(100vh + 400px); }
+    </style>
+  </head>
+  <body>
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+    <main>
+      <h1>Liquid Home sensor scroll check</h1>
+      <p class="note">
+        Real-device check of the sensor cards. Tap Run all: it scrolls this page down and up for 5 s with 1, 6 and 12 sensor cards plus
+        the device card, with the off-screen skip on and off, then prints the numbers. Keep the screen on and the page in front.
+        Criterion for the release note: 12 sensor cards plus the device card, skip on, average at least 50 fps and the worst 250 ms
+        window at least 30 fps. Reported, not a gate.
+      </p>
+      <div class="panel">
+        <div class="row"><span class="lbl">Cards</span><span id="counts"></span><span id="fps">FPS --</span></div>
+        <div class="row"><span class="lbl">Skip</span><span id="skips"></span></div>
+        <div class="row"><span class="lbl">Live</span><span id="lives"></span></div>
+        <div class="row"><span class="lbl">Device</span><span id="devices"></span></div>
+        <div class="row">
+          <button class="go" id="run-one" type="button">Run scroll test (5 s)</button>
+          <button class="go" id="run-all" type="button">Run all</button>
+          <button id="copy" type="button">Copy result</button>
+        </div>
+        <pre id="out">Not run yet.</pre>
+        <pre id="result">No result yet.</pre>
+        <pre id="device-info"></pre>
+      </div>
+      <div id="stage"></div>
+    </main>
+    <script defer src="./perf-sensors.js"></script>
+  </body>
+</html>

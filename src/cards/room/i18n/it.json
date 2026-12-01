@@ -18,5 +18,7 @@
   "colour": "Colore",
   "brightness": "Luminosità",
   "stepDown": "Abbassa la luminosità",
-  "stepUp": "Alza la luminosità"
+  "stepUp": "Alza la luminosità",
+  "ariaTemperature": "Temperatura {value}",
+  "ariaHumidity": "Umidità {value}"
 }

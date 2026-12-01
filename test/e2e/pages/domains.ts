@@ -3,6 +3,7 @@ import { COVER_FIXTURES } from '../../covers/fixtures';
 import { FAN_FIXTURES } from '../../fans/fixtures';
 import { MEDIA_FIXTURES } from '../../cards/media/fixtures';
 import { LIGHT_FIXTURES } from '../../fixtures/lights';
+import { cardStates, fakeFormat } from '../../cards/sensor/fixtures';
 import { loadBundle } from './fake-hass';
 
 /**
@@ -16,6 +17,10 @@ import { loadBundle } from './fake-hass';
  * - tiles-media: the long-name media tile (long friendly name, title and artist) and a short one, in a column that fills the page
  * - room: a room card (list source) with a fan whose preset word is wider than its tile value
  * - badge-long-value: a fan badge whose preset (its value) is far wider than the row, in the Home Assistant badge row
+ * - sensor-history (0.5): a sensor tile (sensor.lh_fixture_ramp, #hist-sensor-tile) and a binary sensor tile
+ *   (binary_sensor.lh_fixture_moisture_wet, #hist-binary-tile), both opening the sheet with the sensor card
+ * - badges-sensors (0.5): long-name sensor and binary sensor badges and a text sensor with a very long value, in the HA row
+ * - tiles-sensors (0.5): the long-name sensor tile and the long text value tile, in a column that fills the page
  * - light-group: a light group (Living Room Lights, three members) as a tile that opens the sheet (#group-tile) and as a
  *   light card (#group-card), above a tall spacer so the page can scroll; plus a tile of a five-member group
  *   (#big-group-tile, two rows of chips, its third member switches only on and off)
@@ -65,6 +70,16 @@ const longPresetFan = FAN_FIXTURES.presetAuto();
 longPresetFan.entity_id = 'fan.long_preset_fan';
 longPresetFan.attributes = { ...longPresetFan.attributes, friendly_name: 'Bedroom Fan', preset_mode: 'Night breeze with gentle oscillation and a slow sleep timer for the whole bedroom' };
 add(longPresetFan);
+// The sensor card fixtures (ramp, the moisture binary sensor, the long text sensor) and a sensor with a very long name.
+const sensorStates = cardStates();
+for (const c of sensorStates) add(c.stateObj);
+add({
+  entity_id: 'sensor.long_name_sensor',
+  state: '21.5',
+  attributes: { friendly_name: `${LONG} Temperature`, device_class: 'temperature', unit_of_measurement: '°C', state_class: 'measurement' },
+  last_changed: new Date().toISOString(),
+  last_updated: new Date().toISOString(),
+} as { entity_id: string });
 // The fixture light group and its three members (Ceiling Lights, Living Room RGBWW Lights, Entrance Color + White Lights).
 for (const make of [LIGHT_FIXTURES.group, LIGHT_FIXTURES.colourTemp, LIGHT_FIXTURES.rgbww, LIGHT_FIXTURES.onOffOnly]) add(make());
 const groupId = LIGHT_FIXTURES.group().entity_id;
@@ -86,6 +101,7 @@ const hass = {
   locale: { language: 'en', number_format: 'language', time_format: 'language' },
   themes: { darkMode: glass === 'dark' },
   config: { unit_system: { temperature: '°C' } },
+  formatEntityState: fakeFormat({}),
   callService: async (domain: string, service: string, data: unknown) => {
     w.__domains.calls.push({ domain, service, data });
   },
@@ -149,6 +165,26 @@ try {
       row.className = 'badges ha';
       holder.append(row);
       mount('liquid-home-badge', { entity: longPresetFan.entity_id }, row).dataset.entity = longPresetFan.entity_id;
+    } else if (piece === 'sensor-history') {
+      mount('liquid-home-tile', { entity: 'sensor.lh_fixture_ramp', tap_action: 'sheet' }, holder).id = 'hist-sensor-tile';
+      mount('liquid-home-tile', { entity: 'binary_sensor.lh_fixture_moisture_wet', tap_action: 'sheet' }, holder).id = 'hist-binary-tile';
+    } else if (piece === 'badges-sensors') {
+      const row = document.createElement('div');
+      row.className = 'badges ha';
+      holder.append(row);
+      const items: [string, Record<string, unknown>][] = [
+        ['sensor.long_name_sensor', {}],
+        ['sensor.long_name_sensor', { name: `${LONG} Sensor With A Name Option` }],
+        ['sensor.lh_fixture_long_value', {}],
+        ['binary_sensor.lh_fixture_moisture_wet', { name: `${LONG} Moisture` }],
+      ];
+      for (const [entity, extra] of items) {
+        const b = mount('liquid-home-badge', { entity, ...extra }, row);
+        b.dataset.entity = entity;
+      }
+    } else if (piece === 'tiles-sensors') {
+      mount('liquid-home-tile', { entity: 'sensor.long_name_sensor' }, holder).id = 'long-sensor-tile';
+      mount('liquid-home-tile', { entity: 'sensor.lh_fixture_long_value' }, holder).id = 'long-value-tile';
     } else if (piece === 'light-group') {
       mount('liquid-home-tile', { entity: groupId, tap_action: 'sheet' }, holder).id = 'group-tile';
       mount('liquid-home-light-card', { entity: groupId }, holder).id = 'group-card';

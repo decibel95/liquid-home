@@ -1,7 +1,7 @@
 {
   "product": {
     "name": "Liquid Home",
-    "description": "Glass cards for Home Assistant lights, covers, fans and media players"
+    "description": "Glass cards for Home Assistant lights, covers, fans, media players, sensors and devices"
   },
   "common": {
     "commandFailed": "Command failed"
@@ -32,7 +32,7 @@
     "tapCard": "Open card",
     "tapMoreInfo": "More info",
     "tapNothing": "Nothing",
-    "tileHint": "Card options in the tile config apply to the card it opens: modes and effects for a light, presets for a fan, sources and sound modes for a media player, and the write hold for a light, cover, fan or media player.",
+    "tileHint": "Card options in the tile config apply to the card it opens: modes and effects for a light, presets for a fan, sources and sound modes for a media player, thresholds and hours to show for a sensor, and the write hold for a light, cover, fan or media player.",
     "iconOnly": "Icon only",
     "title": "Title",
     "source": "Source",
@@ -71,6 +71,30 @@
     "sourceCount": "{n} sources",
     "soundModes": "Sound modes",
     "soundModeCount": "{n} sound modes",
-    "notSupportedPlayer": "Not supported by this media player"
+    "notSupportedPlayer": "Not supported by this media player",
+    "sensors": "Sensors",
+    "chooseSensor": "Choose a sensor",
+    "hoursToShow": "Hours to show",
+    "hoursHint": "Above 48 hours needs long-term statistics; sensors without them show at most 48 hours.",
+    "thresholds": "Thresholds",
+    "below": "Below",
+    "above": "Above",
+    "colourCool": "Cool",
+    "colourWarn": "Warn",
+    "colourAlert": "Alert",
+    "when": "When",
+    "value": "Value",
+    "valueUnit": "Value ({unit})",
+    "colour": "Colour",
+    "addRule": "Add rule",
+    "removeRuleN": "Remove rule {n}",
+    "thresholdsHint": "Rules are checked from the top and the first match sets the colour; no match is the neutral. Values are in the unit the card shows.",
+    "device": "Device",
+    "chooseDevice": "Choose a device",
+    "nameHintDevice": "Empty uses the device name.",
+    "showDiagnostic": "Show diagnostic",
+    "showHidden": "Show hidden",
+    "sparklines": "Sparklines",
+    "showSensors": "Show temperature, humidity and alerts"
   }
 }

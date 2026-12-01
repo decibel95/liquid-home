@@ -14,6 +14,9 @@ import { defaultConfig as room, normalizeConfig as normalizeRoom } from '../src/
 import { defaultConfig as cover } from '../src/cards/cover/config';
 import { defaultConfig as fan } from '../src/cards/fan/config';
 import { defaultConfig as mediaCard } from '../src/cards/media/config';
+import { defaultConfig as sensor, normalizeConfig as normalizeSensor } from '../src/cards/sensor/config';
+import { defaultConfig as device } from '../src/cards/device/config';
+import { parseThresholds } from '../src/sensors';
 // The media scripts are untyped .mjs files.
 // @ts-expect-error no declaration file
 import { SCENES } from '../scripts/media/stills.mjs';
@@ -61,7 +64,7 @@ const split = (target: string): [string, string] => {
 describe('docs anchors', () => {
   it('finds the docs pages', () => {
     expect([...ids.keys()]).toEqual(
-      expect.arrayContaining(['/', '/getting-started', '/theming', '/languages', '/troubleshooting', '/cards/light', '/cards/cover', '/cards/fan', '/cards/media', '/cards/tile', '/cards/badge', '/cards/room']),
+      expect.arrayContaining(['/', '/getting-started', '/theming', '/languages', '/troubleshooting', '/cards/light', '/cards/cover', '/cards/fan', '/cards/media', '/cards/tile', '/cards/badge', '/cards/room', '/cards/sensor', '/cards/device']),
     );
   });
 
@@ -126,12 +129,14 @@ function paths(obj: Record<string, unknown>, prefix = ''): string[] {
 /** Options that have no default (and so are not in defaultConfig) but exist in the config types. */
 const OPTIONAL = {
   light: ['name', 'controls.modes'],
-  tile: ['name', 'controls.modes', 'controls.presets', 'controls.sources', 'controls.sound_modes'],
-  badge: ['name'],
-  room: ['title', 'area', 'entities', 'power_entity', 'domains'],
+  tile: ['name', 'controls.modes', 'controls.presets', 'controls.sources', 'controls.sound_modes', 'thresholds', 'hours_to_show'],
+  badge: ['name', 'thresholds'],
+  room: ['title', 'area', 'entities', 'power_entity', 'domains', 'show_sensors'],
   cover: ['name'],
   fan: ['name'],
   media: ['name'],
+  sensor: ['name', 'thresholds'],
+  device: ['name'],
 } as const;
 
 describe.each([
@@ -142,6 +147,8 @@ describe.each([
   ['cover', cover],
   ['fan', fan],
   ['media', mediaCard],
+  ['sensor', sensor],
+  ['device', device],
 ] as const)('%s options', (card, defaults) => {
   const text = source(`/cards/${card}`);
   const options = text.slice(text.indexOf('## Options'), text.indexOf('## Editor groups'));
@@ -226,15 +233,44 @@ describe('docs allowed values match the code', () => {
   });
 });
 
+describe('docs sensor and device values match the code', () => {
+  it('hours_to_show documents the range the card keeps, and the threshold colours are the ones it accepts', () => {
+    const text = source('/cards/sensor');
+    expect(text).toContain('1 to 168');
+    expect(normalizeSensor({ entity: 'sensor.a', hours_to_show: 500 }).hours_to_show).toBe(168);
+    expect(normalizeSensor({ entity: 'sensor.a', hours_to_show: 0 }).hours_to_show).toBe(1);
+    const colours = valuesOf(text, 'thresholds').filter((c) => ['cool', 'warn', 'alert'].includes(c));
+    expect([...colours].sort()).toEqual(['alert', 'cool', 'warn']);
+    for (const colour of colours) expect(parseThresholds([{ below: 1, colour }])).toHaveLength(1);
+    expect(parseThresholds([{ below: 1, colour: 'heat' }])).toHaveLength(0);
+  });
+
+  it('the device page says show_diagnostic is on by default, as the code has it', () => {
+    expect(device.show_diagnostic).toBe(true);
+    expect(source('/cards/device')).not.toMatch(/\| `show_diagnostic` \| `false`/);
+  });
+
+  it('says colour is the British spelling', () => {
+    expect(source('/cards/sensor')).toMatch(/spelled the British way/);
+    expect(source('/getting-started')).toMatch(/British spelling/);
+  });
+
+  it('the sensor card page keeps the troubleshooting anchors it links to', () => {
+    for (const hash of ['troubleshooting-sparkline', 'troubleshooting-device-children', 'troubleshooting-device-names']) {
+      expect(ids.get('/troubleshooting')!.has(hash), hash).toBe(true);
+    }
+  });
+});
+
 describe('docs content', () => {
   it('every example YAML on the card pages has a known card type and a light, cover, fan or media player entity', () => {
     const types = Object.values(CARD_TYPES);
-    for (const card of ['light', 'tile', 'badge', 'room']) {
+    for (const card of ['light', 'tile', 'badge', 'room', 'sensor', 'device']) {
       const text = source(`/cards/${card}`);
       for (const m of text.matchAll(/```yaml\n([\s\S]*?)```/g)) {
         const t = /type:\s*(\S+)/.exec(m[1])?.[1];
         expect(types, `${card}: ${t}`).toContain(t);
-        for (const e of m[1].matchAll(/\b(entity|power_entity):\s*(\S+)/g)) expect(e[2], card).toMatch(e[1] === 'power_entity' ? /^light\.[a-z0-9_]+$/ : /^(light|cover|fan|media_player)\.[a-z0-9_]+$/);
+        for (const e of m[1].matchAll(/\b(entity|power_entity):\s*(\S+)/g)) expect(e[2], card).toMatch(e[1] === 'power_entity' ? /^light\.[a-z0-9_]+$/ : /^(light|cover|fan|media_player|sensor|binary_sensor)\.[a-z0-9_]+$/);
       }
     }
   });
@@ -291,7 +327,7 @@ describe('media docs match the code constants', () => {
     expect(source('/troubleshooting')).toMatch(/media player without an area/);
     expect(source('/troubleshooting')).toContain('entity_picture');
     expect(source('/theming')).toContain('faint tint');
-    expect(source('/getting-started')).toContain('The seven cards');
+    expect(source('/getting-started')).toContain('The nine cards');
   });
 });
 
@@ -312,7 +348,7 @@ describe('docs base path', () => {
 
 describe('docs media', () => {
   it('has a light and a dark still for every scene of the media pipeline, and the animations', () => {
-    expect(SCENES).toEqual(['light', 'cover', 'fan', 'media', 'tile', 'badge', 'room']);
+    expect(SCENES).toEqual(['light', 'cover', 'fan', 'media', 'sensor', 'device', 'tile', 'badge', 'room']);
     for (const scene of SCENES as string[]) for (const theme of ['light', 'dark']) expect(media).toContain(`/media/${scene}-${theme}.png`);
     for (const name of Object.keys(ANIMATIONS)) {
       expect(media).toContain(`/media/${name}.webp`);
@@ -332,7 +368,7 @@ describe('docs media', () => {
   });
 
   it('every card page shows its light and dark still', () => {
-    for (const card of ['light', 'cover', 'fan', 'media', 'tile', 'badge', 'room']) {
+    for (const card of ['light', 'cover', 'fan', 'media', 'sensor', 'device', 'tile', 'badge', 'room']) {
       const text = source(`/cards/${card}`);
       expect(text, card).toContain(`/media/${card}-light.png`);
       expect(text, card).toContain(`/media/${card}-dark.png`);

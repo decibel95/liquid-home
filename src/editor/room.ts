@@ -15,7 +15,7 @@ const EXAMPLE: Record<RoomDomain, string> = { light: 'light.kitchen', cover: 'co
 /**
  * Room editor, as the Liquid Climate cluster editor: title, the domains the room shows (lights, covers, fans, media
  * players), where its entities come from (one area, with entities to leave out, or an ordered list with optional
- * names), the power entity (lights only) and the look. The editor always writes `source`; `domains` only when it is not lights only.
+ * names), the temperature, humidity and alerts line (area rooms, `show_sensors`), the power entity (lights only) and the look. The editor always writes `source`; `domains` only when it is not lights only.
  */
 export class LiquidHomeRoomEditor extends LiquidHomeEditor<RoomConfig> {
   protected readonly _card: CardKey = 'room';
@@ -179,6 +179,7 @@ export class LiquidHomeRoomEditor extends LiquidHomeEditor<RoomConfig> {
             </div>`
           : this._listLights(cfg, ids, members)
       }
+      ${cfg.source === 'area' ? this._switch(this._t('editor.showSensors'), cfg.show_sensors !== false, () => this._fire({ show_sensors: cfg.show_sensors === false ? undefined : false })) : nothing}
       ${domains.includes('light') ? this._power(cfg, lights) : nothing}
       ${this._head('look', 'editor.tabLook')} ${this._look(cfg.look)}
       <span class="hint">${this._t('editor.yamlHint')}</span>
