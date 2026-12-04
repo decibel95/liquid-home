@@ -440,6 +440,7 @@ export class LiquidHomeDeviceCard extends LitElement {
       points,
       from: snap?.from,
       formatValue: (v) => (hass.formatEntityState && stateObj ? hass.formatEntityState(stateObj, String(v)) : String(v)),
+      unit: typeof stateObj?.attributes.unit_of_measurement === 'string' ? stateObj.attributes.unit_of_measurement : undefined,
       formatTime: (ms) => zoneTime(sh, new Date(ms)),
       i18n: { t },
     });

@@ -3,7 +3,7 @@
  * Minimum-version smoke test (plan P18, 2.12 and 2.13, local only): a throwaway Home Assistant 2025.1.4 container with the
  * demo integration and the Liquid Home bundle, a Playwright check that the cards render (light, cover, fan, media, tile,
  * room, badge and, since 0.5, the sensor card for a sensor and a binary sensor, the device card, a sensor tile and a sensor
- * badge) and a check that the HA card editor opens for each of them (the media, sensor and device card editors included),
+ * badge; since 0.6 the tile at both sizes, the lock card and the alarm card with their editors and the lock and alarm tiles) and a check that the HA card editor opens for each of them (the media, sensor and device card editors included),
  * with no Liquid Home console error. The 0.5 part also reads what HA 2025.1 gives the cards: `hass.connection` (the js-websocket
  * 9.4.0 connection of that frontend), no `parent_device_id` in the device registry, no `formatEntityStateToParts`. Demo lights, covers, fans and media players (modern template lights do not exist in 2025.1). The container
  * is created with --pull=never from the local image (by digest) and always removed by `down` (`all` does it in a finally).
@@ -19,7 +19,7 @@
  * never printed), LH_HA_PORT (default 8125), LH_HA_REPORT (report file, default <config dir>/report.json, copy it
  * out before `down`), LH_HA_DIST (the build directory to serve as the resource, default <repo>/dist; use a scratch
  * build such as `npx vite build --outDir <scratch>`), LH_HA_SHOTS (directory for the dashboard and editor screenshots,
- * default the config dir). Needs docker and a built liquid-home.js (npm run build). Nothing is sent anywhere except to 127.0.0.1.
+ * default the config dir), LH_HA_DEBUG=1 (print the stack of a failure), LH_HA_KEEP=1 (`all` leaves the container up). Needs docker and a built liquid-home.js (npm run build). Nothing is sent anywhere except to 127.0.0.1.
  */
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -53,6 +53,9 @@ const FANS = { living: 'fan.living_room_fan', ceiling: 'fan.ceiling_fan', preset
 const SENSORS = { temperature: 'sensor.outside_temperature', humidity: 'sensor.outside_humidity' };
 const BINARY = { wet: 'binary_sensor.basement_floor_wet' };
 const DEVICE_NAME = 'Outside Temperature';
+/** 0.6: the demo lock and alarm panel (they render only: nothing is sent, no code is involved anywhere in this script). */
+const LOCKS = { front: 'lock.front_door', kitchen: 'lock.kitchen_door', openable: 'lock.openable_lock' };
+const ALARM = 'alarm_control_panel.security';
 
 const docker = (args, opts = {}) => spawnSync('docker', args, { encoding: 'utf8', ...opts });
 const log = (...a) => console.log('[ha-2025.1]', ...a);
@@ -165,6 +168,13 @@ function dashboardConfig(deviceId) {
           { type: 'custom:liquid-home-sensor-card', entity: BINARY.wet, look },
           { type: 'custom:liquid-home-device-card', device: deviceId, look },
           { type: 'custom:liquid-home-tile', entity: SENSORS.temperature, tap_action: 'sheet', look },
+          // 0.6: the tile at both sizes (14, 15), the lock card (16) and the alarm card (17), the lock and alarm tiles (18, 19).
+          { type: 'custom:liquid-home-tile', entity: LIGHTS.kitchen, size: 'compact', controls: 'slider', look },
+          { type: 'custom:liquid-home-tile', entity: LIGHTS.ceiling, size: 'default', controls: 'slider', look },
+          { type: 'custom:liquid-home-lock-card', entity: LOCKS.openable, look },
+          { type: 'custom:liquid-home-alarm-card', entity: ALARM, look },
+          { type: 'custom:liquid-home-tile', entity: LOCKS.kitchen, size: 'compact', look },
+          { type: 'custom:liquid-home-tile', entity: ALARM, size: 'compact', look },
         ],
       },
     ],
@@ -187,10 +197,10 @@ async function onboard() {
   for (let i = 0; i < 45; i++) {
     const [states] = await ws(t, [{ type: 'get_states' }]);
     ids = new Set(states.map((x) => x.entity_id));
-    if ([...Object.values(MEDIA), ...Object.values(SENSORS), ...Object.values(BINARY)].every((id) => ids.has(id))) break;
+    if ([...Object.values(MEDIA), ...Object.values(SENSORS), ...Object.values(BINARY), ...Object.values(LOCKS), ALARM].every((id) => ids.has(id))) break;
     await sleep(2000);
   }
-  const missing = [...Object.values(MEDIA), ...Object.values(SENSORS), ...Object.values(BINARY)].filter((id) => !ids.has(id));
+  const missing = [...Object.values(MEDIA), ...Object.values(SENSORS), ...Object.values(BINARY), ...Object.values(LOCKS), ALARM].filter((id) => !ids.has(id));
   if (missing.length) throw new Error(`the demo integration of this HA version has no ${missing.join(', ')} after 90 s; media players: ${[...ids].filter((i) => i.startsWith('media_player.')).join(', ')}`);
   const [devices] = await ws(t, [{ type: 'config/device_registry/list' }]);
   const device = devices.find((d) => (d.name_by_user ?? d.name) === DEVICE_NAME);
@@ -231,7 +241,7 @@ async function run() {
   const report = { ha: '2025.1.4', frontend: pip ? pip[1] : 'unknown', cards: {}, editors: {} };
   await page.goto(`${BASE}/lovelace/smoke`, { waitUntil: 'load' });
   const find = (tag) => page.evaluateHandle(`(${deepFind})(${JSON.stringify(tag)})`);
-  const tags = { light: 'liquid-home-light-card', tile: 'liquid-home-tile', room: 'liquid-home-room', badge: 'liquid-home-badge', cover: 'liquid-home-cover-card', fan: 'liquid-home-fan-card', media: 'liquid-home-media-card', sensor: 'liquid-home-sensor-card', device: 'liquid-home-device-card' };
+  const tags = { light: 'liquid-home-light-card', tile: 'liquid-home-tile', room: 'liquid-home-room', badge: 'liquid-home-badge', cover: 'liquid-home-cover-card', fan: 'liquid-home-fan-card', media: 'liquid-home-media-card', sensor: 'liquid-home-sensor-card', device: 'liquid-home-device-card', lock: 'liquid-home-lock-card', alarm: 'liquid-home-alarm-card' };
   for (const [key, tag] of Object.entries(tags)) {
     try {
       await page.waitForFunction(`(() => { const el = (${deepFind})(${JSON.stringify(tag)}); return !!el && !!el.shadowRoot && el.shadowRoot.querySelector('button, [role="slider"]'); })()`, null, { timeout: 30000 });
@@ -315,6 +325,8 @@ async function run() {
     report.ha05Error = String(err.message).split('\n')[0];
   }
 
+  report.tiles06 = await page.evaluate(`(() => { const tiles = (${deepFindAll})('liquid-home-tile'); const of = (size, entity) => tiles.find((t) => t._config?.size === size && t._config?.entity === entity); const m = (t) => { if (!t) return null; const a = t.shadowRoot?.querySelector('article'); const r = t.getBoundingClientRect(); return { height: Math.round(r.height), width: Math.round(r.width), compact: !!a?.classList.contains('compact'), defaultSize: !!a?.classList.contains('default'), slider: !!t.shadowRoot?.querySelector('[role="slider"]'), name: t.shadowRoot?.querySelector('.name')?.textContent?.trim() ?? null }; }; return { compact: m(of('compact', 'light.kitchen_lights')), default: m(of('default', 'light.ceiling_lights')), lockTile: m(of('compact', 'lock.kitchen_door')), alarmTile: m(of('compact', 'alarm_control_panel.security')) }; })()`);
+  report.lockAlarm06 = await page.evaluate(`(() => { const read = (tag) => { const el = (${deepFind})(tag); const r = el?.shadowRoot; return r ? { title: r.querySelector('h2')?.textContent ?? null, state: r.querySelector('.big')?.textContent ?? null, buttons: [...r.querySelectorAll('button.mode')].map((b) => b.getAttribute('aria-label')) } : null; }; return { lock: read('liquid-home-lock-card'), alarm: read('liquid-home-alarm-card') }; })()`);
   // Editors: edit mode, then the edit button of each card and of the badge.
   phase = mark('edit mode');
   const editors = [];
@@ -330,7 +342,7 @@ async function run() {
         await page.waitForFunction(`(() => { const d = (${deepFind})('hui-dialog-edit-card') || (${deepFind})('hui-dialog-edit-badge'); return !!d && !!d.shadowRoot; })()`, null, { timeout: 15000 });
         await page.waitForTimeout(2000);
         await page.screenshot({ path: join(SHOTS, `editor-${name}.png`) });
-        outcome = await page.evaluate(`(() => { const f = ${deepFind}; const editorTag = ['liquid-home-light-card-editor','liquid-home-tile-editor','liquid-home-room-editor','liquid-home-badge-editor','liquid-home-cover-card-editor','liquid-home-fan-card-editor','liquid-home-media-card-editor','liquid-home-sensor-card-editor','liquid-home-device-card-editor'].find((t) => f(t)); const ed = editorTag && f(editorTag); const rules = ed?.shadowRoot ? ed.shadowRoot.querySelectorAll('[data-rule]').length : null; const yaml = !!f('ha-code-editor'); const err = f('hui-card-editor-error') || f('hui-error-card'); return { dialogOpened: true, liquidHomeEditorElement: editorTag || null, yamlEditorShown: yaml, errorCard: !!err, thresholdRules: rules }; })()`);
+        outcome = await page.evaluate(`(() => { const f = ${deepFind}; const editorTag = ['liquid-home-light-card-editor','liquid-home-tile-editor','liquid-home-room-editor','liquid-home-badge-editor','liquid-home-cover-card-editor','liquid-home-fan-card-editor','liquid-home-media-card-editor','liquid-home-sensor-card-editor','liquid-home-device-card-editor','liquid-home-lock-card-editor','liquid-home-alarm-card-editor'].find((t) => f(t)); const ed = editorTag && f(editorTag); const rules = ed?.shadowRoot ? ed.shadowRoot.querySelectorAll('[data-rule]').length : null; const yaml = !!f('ha-code-editor'); const err = f('hui-card-editor-error') || f('hui-error-card'); return { dialogOpened: true, liquidHomeEditorElement: editorTag || null, yamlEditorShown: yaml, errorCard: !!err, thresholdRules: rules }; })()`);
       } catch (err) {
         outcome = { dialogOpened: false, error: String(err.message).split('\n')[0] };
       }
@@ -341,9 +353,11 @@ async function run() {
       await page.waitForTimeout(800);
     };
     // [name, tag, index of the card in the dashboard]: light 0, tile 1, room 2, cover 3, fan 4, media 7, sensor 10, device 12 (cover tile 5, mixed room 6, media tile 8, media room 9, binary sensor card 11 and sensor tile 13 render only).
-    for (const [name, tag, index] of [['light', tags.light, 0], ['tile', tags.tile, 1], ['room', tags.room, 2], ['cover', tags.cover, 3], ['fan', tags.fan, 4], ['media', tags.media, 7], ['sensor', tags.sensor, 10], ['device', tags.device, 12]]) {
+    for (const [name, tag, index] of [['light', tags.light, 0], ['tile', tags.tile, 1], ['room', tags.room, 2], ['cover', tags.cover, 3], ['fan', tags.fan, 4], ['media', tags.media, 7], ['sensor', tags.sensor, 10], ['device', tags.device, 12], ['lock', tags.lock, 16], ['alarm', tags.alarm, 17]]) {
       await edit(name, `(() => { const host = (${deepFind})(${JSON.stringify(tag)}); host.dispatchEvent(new CustomEvent('ll-edit-card', { bubbles: true, composed: true, detail: { path: [0, ${index}] } })); })()`);
     }
+    // 0.6: the compact tile (the tile editor with size, controls and the action editors), edited from card 14 (the host is the first tile with a slider).
+    await edit('tile-compact', `(() => { const host = (${deepFindAll})('liquid-home-tile').find((t) => t._config?.size === 'compact' && t._config?.entity === 'light.kitchen_lights'); host.dispatchEvent(new CustomEvent('ll-edit-card', { bubbles: true, composed: true, detail: { path: [0, 14] } })); })()`);
     await edit('badge', `(() => { const host = (${deepFind})('liquid-home-badge'); host.dispatchEvent(new CustomEvent('ll-edit-badge', { bubbles: true, composed: true, detail: { path: [0, 0] } })); })()`);
   } catch (err) {
     report.editorSetupError = String(err.message).split('\n')[0];
@@ -358,6 +372,18 @@ async function run() {
   const h = report.ha05 ?? {};
   const sc = report.sensorCard ?? {};
   const dc = report.deviceCard ?? {};
+  // 0.6: the tile at both sizes in HA's masonry, the lock and alarm cards and tiles, and their editors.
+  const t6 = report.tiles06 ?? {};
+  const la6 = report.lockAlarm06 ?? {};
+  const ed = (n) => report.editors.find((e) => e.card === n);
+  report.checks06 = [
+    ['the compact tile is 56 px tall with a thin slider and the default tile 120 px tall', t6.compact?.compact === true && t6.compact?.height === 56 && t6.compact?.slider === true && t6.default?.defaultSize === true && t6.default?.height === 120],
+    ['the lock tile and the alarm tile render at the compact size', t6.lockTile?.compact === true && t6.lockTile?.height === 56 && t6.alarmTile?.compact === true && t6.alarmTile?.height === 56],
+    ['the lock card shows its state word and its Open door button', !!la6.lock?.state && la6.lock?.buttons?.includes('Open door')],
+    ['the alarm card shows its state word and the arm mode buttons', !!la6.alarm?.state && (la6.alarm?.buttons?.length ?? 0) >= 2],
+    ['the lock card and alarm card editors open with their own element, no error card', [['lock', 'liquid-home-lock-card-editor'], ['alarm', 'liquid-home-alarm-card-editor']].every(([n, tag]) => ed(n)?.liquidHomeEditorElement === tag && !ed(n)?.errorCard && ed(n)?.newConsoleOrPageErrors === 0)],
+    ['the compact tile editor opens with the tile editor, no error card', ed('tile-compact')?.liquidHomeEditorElement === 'liquid-home-tile-editor' && !ed('tile-compact')?.errorCard && ed('tile-compact')?.newConsoleOrPageErrors === 0],
+  ].map(([name, ok]) => ({ name, ok: !!ok }));
   report.checks05 = [
     ['hass.connection is there with subscribeMessage, sendMessagePromise and addEventListener', h.connection === true && h.subscribeMessage === 'function' && h.sendMessagePromise === 'function' && h.addEventListener === 'function'],
     ['the connection is the js-websocket 9.4.0 one (no _waitForSocket, which arrived in 9.9.0)', h.waitForSocket === 'undefined'],
@@ -376,9 +402,9 @@ async function run() {
   const out = process.env.LH_HA_REPORT || join(DIR, 'report.json');
   writeFileSync(out, `${JSON.stringify(report, null, 2)}\n`);
   log(`report: ${out}`);
-  console.log(JSON.stringify({ cards: report.cards, editors: report.editors, ha05: report.ha05, sensorCard: report.sensorCard, sensorCardScrub: report.sensorCardScrub, binarySensorCard: report.binarySensorCard, deviceCard: report.deviceCard, sensorTile: report.sensorTile, checks05: report.checks05, liquidHomeProblems: report.liquidHomeProblems.length, otherConsoleProblems: report.consoleProblems.length - report.liquidHomeProblems.length, editorSetupError: report.editorSetupError, ha05Error: report.ha05Error }, null, 1));
+  console.log(JSON.stringify({ cards: report.cards, editors: report.editors, ha05: report.ha05, sensorCard: report.sensorCard, sensorCardScrub: report.sensorCardScrub, binarySensorCard: report.binarySensorCard, deviceCard: report.deviceCard, sensorTile: report.sensorTile, checks05: report.checks05, tiles06: report.tiles06, lockAlarm06: report.lockAlarm06, checks06: report.checks06, liquidHomeProblems: report.liquidHomeProblems.length, otherConsoleProblems: report.consoleProblems.length - report.liquidHomeProblems.length, editorSetupError: report.editorSetupError, ha05Error: report.ha05Error }, null, 1));
   const missing = Object.values(report.cards).some((c) => !c.rendered);
-  if (missing || report.liquidHomeProblems.length || report.checks05.some((c) => !c.ok)) process.exitCode = 1;
+  if (missing || report.liquidHomeProblems.length || report.checks05.some((c) => !c.ok) || report.checks06.some((c) => !c.ok)) process.exitCode = 1;
 }
 
 function down() {
@@ -413,6 +439,6 @@ try {
     process.exitCode = 2;
   }
 } catch (err) {
-  console.error(`[ha-2025.1] ${err.message}`);
+  console.error(`[ha-2025.1] ${process.env.LH_HA_DEBUG ? err.stack : err.message}`);
   process.exitCode = 1;
 }

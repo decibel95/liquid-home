@@ -1,5 +1,5 @@
 import { CONFIG_VERSION, CARD_TYPES } from './const';
-import type { RawConfig } from './config';
+import { dropCode, type RawConfig } from './config';
 import { STEPS as LIGHT_STEPS } from './cards/light/migrate';
 import { STEPS as TILE_STEPS } from './cards/tile/migrate';
 import { STEPS as BADGE_STEPS } from './cards/badge/migrate';
@@ -9,6 +9,8 @@ import { STEPS as FAN_STEPS } from './cards/fan/migrate';
 import { STEPS as MEDIA_STEPS } from './cards/media/migrate';
 import { STEPS as SENSOR_STEPS } from './cards/sensor/migrate';
 import { STEPS as DEVICE_STEPS } from './cards/device/migrate';
+import { STEPS as LOCK_STEPS } from './cards/lock/migrate';
+import { STEPS as ALARM_STEPS } from './cards/alarm/migrate';
 
 export type StepMap = Record<number, (c: RawConfig) => RawConfig>;
 
@@ -23,13 +25,19 @@ const BY_TYPE: Record<string, StepMap> = {
   [CARD_TYPES.media]: MEDIA_STEPS,
   [CARD_TYPES.sensor]: SENSOR_STEPS,
   [CARD_TYPES.device]: DEVICE_STEPS,
+  [CARD_TYPES.lock]: LOCK_STEPS,
+  [CARD_TYPES.alarm]: ALARM_STEPS,
 };
 
 /** Configs without a `config_version` are stamped silently (0 -> 1); unknown types only get the stamp. */
 const STAMP: StepMap = { 0: (c) => ({ ...c, config_version: 1 }) };
 
+/**
+ * Upgrade a raw config to CONFIG_VERSION by the card's own steps. First the shared normaliser drops a `code` key from
+ * every card (plan 2.15: no option holds a code), so no card ever keeps or passes one on.
+ */
 export function migrateConfig(raw: RawConfig): RawConfig {
-  let cfg: RawConfig = { ...raw };
+  let cfg: RawConfig = dropCode({ ...raw });
   const steps = BY_TYPE[String(cfg.type)] ?? STAMP;
   let version = typeof cfg.config_version === 'number' ? cfg.config_version : 0;
   while (version < CONFIG_VERSION) {

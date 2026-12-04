@@ -18,6 +18,12 @@ export const mediaCardStyles = css`
     will-change: transform;
   }
 
+  /* Programmatic focus targets only (focus moves here when a chip vanishes under its open menu): no ring on the box itself. */
+  .lc:focus,
+  .chips:focus {
+    outline: none;
+  }
+
   /* The playback row shrinks to the 50 px tile power size on a narrow card (P3-CHO-6: five buttons at 320 px). */
   .lc {
     container-type: inline-size;

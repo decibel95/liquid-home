@@ -8,22 +8,26 @@ import { domainOf } from '../cards/room/members';
 import { ROOM_DOMAINS } from '../cards/room/config';
 import { hoursToShow } from '../cards/sensor/config';
 import { displayedNumber, isSensorEntity, type SensorHass, type Threshold, type ThresholdColour } from '../sensors';
+import { TOGGLE_DOMAINS, toggleDomain } from '../toggles';
+import { isLockEntity } from '../locks';
+import { isAlarmEntity } from '../alarms';
 import { t } from '../i18n';
-import type { TapAction } from '../cards/tile/config';
 
 /**
- * The entity domains the editor pickers offer (D-20), in picker order: the room's four, then sensors and binary
- * sensors. `RoomDomain` stays the room's four.
+ * The entity domains the editor pickers offer (D-20, 0.6 plan 2.5 to 2.7), in picker order: the room's four, sensors
+ * and binary sensors, the seven toggle domains, locks and alarm control panels. `RoomDomain` stays the room's four.
  */
-export const ENTITY_DOMAINS = [...ROOM_DOMAINS, 'sensor', 'binary_sensor'] as const;
+export const ENTITY_DOMAINS = [...ROOM_DOMAINS, 'sensor', 'binary_sensor', ...TOGGLE_DOMAINS, 'lock', 'alarm_control_panel'] as const;
 export type EntityDomain = (typeof ENTITY_DOMAINS)[number];
 
 /** The picker domain of an entity id, or undefined for any other entity. */
 export function entityDomainOf(id: unknown): EntityDomain | undefined {
   const room = domainOf(id);
   if (room) return room;
-  if (!isSensorEntity(id)) return undefined;
-  return id.startsWith('binary_sensor.') ? 'binary_sensor' : 'sensor';
+  if (isSensorEntity(id)) return id.startsWith('binary_sensor.') ? 'binary_sensor' : 'sensor';
+  if (isLockEntity(id)) return 'lock';
+  if (isAlarmEntity(id)) return 'alarm_control_panel';
+  return toggleDomain(id);
 }
 
 const SENSOR_DOMAINS: readonly EntityDomain[] = ['sensor', 'binary_sensor'];
@@ -69,12 +73,6 @@ const CELL = 'min-width:0';
 /** The remove button: the ICONS.close path in a 44 px target, in the help link's colour (core `.help`). */
 const REMOVE =
   'display:flex;align-items:center;justify-content:center;width:44px;min-height:44px;padding:0;border:none;background:none;color:var(--secondary-text-color);cursor:pointer';
-
-const TAP_LABELS: Record<TapAction, string> = {
-  sheet: 'editor.tapCard',
-  'more-info': 'editor.tapMoreInfo',
-  none: 'editor.tapNothing',
-};
 
 /**
  * What the Liquid Home editors share, in the Liquid Climate editor style: the editor owns the config, the
@@ -180,7 +178,7 @@ export abstract class LiquidHomeEditor<C extends RawConfig> extends LitElement {
    * A new entity of another kind (sensor-like or not) drops the options only the old kind's card owns: a sensor-like
    * entity has no write hold or controls, a non-sensor has no thresholds or hours to show.
    */
-  private _dropForeign(raw: RawConfig, oldEntity: string): RawConfig {
+  protected _dropForeign(raw: RawConfig, oldEntity: string): RawConfig {
     const was = isSensorEntity(oldEntity);
     const now = isSensorEntity(raw.entity);
     if (was === now) return raw;
@@ -197,9 +195,13 @@ export abstract class LiquidHomeEditor<C extends RawConfig> extends LitElement {
     const ids = this._ids(domains);
     const placeholder = domains.every((d) => SENSOR_DOMAINS.includes(d))
       ? 'editor.chooseSensor'
-      : domains.length > 1 || domains[0] !== 'light'
-        ? 'editor.chooseEntity'
-        : 'editor.chooseLight';
+      : domains.length === 1 && domains[0] === 'lock'
+        ? 'editor.chooseLock'
+        : domains.length === 1 && domains[0] === 'alarm_control_panel'
+          ? 'editor.chooseAlarm'
+          : domains.length > 1 || domains[0] !== 'light'
+            ? 'editor.chooseEntity'
+            : 'editor.chooseLight';
     return html`<label class="field">
       <span class="lbl">${this._t('editor.entity')}</span>
       <select
@@ -229,17 +231,6 @@ export abstract class LiquidHomeEditor<C extends RawConfig> extends LitElement {
       />
       <span class="hint">${this._t(hintKey)}</span>
     </label>`;
-  }
-
-  /** What a tap does, in the card's own order (its default first). */
-  protected _tap(labelKey: string, order: readonly TapAction[], value: TapAction): TemplateResult {
-    return this._seg<TapAction>(
-      this._t(labelKey),
-      value,
-      order.map((v) => [v, this._t(TAP_LABELS[v])] as const),
-      (tap_action) => this._fire({ tap_action } as RawConfig as Partial<C>),
-      this._help('tap-action', labelKey),
-    );
   }
 
   /** How long a sent value is shown while HA has not reported it back (Liquid Climate's choices). */

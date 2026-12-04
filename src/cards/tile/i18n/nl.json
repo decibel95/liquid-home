@@ -14,5 +14,21 @@
   "groupOn": "{on} van {total} aan",
   "loading": "Laden",
   "entityNotFound": "Entiteit {entity} niet gevonden",
-  "ariaSensor": "{name} sensor"
+  "ariaSensor": "{name} sensor",
+  "iconToggle": "{name} omschakelen",
+  "iconPress": "{name} indrukken",
+  "iconActivate": "{name} activeren",
+  "iconRun": "{name} uitvoeren",
+  "iconStop": "{name} stoppen",
+  "iconLock": "{name} vergrendelen",
+  "iconOpen": "{name} openen",
+  "ariaSwitch": "{name} schakelaar",
+  "ariaAutomation": "{name} automatisering",
+  "ariaScript": "{name} script",
+  "ariaScene": "{name} scène",
+  "ariaButton": "{name} knop",
+  "ariaLock": "{name} slot",
+  "ariaAlarm": "{name} beveiligingspaneel",
+  "sliderLabel": "Niveau van {name}",
+  "iconShow": "{name} tonen"
 }

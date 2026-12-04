@@ -2,9 +2,10 @@
 
 Renders the stills, animations and demo video for the README and docs into `docs/public/media/`.
 Everything is generated from the real cards on a staging page (`dev/media.html`), nothing is drawn by hand.
-Copied from Liquid Climate and pointed at the Liquid Home harness. Scenes: `light`, `cover`, `fan`, `media`, `sensor`, `device`, `tile`, `badge`, `room` (a -light and a -dark still each; the tile, badge and room scenes include media players and sensors)
+Copied from Liquid Climate and pointed at the Liquid Home harness. Scenes: `light`, `cover`, `fan`, `media`, `sensor`, `device`, `tile`, `tile-compact`, `lock`, `alarm`, `badge`, `room` (a -light and a -dark still each; the tile, badge and room scenes include media players and sensors)
 and the animations `light-drag`, `cover-drag` (the pill dragged up and back), `media-seek` (the position bar dragged forward and let go) and `sensor-scrub` (the pointer glides over the sensor card line).
 The sensor scenes use the gate 1 fixture series (`test/cards/sensor/fixtures.ts`) over a fake history connection, the device scene the Multisensor fixtures (`dev/media-device.ts`). The demo video is not made.
+The lock, alarm and compact tile scenes use fake states only (`test/cards/lock/fixtures.ts`, `test/cards/alarm/fixtures.ts`, `test/cards/tile/board06.ts`): no code is entered or exists, the alarm keypad is shown open with no digit. Times in the stills follow the time zone of the machine that renders them.
 The media scenes use the six synthetic covers in `dev/covers/` (never real artwork). The stills freeze the clock so the position and time labels are the same in every run; the clip runs it (`live=1`).
 
 ## Run

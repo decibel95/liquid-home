@@ -38,10 +38,6 @@
   "row": {
     "group": "Wiedergabesteuerung"
   },
-  "step": {
-    "up": "Lauter",
-    "down": "Leiser"
-  },
   "chip": {
     "source": "Quelle",
     "soundMode": "Klangmodus"

@@ -20,5 +20,8 @@
   "stepDown": "Baisser la luminosité",
   "stepUp": "Augmenter la luminosité",
   "ariaTemperature": "Température {value}",
-  "ariaHumidity": "Humidité {value}"
+  "ariaHumidity": "Humidité {value}",
+  "attentionTriggered": "Déclenchée",
+  "attentionJammed": "Bloqué",
+  "attentionUnlocked": "Déverrouillé"
 }

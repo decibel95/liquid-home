@@ -16,7 +16,10 @@ import { build } from 'vite';
 // Raised from 60,000 to 85,000 (2026-11-18), then to 95,000 for Liquid Home 0.4 (2026-11-27), then to 105,000 (2026-11-27): liquid-core 0.5.0-dev.3 measures 95,254 raw; plan 2.13 rule. The figure is unminified and includes comments.
 // Raised from 105,000 to 149,000 for Liquid Home 0.5 (2026-12-01): the core 0.7.0 history module, sparkline, threshold API, class map, icons and strings add about 29,000 (24,000 to 36,000) on a 0.6.0 share measured at 99,575 raw by V0; about 10 % over the high estimate of 135,000, plan 2.15.
 // 0.5 final constants from the M3 build: old 450,000/129,000 and 149,000, new 380,000/114,000 and 142,000, measured 379,256/113,860 and 141,735.
-export const MAX_CORE_RAW = 142_000;
+// 2026-12-03: raised from 142,000 to 208,000 for Liquid Home 0.6: the core 0.8.0 action handler, gestures, keypad, confirm content, tokens, mdi table, icons, fixes and strings add about 38,000 (30,000 to 47,000) on a share measured at 141,735 raw; about 10 % over the high estimate of 189,000, rounded up to the next 1,000, plan 2.18.
+// 2026-12-03: 0.6 final constants from the M3 build (H10x): old 208,000, new 181,000, measured 180,153 (next 1,000; below the 208,000 ceiling).
+// 2026-12-03: raised from 181,000 to 182,000, measured 181,511. Reason: core 0.8.0-dev.3 bug hunt fixes (touch ghost click guard, gesture rebind, navigate rule, confirm label fallbacks); next 1,000, below the 208,000 ceiling.
+export const MAX_CORE_RAW = 182_000;
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CORE = '@decibel95/liquid-core';
 const VIRTUAL = 'lh-core-fixture.virtual.js';

@@ -235,7 +235,7 @@ describe('tile writes', () => {
     expect(text($(tile, '.target'))).toBe('50%');
   });
 
-  it('a failed write shows the error in the subline', async () => {
+  it('a failed write shows the fixed failure text in the subline', async () => {
     const { tile, fh } = setup('colourHs');
     fh.hass.callService = async () => {
       throw new Error('boom');
@@ -246,7 +246,8 @@ describe('tile writes', () => {
     power(tile).click();
     await settle(tile);
     expect($(tile, '.sub')!.className).toContain('err');
-    expect(text($(tile, '.sub'))).toBe('boom');
+    expect(text($(tile, '.sub'))).toBe('Command failed');
+    expect(text($(tile, '.sub'))).not.toContain('boom');
   });
 });
 
@@ -317,9 +318,9 @@ describe('tile config and Lovelace API', () => {
     expect(() => tile.setConfig({})).toThrow();
   });
 
-  it('grid options and card size equal the Liquid Climate tile; the stub picks a light', () => {
+  it('grid options and card size of the default size (0.6 P5-TOK-5: 2 rows instead of auto); the stub picks a light', () => {
     const tile = document.createElement('liquid-home-tile') as AnyEl;
-    expect(tile.getGridOptions()).toEqual({ columns: 12, rows: 'auto', min_columns: 6 });
+    expect(tile.getGridOptions()).toEqual({ columns: 12, rows: 2, min_columns: 6 });
     expect(tile.getCardSize()).toBe(2);
     expect(LiquidHomeTile.getStubConfig(fakeHass().hass)).toEqual({ type: 'custom:liquid-home-tile', entity: 'light.kitchen_lights_dimmed', config_version: 1 });
   });

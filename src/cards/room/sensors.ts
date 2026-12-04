@@ -1,4 +1,4 @@
-import { ALERT_CLASSES, type HassEntity, type HomeAssistant } from '@decibel95/liquid-core';
+import { ALERT_CLASSES, ICONS, stateKind, type HassEntity, type HomeAssistant } from '@decibel95/liquid-core';
 import { areaOf, entityName, isHiddenEntity } from '../../devices';
 import { isUnusable, stateText, type SensorHass } from '../../sensors';
 import { numberLocale } from '../../sensors/format';
@@ -18,6 +18,17 @@ export interface AlertChip {
   entity: string;
   name: string;
   state: string;
+}
+
+/** One attention chip (P5-CHO-21 A): an alarm that is triggered, a lock that is jammed or unlocked. */
+export interface AttentionChip extends AlertChip {
+  /** `alert` for triggered and jammed, `warn` for unlocked (STATE_KIND); tints the icon only. */
+  kind: 'alert' | 'warn';
+  /** The i18n key of the state word, used when hass has no formatter. */
+  wordKey: 'room.attentionTriggered' | 'room.attentionJammed' | 'room.attentionUnlocked';
+  icon: string;
+  /** The card the chip opens in the sheet. */
+  card: 'alarm' | 'lock';
 }
 
 /** Decimals per kind (P4-CHO-21): one for temperature, none for humidity. */
@@ -97,4 +108,40 @@ export function roomAlerts(hass: Partial<Reads>, area: string | undefined): Aler
     out.push({ entity: id, name: entityName(hass, id), state: stateText(hass as SensorHass, s) });
   }
   return out.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }) || byId(a.entity, b.entity));
+}
+
+type AttentionSpec = Pick<AttentionChip, 'wordKey' | 'icon' | 'card'>;
+/** The states that raise an attention chip, per domain (arming and pending are not chips). */
+const ATTENTION: Record<string, Record<string, AttentionSpec>> = {
+  alarm_control_panel: { triggered: { wordKey: 'room.attentionTriggered', icon: ICONS.shield, card: 'alarm' } },
+  lock: {
+    jammed: { wordKey: 'room.attentionJammed', icon: ICONS.lock, card: 'lock' },
+    unlocked: { wordKey: 'room.attentionUnlocked', icon: ICONS.lockOpen, card: 'lock' },
+  },
+};
+
+/** The ids the attention chips of the area read: its visible, uncategorised locks and alarm panels. */
+export function roomAttentionIds(hass: Partial<Reads>, area: string | undefined): string[] {
+  if (!area) return [];
+  return [...areaIds(hass, area, 'lock'), ...areaIds(hass, area, 'alarm_control_panel')];
+}
+
+/**
+ * The attention chips of an area room: triggered alarms and jammed locks (alert), then unlocked locks (warn), each group
+ * by name. The tint kind comes from STATE_KIND; the value is HA's state word.
+ */
+export function roomAttention(hass: Partial<Reads>, area: string | undefined): AttentionChip[] {
+  const out: AttentionChip[] = [];
+  for (const id of roomAttentionIds(hass, area)) {
+    const s = hass.states?.[id];
+    if (!s) continue;
+    const domain = id.slice(0, id.indexOf('.'));
+    const spec = ATTENTION[domain]?.[s.state];
+    const kind = stateKind(domain, s.state);
+    if (!spec || (kind !== 'alert' && kind !== 'warn')) continue;
+    const state = hass.formatEntityState ? stateText(hass as SensorHass, s) : '';
+    out.push({ entity: id, name: entityName(hass, id), state, kind, ...spec });
+  }
+  const rank = (c: AttentionChip) => (c.kind === 'alert' ? 0 : 1);
+  return out.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }) || byId(a.entity, b.entity));
 }

@@ -2,6 +2,8 @@ import { expect, test, type Page } from 'playwright/test';
 import { expectCapped, measureBadges } from './support/badges';
 import { beginDrag, callsOf, watchCalls } from './support/domains';
 import { glassOf, stubFavicon, watchErrors } from './support/helpers';
+import { addTile, ids as tileIds, openTiles, tileCalls, tileEvents } from './support/tiles';
+import { codeInDom, freshCode, logCalls, randomCode } from './support/secure';
 import { artState, beginSeekDrag, mediaCalls, openMedia, routeArt, seekBar } from './support/media';
 import { card, big, live, mountDevice, mountSensor, openSensors, spark, sparkAt, sub, SCRUB_SUB } from './support/sensors';
 
@@ -10,6 +12,8 @@ import { card, big, live, mountDevice, mountSensor, openSensors, spark, sparkAt,
  * test/e2e runs in Chromium only. Render the cover, fan and media cards, a drag write, the media seek drag, the media chip menu by keyboard and the artwork fallback, a keyboard step, the sheet History navigation, a long
  * badge at 390 px, the room tile `overflow-x: clip` ellipsis (Safari 16 and later), and (0.5) the sensor card render, the scrub by
  * keyboard and the device card fold.
+ * 0.6 (H10): the tile sizes and the 250 px fold, the thin slider by mouse and key burst, the hold and double-tap gestures, the url scheme refusal,
+ * the lock open flow and the alarm keypad (digits, Backspace, Escape twice, no code in the DOM after a send).
  * Firefox and WebKit: `LH_E2E_BROWSERS=firefox,webkit npx playwright test -c test/e2e/playwright.config.ts` (see the config).
  */
 const COVER = '#slot-cover liquid-home-cover-card';
@@ -103,7 +107,8 @@ test.describe('smoke: sheet History', () => {
         const push = history.pushState.bind(history);
         history.pushState = (data: unknown, unused: string, url?: string | URL | null) => {
           const sheet = document.querySelector('liquid-home-sheet') as (HTMLElement & { isOpen?: boolean }) | null;
-          w.__order.push(`pushState ${url} (sheet open: ${sheet?.isOpen})`);
+          // The sheet's own same-URL history entry (LV-2, no URL argument) is not a navigation.
+          if (url != null) w.__order.push(`pushState ${url} (sheet open: ${sheet?.isOpen})`);
           push(data, unused, url);
         };
         window.addEventListener('location-changed', () => w.__order.push('location-changed'));
@@ -292,5 +297,108 @@ test.describe('smoke: sensor and device cards', () => {
     await expect(head).toHaveAttribute('aria-expanded', 'false');
     await expect(rows).toHaveCount(0);
     expect(errors).toEqual([]);
+  });
+});
+
+test.describe('smoke: Liquid Home 0.6 tile, actions, lock and alarm', () => {
+  test('a compact tile is 56 px and a default tile 120 px in a sections grid; the value folds below 250 px', async ({ page }) => {
+    const errors = await openTiles(page);
+    const id = await tileIds(page);
+    await addTile(page, { id: 'c', entity: id.lamp!, config: { size: 'compact' }, width: 'grid' });
+    await addTile(page, { id: 'd', entity: id.lamp!, config: { size: 'default' }, width: 'grid' });
+    expect((await page.locator('#c').boundingBox())!.height).toBe(56);
+    expect((await page.locator('#d').boundingBox())!.height).toBe(120);
+    await addTile(page, { id: 'f', entity: id.lamp!, config: { size: 'compact' }, width: 249 });
+    expect(await page.locator('#f').evaluate((h) => h.shadowRoot!.querySelector('.sub')!.textContent!.trim())).toBe('On, 71%');
+    await page.evaluate(() => (document.getElementById('f')!.style.width = '250px'));
+    await expect.poll(() => page.locator('#f').evaluate((h) => h.shadowRoot!.querySelector('.val')!.getBoundingClientRect().width)).toBeGreaterThan(10);
+    expect(errors).toEqual([]);
+  });
+
+  test('the thin slider: a drag moves the value and writes at release, a key burst is one write, a vertical move writes nothing', async ({ page }) => {
+    const errors = await openTiles(page);
+    const id = await tileIds(page);
+    await addTile(page, { id: 't', entity: id.lamp!, config: { size: 'compact', controls: 'slider' }, width: 384 });
+    const slider = page.locator('#t [role="slider"]');
+    const box = (await page.locator('#t').boundingBox())!;
+    const y = box.y + 28;
+    await page.mouse.move(box.x + box.width * 0.5, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.5 + 60, y, { steps: 6 });
+    expect(Number(await slider.getAttribute('aria-valuenow'))).toBeGreaterThan(71);
+    await page.mouse.up();
+    await expect.poll(async () => (await tileCalls(page, 'light.turn_on')).length).toBeGreaterThan(0);
+    await page.waitForTimeout(800);
+    const before = (await tileCalls(page, 'light.turn_on')).length;
+    await slider.focus();
+    for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowLeft');
+    await page.waitForTimeout(900);
+    expect((await tileCalls(page, 'light.turn_on')).length - before, 'a key burst is one write').toBe(1);
+    expect(errors).toEqual([]);
+  });
+
+  test('a hold fires on release, a double tap runs its own action, a javascript: url is refused', async ({ page }) => {
+    const errors = await openTiles(page);
+    const id = await tileIds(page);
+    const lightOn = { action: 'perform-action', perform_action: 'light.turn_on', data: { brightness_pct: 100 }, target: { entity_id: 'light.kitchen_lights' } };
+    await addTile(page, { id: 'h', entity: id.lamp!, config: { size: 'compact', hold_action: lightOn }, width: 300 });
+    const box = (await page.locator('#h button.body').boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(700);
+    expect(await tileCalls(page)).toEqual([]);
+    await page.mouse.up();
+    await expect.poll(async () => (await tileCalls(page, 'light.turn_on')).length).toBe(1);
+    await addTile(page, { id: 'd', entity: id.lamp!, config: { size: 'compact', double_tap_action: { action: 'more-info' }, tap_action: { action: 'none' } }, width: 300 });
+    await page.locator('#d button.body').dblclick();
+    await expect.poll(async () => (await tileEvents(page, 'hass-more-info')).length).toBe(1);
+    await addTile(page, { id: 'u', entity: id.lamp!, config: { size: 'compact', tap_action: { action: 'url', url_path: 'javascript:alert(1)' } }, width: 300 });
+    await page.locator('#u button.body').click();
+    await expect.poll(async () => (await tileEvents(page, 'hass-notification')).length).toBe(1);
+    expect(await page.evaluate(() => (window as unknown as { __tiles: { openCalls: unknown[] } }).__tiles.openCalls)).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  test('lock open flow: "Really open?" then one lock.open and "Done"', async ({ page }) => {
+    const errors = watchErrors(page);
+    await stubFavicon(page);
+    await page.goto('/dev/?lock=openable&glass=dark');
+    const card = page.locator('liquid-home-lock-card').first();
+    const open = card.locator('button.mode[data-action="open"]');
+    await expect(open).toBeVisible();
+    await open.click();
+    await expect(open).toHaveAttribute('aria-label', 'Really open?');
+    expect(await logCalls(page, 'lock.open')).toEqual([]);
+    await open.click();
+    await expect.poll(() => logCalls(page, 'lock.open').then((l) => l.length)).toBe(1);
+    await expect(open).toHaveAttribute('aria-label', 'Done');
+    expect(errors.filter((e) => !/Lit is in dev mode/.test(e))).toEqual([]);
+  });
+
+  test('alarm keypad: digits, Backspace, Escape twice, and no code in the DOM after a send', async ({ page }) => {
+    const errors = watchErrors(page);
+    await stubFavicon(page);
+    await page.goto('/dev/?alarm=armed_away-keypad&glass=dark&latency=100');
+    const card = page.locator('liquid-home-alarm-card').first();
+    await expect(card.locator('.lc-keypad')).toBeVisible();
+    const well = card.locator('.lc-keypad-well');
+    await well.click();
+    await page.keyboard.type(randomCode(3));
+    await expect(well).toHaveAttribute('aria-label', 'Digits entered: 3');
+    await page.keyboard.press('Backspace');
+    await expect(well).toHaveAttribute('aria-label', 'Digits entered: 2');
+    await page.keyboard.press('Escape');
+    await expect(well).toHaveAttribute('aria-label', 'Digits entered: 0');
+    await page.keyboard.press('Escape');
+    await expect(card.locator('.lc-keypad')).toHaveCount(0);
+    // Open it again (Disarm), send a random code, and look for it in the DOM.
+    await card.locator('button.mode[data-action="disarm"]').click();
+    await expect(card.locator('.lc-keypad')).toBeVisible();
+    const code = await freshCode(page, 4);
+    for (const d of code) await card.locator(`.lc-keypad-key[aria-label="${d}"]`).click();
+    await card.locator('.lc-keypad-key[aria-label="Disarm"]').click();
+    await expect.poll(() => logCalls(page, 'alarm_control_panel.alarm_disarm').then((l) => l.length)).toBe(1);
+    expect(await codeInDom(page, code)).toBe(false);
+    expect(errors.filter((e) => !/Lit is in dev mode/.test(e))).toEqual([]);
   });
 });

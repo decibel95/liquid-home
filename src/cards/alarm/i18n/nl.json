@@ -1,0 +1,26 @@
+{
+  "card": {
+    "name": "Beveiligingskaart",
+    "description": "Glazen kaart voor één beveiligingspaneel: de status, de inschakelmodi die het paneel ondersteunt en een toetsenblok voor de code.",
+    "loading": "Laden",
+    "entityNotFound": "Entiteit niet gevonden: {entity}"
+  },
+  "aria": "{name} beveiligingspaneel",
+  "modeHome": "Thuis",
+  "modeAway": "Afwezig",
+  "modeNight": "Nacht",
+  "modeVacation": "Vakantie",
+  "modeCustom": "Bypass",
+  "armHome": "Schakel in op thuis",
+  "armAway": "Schakel in op afwezig",
+  "armNight": "Schakel in op 's nachts",
+  "armVacation": "Schakel in op vakantie",
+  "armCustom": "Schakel in met aangepaste overbrugging",
+  "modes": "Modi",
+  "disarm": "Schakel uit",
+  "arm": "Inschakelen",
+  "code": "Code",
+  "updated": "Bijgewerkt {time}",
+  "updatedDate": "Bijgewerkt {date}, {time}",
+  "stateLive": "Status van {name}"
+}

@@ -1,0 +1,26 @@
+{
+  "card": {
+    "name": "Alarmkarte",
+    "description": "Glaskarte für eine Alarmzentrale: ihr Zustand, die unterstützten Modi und ein Tastenfeld für den Code.",
+    "loading": "Wird geladen",
+    "entityNotFound": "Entität nicht gefunden: {entity}"
+  },
+  "aria": "{name} Alarmzentrale",
+  "modeHome": "Zuhause",
+  "modeAway": "Weg",
+  "modeNight": "Nacht",
+  "modeVacation": "Urlaub",
+  "modeCustom": "Bypass",
+  "armHome": "Aktivieren (Zuhause)",
+  "armAway": "Aktivieren (Abwesend)",
+  "armNight": "Aktivieren (Nacht)",
+  "armVacation": "Aktivieren (Urlaub)",
+  "armCustom": "Aktivieren (Mit Bypass)",
+  "modes": "Modi",
+  "disarm": "Deaktivieren",
+  "arm": "Aktivieren",
+  "code": "Code",
+  "updated": "Aktualisiert {time}",
+  "updatedDate": "Aktualisiert {date}, {time}",
+  "stateLive": "Zustand von {name}"
+}

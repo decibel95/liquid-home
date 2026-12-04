@@ -1,9 +1,11 @@
 # Liquid Home
 
-Liquid glass cards for Home Assistant lights, covers, fans, media players, sensors and devices: a light card, a cover card, a fan card, a media card, a sensor card, a device card, a tile, a badge and a room card.
+Liquid glass cards for Home Assistant lights, covers, fans, media players, sensors, devices, switches, locks and alarms. Eleven cards: a light card, a cover card, a fan card, a media card, a sensor card, a device card, a lock card, an alarm card, a tile, a badge and a room card.
 
 - Sensors: the value, a line of the last 24 hours you can scrub to read a past value, and colours for thresholds and low batteries.
 - Devices: every entity of one device in sections, with the battery in the header.
+- Locks and alarms: a lock card with Open door and a code field, an alarm card with the arm modes and a keypad. The code is never stored.
+- Tile: two sizes (compact is one grid row), a slider for brightness, position and volume, your own tap, hold and double tap actions, and switches, scripts, scenes, locks and alarm panels.
 - Tile, badge and room card show sensors and alerts too: the room card adds its temperature and humidity under the title.
 
 <picture>
@@ -45,9 +47,15 @@ All options, theming, languages and troubleshooting: [decibel95.github.io/liquid
 
 ## On the roadmap
 
-What we are working on. Plans can change.
+What we are working on, in this order. Plans can change.
 
-- Speaker grouping (planned).
+**0.7, helpers and layout.** Number and input number (a bar or a slider), select and input select, person (picture and zone), a chips and heading row, and a generic card for any domain without a card of its own.
+
+**0.8, devices.** Vacuum, lawn mower, valve and update (install with progress).
+
+**0.9, information.** Weather with forecast, camera and picture cards, and todo and calendar lists.
+
+- Speaker grouping (planned, placed when 0.7 is planned).
 
 Missing something? Feature requests and ideas are welcome: [open an issue](https://github.com/decibel95/liquid-home/issues/new/choose).
 
@@ -58,7 +66,7 @@ Missing something? Feature requests and ideas are welcome: [open an issue](https
 | Project | What it is |
 | --- | --- |
 | [Liquid Climate](https://github.com/decibel95/liquid-climate) | Glass cards for climate, water heater and humidifier entities (Home Assistant, HACS) |
-| **Liquid Home** (this repo) | Glass cards for lights, covers, fans, media players, sensors and devices (Home Assistant, HACS) |
+| **Liquid Home** (this repo) | Glass cards for lights, covers, fans, media players, sensors, devices, switches, locks and alarms (Home Assistant, HACS) |
 | [liquid-core](https://github.com/decibel95/liquid-core) | Shared design library behind the Liquid cards (npm) |
 
 ## License

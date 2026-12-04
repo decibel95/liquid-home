@@ -33,6 +33,8 @@ export default defineConfig({
           { text: 'Room card', link: '/cards/room' },
           { text: 'Sensor card', link: '/cards/sensor' },
           { text: 'Device card', link: '/cards/device' },
+          { text: 'Lock card', link: '/cards/lock' },
+          { text: 'Alarm card', link: '/cards/alarm' },
         ],
       },
       {

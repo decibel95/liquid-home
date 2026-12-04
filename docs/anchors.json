@@ -32,6 +32,21 @@
     "sensor.look": "/cards/sensor#sensor-look",
     "device.device": "/cards/device#device-device",
     "device.look": "/cards/device#device-look",
-    "room.show_sensors": "/cards/room#room-show-sensors"
+    "room.show_sensors": "/cards/room#room-show-sensors",
+    "tile.size": "/cards/tile#tile-size",
+    "tile.controls": "/cards/tile#tile-controls",
+    "tile.icon": "/cards/tile#tile-icon",
+    "tile.icon_type": "/cards/tile#tile-icon-type",
+    "tile.show_sparkline": "/cards/tile#tile-show-sparkline",
+    "tile.primary_info": "/cards/tile#tile-primary-info",
+    "tile.secondary_info": "/cards/tile#tile-secondary-info",
+    "tile.icon_tap_action": "/cards/tile#tile-icon-tap-action",
+    "tile.hold_action": "/cards/tile#tile-hold-action",
+    "tile.double_tap_action": "/cards/tile#tile-double-tap-action",
+    "lock.entity": "/cards/lock#lock-entity",
+    "lock.look": "/cards/lock#lock-look",
+    "alarm.entity": "/cards/alarm#alarm-entity",
+    "alarm.modes": "/cards/alarm#alarm-modes",
+    "alarm.look": "/cards/alarm#alarm-look"
   }
 }

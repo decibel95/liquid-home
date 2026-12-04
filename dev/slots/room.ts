@@ -99,6 +99,21 @@ export function withAreaSensors(hass: HomeAssistant): HomeAssistant {
 }
 
 /**
+ * DERIVED attention fixtures of the canvas Room board (P5-CHO-21 A): a jammed Front Door lock, an unlocked Back Door lock and
+ * a triggered House alarm, all in the Living Room, on top of the area sensors (so the Basement Floor Wet chip leads the row).
+ */
+export function withAttention(hass: HomeAssistant): HomeAssistant {
+  const base = withAreaSensors(hass);
+  const st = (id: string, state: string, name: string) => ({ entity_id: id, state, attributes: { friendly_name: name }, last_changed: '', last_updated: '', context: {} }) as HassEntity;
+  const add = { 'lock.front_door': st('lock.front_door', 'jammed', 'Front Door'), 'lock.back_door': st('lock.back_door', 'unlocked', 'Back Door'), 'alarm_control_panel.house': st('alarm_control_panel.house', 'triggered', 'House') };
+  const entities = { ...base.entities };
+  for (const id of Object.keys(add)) entities[id] = { entity_id: id, platform: 'demo', area_id: AREA };
+  const word: Record<string, string> = { jammed: 'Jammed', unlocked: 'Unlocked', triggered: 'Triggered' };
+  const format = base.formatEntityState;
+  return { ...base, entities, states: { ...base.states, ...add }, formatEntityState: (s: HassEntity) => word[s.state] ?? format?.(s) ?? s.state } as HomeAssistant;
+}
+
+/**
  * Dev harness slot of the room card. Three configurations, each on dark and light glass at the three widths:
  * - CHO-12 (list): one member on (Ceiling Lights, 2631 K), one off (Living Room RGBWW), one unavailable (Office RGBW),
  *   with the derived group as power entity.
@@ -112,7 +127,8 @@ export function withAreaSensors(hass: HomeAssistant): HomeAssistant {
  *   button. Media calls are logged and applied as a fake player after 0.8 s (test/cards/media/fixtures.ts).
  * - Sensors (0.5, plan 2.9): the area room with the derived area sensors: the temperature and humidity line under the
  *   title and one alert chip (Basement Floor Wet). The plain Area room above has no sensors: the 0.4 header.
- * `?room=mixed|media|kitchen|sensors` shows only that room, `?glass=dark|light` one glass (for screenshots).
+ * - Attention (0.6, P5-CHO-21 A): the sensors room plus a jammed lock, an unlocked lock and a triggered alarm as chips.
+ * `?room=mixed|media|kitchen|sensors|attention` shows only that room, `?glass=dark|light` one glass (for screenshots).
  */
 export const mount: SlotMount = ({ container, hass, ids, onHass, log }) => {
   const params = new URLSearchParams(location.search);
@@ -193,6 +209,11 @@ export const mount: SlotMount = ({ container, hass, ids, onHass, log }) => {
       config: { type: 'custom:liquid-home-room', area: AREA, power_entity: GROUP },
     },
     {
+      key: 'attention',
+      label: 'Attention: area living_room with the alert chip and the lock and alarm attention chips (0.6, P5-CHO-21 A)',
+      config: { type: 'custom:liquid-home-room', area: AREA, power_entity: GROUP },
+    },
+    {
       key: 'kitchen',
       label: 'Kitchen: media players only, no power button (0.4, P3-CHO-25)',
       config: { type: 'custom:liquid-home-room', title: 'Kitchen', domains: ['media_player'], entities: KITCHEN_ROOM },
@@ -201,13 +222,13 @@ export const mount: SlotMount = ({ container, hass, ids, onHass, log }) => {
   const configs = allConfigs.filter((c) => !only || ('key' in c && c.key === only));
 
   container.style.flexDirection = 'column';
-  type Kind = 'plain' | 'mixed' | 'media' | 'sensors';
+  type Kind = 'plain' | 'mixed' | 'media' | 'sensors' | 'attention';
   const cards: { card: HTMLElement; kind: Kind }[] = [];
-  const hassFor = (kind: Kind) => (kind === 'media' ? mediaHass() : kind === 'mixed' ? mixedHass() : kind === 'sensors' ? withAreaSensors(withRegistry(base, ids)) : withRegistry(base, ids));
+  const hassFor = (kind: Kind) => (kind === 'media' ? mediaHass() : kind === 'mixed' ? mixedHass() : kind === 'sensors' ? withAreaSensors(withRegistry(base, ids)) : kind === 'attention' ? withAttention(withRegistry(base, ids)) : withRegistry(base, ids));
   for (const entry of configs) {
     const { label, config } = entry;
     const key = 'key' in entry ? entry.key : undefined;
-    const kind: Kind = key === 'media' || key === 'kitchen' ? 'media' : key === 'sensors' ? 'sensors' : key ? 'mixed' : 'plain';
+    const kind: Kind = key === 'media' || key === 'kitchen' ? 'media' : key === 'sensors' ? 'sensors' : key === 'attention' ? 'attention' : key ? 'mixed' : 'plain';
     for (const glass of glasses) {
       const heading = document.createElement('p');
       heading.className = 'note';
@@ -230,7 +251,7 @@ export const mount: SlotMount = ({ container, hass, ids, onHass, log }) => {
     }
   }
   function publish() {
-    const by = { plain: withRegistry(base, ids), mixed: mixedHass(), media: mediaHass(), sensors: withAreaSensors(withRegistry(base, ids)) };
+    const by = { plain: withRegistry(base, ids), mixed: mixedHass(), media: mediaHass(), sensors: withAreaSensors(withRegistry(base, ids)), attention: withAttention(withRegistry(base, ids)) };
     for (const c of cards) (c.card as unknown as { hass: HomeAssistant }).hass = by[c.kind];
   }
   sim.onHass(() => publish());

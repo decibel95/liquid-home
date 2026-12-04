@@ -15,7 +15,8 @@ async function open(page: Page, show = 'history'): Promise<string[]> {
     const push = history.pushState.bind(history);
     history.pushState = (data: unknown, unused: string, url?: string | URL | null) => {
       const sheet = document.querySelector('liquid-home-sheet') as (HTMLElement & { isOpen?: boolean }) | null;
-      w.__order.push(`pushState ${url} (sheet open: ${sheet?.isOpen})`);
+      // The sheet's own same-URL history entry (LV-2, no URL argument) is not a navigation.
+      if (url != null) w.__order.push(`pushState ${url} (sheet open: ${sheet?.isOpen})`);
       push(data, unused, url);
     };
     window.addEventListener('location-changed', () => w.__order.push('location-changed'));
@@ -190,7 +191,8 @@ async function openCards(page: Page): Promise<string[]> {
     const push = history.pushState.bind(history);
     history.pushState = (data: unknown, unused: string, url?: string | URL | null) => {
       const sheetEl = document.querySelector('liquid-home-sheet') as (HTMLElement & { isOpen?: boolean }) | null;
-      w.__order.push(`pushState ${url} (sheet open: ${sheetEl?.isOpen})`);
+      // The sheet's own same-URL history entry (LV-2, no URL argument) is not a navigation.
+      if (url != null) w.__order.push(`pushState ${url} (sheet open: ${sheetEl?.isOpen})`);
       push(data, unused, url);
     };
     window.addEventListener('location-changed', () => w.__order.push('location-changed'));

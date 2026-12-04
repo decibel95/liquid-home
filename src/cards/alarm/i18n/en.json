@@ -1,0 +1,26 @@
+{
+  "card": {
+    "name": "Alarm card",
+    "description": "Glass card for one alarm control panel: its state, the arm modes it supports and a keypad for the code.",
+    "loading": "Loading",
+    "entityNotFound": "Entity not found: {entity}"
+  },
+  "aria": "{name} alarm control panel",
+  "modeHome": "Home",
+  "modeAway": "Away",
+  "modeNight": "Night",
+  "modeVacation": "Vacation",
+  "modeCustom": "Custom",
+  "armHome": "Arm home",
+  "armAway": "Arm away",
+  "armNight": "Arm night",
+  "armVacation": "Arm vacation",
+  "armCustom": "Arm custom bypass",
+  "modes": "Arm modes",
+  "disarm": "Disarm",
+  "arm": "Arm",
+  "code": "Code",
+  "updated": "Updated {time}",
+  "updatedDate": "Updated {date}, {time}",
+  "stateLive": "State of {name}"
+}

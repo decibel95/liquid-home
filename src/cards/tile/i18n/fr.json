@@ -14,5 +14,21 @@
   "groupOn": "{on}/{total} allumées",
   "loading": "Chargement",
   "entityNotFound": "Entité {entity} introuvable",
-  "ariaSensor": "Capteur {name}"
+  "ariaSensor": "Capteur {name}",
+  "iconToggle": "Basculer {name}",
+  "iconPress": "Appuyer sur {name}",
+  "iconActivate": "Activer {name}",
+  "iconRun": "Exécuter {name}",
+  "iconStop": "Arrêter {name}",
+  "iconLock": "Verrouiller {name}",
+  "iconOpen": "Ouvrir {name}",
+  "ariaSwitch": "Interrupteur {name}",
+  "ariaAutomation": "Automatisation {name}",
+  "ariaScript": "Script {name}",
+  "ariaScene": "Scène {name}",
+  "ariaButton": "Bouton {name}",
+  "ariaLock": "Verrou {name}",
+  "ariaAlarm": "Centrale d'alarme {name}",
+  "sliderLabel": "Niveau de {name}",
+  "iconShow": "Afficher {name}"
 }

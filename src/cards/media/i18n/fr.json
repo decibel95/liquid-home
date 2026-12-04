@@ -38,10 +38,6 @@
   "row": {
     "group": "Commandes de lecture"
   },
-  "step": {
-    "up": "Augmenter le volume",
-    "down": "Baisser le volume"
-  },
   "chip": {
     "source": "Source",
     "soundMode": "Mode sonore"

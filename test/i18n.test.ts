@@ -14,6 +14,8 @@ import { CARD_LOCALES as fan } from '../src/cards/fan/i18n';
 import { CARD_LOCALES as media } from '../src/cards/media/i18n';
 import { CARD_LOCALES as sensor } from '../src/cards/sensor/i18n';
 import { CARD_LOCALES as device } from '../src/cards/device/i18n';
+import { CARD_LOCALES as lock } from '../src/cards/lock/i18n';
+import { CARD_LOCALES as alarm } from '../src/cards/alarm/i18n';
 
 type Tree = { [key: string]: string | Tree };
 const flatten = (tree: Tree, prefix = ''): Record<string, string> =>
@@ -32,6 +34,8 @@ const sets: Record<string, Record<(typeof LANGS)[number], Tree>> = {
   media,
   sensor,
   device,
+  lock,
+  alarm,
 };
 
 describe.each(Object.entries(sets))('%s strings', (_name, locales) => {
@@ -48,6 +52,14 @@ describe.each(Object.entries(sets))('%s strings', (_name, locales) => {
       expect(value.trim(), `${lang} ${key}`).not.toBe('');
       expect(value, `${lang} ${key}`).not.toContain(String.fromCharCode(0x2014));
     }
+  });
+});
+
+describe('count strings (no plural form)', () => {
+  const products: Record<(typeof LANGS)[number], Tree> = { en: enProduct, nl: nlProduct, de: deProduct, fr: frProduct, es: esProduct, it: itProduct };
+  it.each(LANGS)('%s writes the count after a label, never "{n} things"', (lang) => {
+    const flat = flatten(products[lang]);
+    for (const k of ['editor.effectCount', 'editor.presetCount', 'editor.sourceCount', 'editor.soundModeCount']) expect(flat[k], `${lang} ${k}`).toMatch(/^\D+\{n\}$/);
   });
 });
 
@@ -92,5 +104,21 @@ describe('t() precedence', () => {
     vi.doUnmock('../src/i18n/locales/en.json');
     vi.doUnmock('../src/cards/light/i18n');
     vi.resetModules();
+  });
+});
+
+describe('alarm locale (FX-H1 I3, E7)', () => {
+  it('es arm labels share the "Activar ..." pattern', async () => {
+    const es = (await import('../src/cards/alarm/i18n/es.json')).default as unknown as Record<string, string>;
+    expect(es.armNight).toBe('Activar modo noche');
+    expect(es.armVacation).toBe('Activar modo vacaciones');
+    for (const k of ['armHome', 'armAway', 'armNight', 'armVacation', 'armCustom']) expect(es[k]).toMatch(/^Activar /);
+  });
+
+  it('the unused keypad keys are gone from every alarm locale (the keypad words come from core.keypad.*)', async () => {
+    for (const l of ['en', 'de', 'es', 'fr', 'it', 'nl']) {
+      const j = (await import(`../src/cards/alarm/i18n/${l}.json`)).default as unknown as Record<string, string>;
+      for (const k of ['keypad', 'clearCode', 'codeCount']) expect(k in j, `${l}.${k}`).toBe(false);
+    }
   });
 });

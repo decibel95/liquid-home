@@ -307,7 +307,7 @@ describe('tap and config (P4-CHO-18, D-10, D-15)', () => {
     const tile = document.createElement('liquid-home-tile') as AnyEl;
     expect(() => tile.setConfig({ entity: 'sensor.a' })).not.toThrow();
     expect(() => tile.setConfig({ entity: 'binary_sensor.a' })).not.toThrow();
-    expect(() => tile.setConfig({ entity: 'switch.a' })).toThrow('a sensor (sensor.*) or a binary sensor (binary_sensor.*)');
+    expect(() => tile.setConfig({ entity: 'climate.a' })).toThrow('a sensor (sensor.*) or a binary sensor (binary_sensor.*)');
     const n = normalizeConfig({ type: 'custom:liquid-home-tile', entity: 'sensor.a', thresholds: [{ above: 30, colour: 'warn' }, { above: 'x' }], hours_to_show: 500 });
     expect(n).toMatchObject({ entity: 'sensor.a', thresholds: [{ above: 30, colour: 'warn' }], hours_to_show: 168, tap_action: 'sheet' });
     expect(sheetConfig(n)).toMatchObject({ type: 'custom:liquid-home-sensor-card', entity: 'sensor.a', thresholds: [{ above: 30, colour: 'warn' }], hours_to_show: 168 });
@@ -416,11 +416,11 @@ describe('a timestamp sensor reads relative and stays right (SN-1)', () => {
   });
 });
 
-describe('the sparkline gives way on a narrow tile (SN-5)', () => {
-  it('the tile is its own container and hides the 96 px sparkline below 220 px', () => {
+describe('the sparkline on a narrow tile (SN-5, retired by 0.6 D-11)', () => {
+  it('the tile is its own container; the default tile no longer cuts its row 2 sparkline at 282 px', () => {
     const css = (LiquidHomeTile.styles as unknown as { cssText: string }[]).map((s) => s.cssText).join('\n');
     expect(cssRules(css)[':host']).toMatchObject({ 'container-type': 'inline-size' });
-    expect(css).toMatch(/@container \(max-width: 281px\)\s*\{\s*\.lc-spark-tile\s*\{\s*display: none;/);
+    expect(css).not.toMatch(/\.lc-spark-tile\s*\{\s*display: none;/);
   });
 });
 

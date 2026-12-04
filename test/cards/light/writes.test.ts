@@ -313,7 +313,7 @@ describe('buttons and the toggle', () => {
     expect(h.calls).toEqual([]);
   });
 
-  it('a failed call shows the error and drops the held value', async () => {
+  it('a failed call shows the fixed failure text and drops the held value', async () => {
     const h = fakeHass({ echoMs: null });
     const el = await h.mount(ids.colourHs);
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -323,7 +323,8 @@ describe('buttons and the toggle', () => {
     el.hass = h.hass;
     $(el, 'button.power')!.click();
     await tick(10, el);
-    expect(text($(el, '.alert'))).toBe('boom');
+    expect(text($(el, '.alert'))).toBe('Command failed');
+    expect(text($(el, '.alert'))).not.toContain('boom');
     expect($(el, 'button.power')!.getAttribute('aria-pressed')).toBe('true');
     err.mockRestore();
   });

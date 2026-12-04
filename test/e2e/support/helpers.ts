@@ -137,3 +137,18 @@ export async function writeReport(name: string, data: unknown): Promise<string> 
   writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
   return file;
 }
+
+/**
+ * Sub-pixel cut test for evaluateAll: the text of an element wider than its content box by more than a tenth of a pixel
+ * (scrollWidth and clientWidth are whole pixels and miss a 0.39 px overflow). Returns the texts that are cut.
+ */
+export const cutTexts = (els: Element[]): (string | null)[] =>
+  els
+    .filter((e) => {
+      const range = document.createRange();
+      range.selectNodeContents(e);
+      const cs = getComputedStyle(e);
+      const box = e.getBoundingClientRect().width - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      return range.getBoundingClientRect().width > box + 0.1;
+    })
+    .map((e) => e.textContent);

@@ -20,5 +20,8 @@
   "stepDown": "Lower brightness",
   "stepUp": "Raise brightness",
   "ariaTemperature": "Temperature {value}",
-  "ariaHumidity": "Humidity {value}"
+  "ariaHumidity": "Humidity {value}",
+  "attentionTriggered": "Triggered",
+  "attentionJammed": "Jammed",
+  "attentionUnlocked": "Unlocked"
 }

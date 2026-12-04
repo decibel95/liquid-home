@@ -8,8 +8,10 @@ import { stubFavicon, watchErrors, writeReport } from './support/helpers';
  */
 interface Scan {
   scope: string;
+  /** The harness URL to scan (default `/dev/`). */
+  url?: string;
   include?: string;
-  exclude?: string;
+  exclude?: string | string[];
   disable?: string[];
   /** The scan must have cards to look at: this selector must match at least `min` elements (a scan of nothing passes). */
   cards?: { selector: string; min: number };
@@ -21,7 +23,10 @@ interface Scan {
  * section out and a separate scan covers it with every rule except color-contrast.
  */
 const SCANS: Scan[] = [
-  { scope: 'whole harness page (both glasses), editors section aside', exclude: '#slot-editors' },
+  // 0.6: the harness page holds about 26,000 nodes; one axe run over all of it crashes Chromium's renderer ("Target crashed", at 0.6
+  // with the lock and alarm slots, reproducible on an idle machine). The page chrome and the light card slot are scanned here and every
+  // other slot by the scans below (the dark and light glass scans cover every glass column of the page).
+  { scope: 'harness page chrome and the light card slot, the other slots aside', exclude: ['#slot-editors', '#slot-cover', '#slot-fan', '#slot-media', '#slot-sensor', '#slot-device', '#slot-lock', '#slot-alarm', '#slot-tile', '#slot-badge', '#slot-room'] },
   { scope: 'editors section, all rules except color-contrast (HA default theme primary on white)', include: '#slot-editors', disable: ['color-contrast'] },
   { scope: 'dark glass', include: '[data-glass="dark"]' },
   { scope: 'light glass', include: '[data-glass="light"]' },
@@ -51,11 +56,20 @@ const SCANS: Scan[] = [
   { scope: 'sensor badges on light glass', include: '#slot-badge [data-glass="light"]', cards: { selector: '#slot-badge [data-glass="light"] liquid-home-badge[data-entity^="sensor."]', min: 46 } },
   { scope: 'binary sensor badges on dark glass', include: '#slot-badge [data-glass="dark"]', cards: { selector: '#slot-badge [data-glass="dark"] liquid-home-badge[data-entity^="binary_sensor."]', min: 20 } },
   { scope: 'binary sensor badges on light glass', include: '#slot-badge [data-glass="light"]', cards: { selector: '#slot-badge [data-glass="light"] liquid-home-badge[data-entity^="binary_sensor."]', min: 20 } },
+  // H10 (0.6, plan 2.16): the lock and alarm cards (every fixture state, the keypad cells open) and the compact tiles of the 0.6 board.
+  { scope: 'lock card states on dark glass', include: '#slot-lock [data-glass="dark"]', cards: { selector: '#slot-lock [data-glass="dark"] liquid-home-lock-card', min: 13 } },
+  { scope: 'lock card states on light glass', include: '#slot-lock [data-glass="light"]', cards: { selector: '#slot-lock [data-glass="light"] liquid-home-lock-card', min: 13 } },
+  { scope: 'alarm card states with the keypads open on dark glass', include: '#slot-alarm [data-glass="dark"]', cards: { selector: '#slot-alarm [data-glass="dark"] liquid-home-alarm-card', min: 18 } },
+  { scope: 'alarm card states with the keypads open on light glass', include: '#slot-alarm [data-glass="light"]', cards: { selector: '#slot-alarm [data-glass="light"] liquid-home-alarm-card', min: 18 } },
+  { scope: 'compact tiles of the 0.6 board on dark glass', url: '/dev/?board06&size=compact&glass=dark', include: '[data-board="dark"]', cards: { selector: '[data-board="dark"] liquid-home-tile', min: 150 } },
+  { scope: 'compact tiles of the 0.6 board on light glass', url: '/dev/?board06&size=compact&glass=light', include: '[data-board="light"]', cards: { selector: '[data-board="light"] liquid-home-tile', min: 150 } },
+  { scope: 'default size tiles of the 0.6 board on dark glass', url: '/dev/?board06&size=default&glass=dark', include: '[data-board="dark"]', cards: { selector: '[data-board="dark"] liquid-home-tile', min: 100 } },
+  { scope: 'default size tiles of the 0.6 board on light glass', url: '/dev/?board06&size=default&glass=light', include: '[data-board="light"]', cards: { selector: '[data-board="light"] liquid-home-tile', min: 100 } },
   { scope: 'room cards (sensor line and alert chip) on the harness', include: '#slot-room', cards: { selector: '#slot-room liquid-home-room', min: 36 } },
 ];
 
-async function settle(page: Page): Promise<void> {
-  await page.goto('/dev/');
+async function settle(page: Page, url = '/dev/'): Promise<void> {
+  await page.goto(url);
   await page.waitForFunction(() => document.querySelectorAll('liquid-home-light-card').length > 0);
   // The fill transition is 0.8 s; contrast is measured on the settled page.
   await page.waitForTimeout(1500);
@@ -64,7 +78,8 @@ async function settle(page: Page): Promise<void> {
 async function scan(page: Page, { include, exclude, disable }: Scan, info: TestInfo) {
   let builder = new AxeBuilder({ page });
   if (include) builder = builder.include(include);
-  if (exclude) builder = builder.exclude(exclude);
+  // One exclude() per selector: an array is a path through shadow roots and frames in axe, not a list.
+  for (const sel of [exclude ?? []].flat()) builder = builder.exclude(sel);
   if (disable) builder = builder.disableRules(disable);
   const results = await builder.analyze();
   const report = results.violations.map((v) => ({
@@ -91,7 +106,7 @@ for (const sc of SCANS) {
   test(`axe: ${scope} has no serious or critical violation`, async ({ page }, info) => {
     const errors = watchErrors(page);
     await stubFavicon(page);
-    await settle(page);
+    await settle(page, sc.url);
     if (sc.cards) expect(await page.locator(sc.cards.selector).count(), `cards in ${sc.scope}`).toBeGreaterThanOrEqual(sc.cards.min);
     const report = await scan(page, sc, info);
     expect(errors).toEqual([]);
@@ -177,6 +192,43 @@ for (const glass of ['dark', 'light'] as const) {
     await page.waitForTimeout(1500);
     const report = await scan(page, { scope: `sensor sheet, ${glass}`, include: 'liquid-home-sheet' }, info);
     expect(errors).toEqual([]);
+    expect(report.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+  });
+}
+
+/**
+ * H10 (plan 2.16): the keypad in use. An alarm card whose keypad is open with digits entered and a key focused, and the keypad at the
+ * 44 px fallback (a 230 px card), on both glasses. The compact slider tile with keyboard focus (the ring at offset 3) is scanned too.
+ */
+for (const glass of ['dark', 'light'] as const) {
+  test(`axe: alarm keypad with digits entered and a key focused on ${glass} glass has no serious or critical violation`, async ({ page }, info) => {
+    const errors = watchErrors(page);
+    await stubFavicon(page);
+    await page.goto(`/dev/?alarm=armed_away-keypad&glass=${glass}&widths=230,320`);
+    await expect(page.locator(`#slot-alarm [data-glass="${glass}"] liquid-home-alarm-card .lc-keypad`).first()).toBeVisible();
+    const keys = page.locator(`#slot-alarm [data-glass="${glass}"] liquid-home-alarm-card .lc-keypad-key[aria-label="5"]`);
+    for (let i = 0; i < 2; i++) {
+      await keys.nth(i).click();
+      await keys.nth(i).click();
+    }
+    await keys.first().focus();
+    await page.waitForTimeout(1200);
+    const report = await scan(page, { scope: `alarm keypad in use, ${glass}`, include: `#slot-alarm [data-glass="${glass}"]` }, info);
+    expect(errors.filter((e) => !/Lit is in dev mode/.test(e))).toEqual([]);
+    expect(report.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+  });
+
+  test(`axe: compact slider tile with keyboard focus on ${glass} glass has no serious or critical violation`, async ({ page }, info) => {
+    const errors = watchErrors(page);
+    await stubFavicon(page);
+    await page.goto(`/dev/?board06&size=compact&w=188&glass=${glass}`);
+    await page.waitForFunction(() => document.querySelectorAll('[data-row="s2-thin-384"]').length > 0);
+    await page.waitForTimeout(800);
+    await page.locator(`[data-board="${glass}"] [data-row="s2-thin-384"] [role="slider"]`).focus();
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(1000);
+    const report = await scan(page, { scope: `compact slider tile focused, ${glass}`, include: `[data-board="${glass}"] [data-part="actions"]` }, info);
+    expect(errors.filter((e) => !/Lit is in dev mode/.test(e))).toEqual([]);
     expect(report.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
   });
 }

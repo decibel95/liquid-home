@@ -389,6 +389,7 @@ export class LiquidHomeSensorCard extends LitElement {
       points,
       from,
       formatValue: (v) => this._formatValue(stateObj, v, dp),
+      unit: typeof stateObj.attributes.unit_of_measurement === 'string' ? stateObj.attributes.unit_of_measurement : undefined,
       formatTime: (ms) => this._time(ms, hours),
       unknownSince,
       i18n: { t },

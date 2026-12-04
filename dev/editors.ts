@@ -7,9 +7,31 @@ import { FAN_FIXTURES } from '../test/fans/fixtures';
 import { MEDIA_FIXTURES } from '../test/cards/media/fixtures';
 import { cardStates, sensorCardHass } from '../test/cards/sensor/fixtures';
 import { multisensor, outsideTemperature } from '../test/devices/fixtures';
+import { lockCells } from '../test/cards/lock/fixtures';
+import { alarmCells } from '../test/cards/alarm/fixtures';
 
-/** The covers, fans and media players the editor pickers offer (the fixture states, static), the real demo ones in the Living Room. */
-const EXTRA = [...Object.values(COVER_FIXTURES), ...Object.values(FAN_FIXTURES), ...Object.values(MEDIA_FIXTURES)].map((make) => make());
+/** A static entity of the 0.6 domains for the pickers (switch, script). */
+const toggle = (entity_id: string, state: string, friendly_name: string) =>
+  ({ entity_id, state, attributes: { friendly_name }, last_changed: '2026-12-03T14:02:00Z', last_updated: '2026-12-03T14:02:00Z', context: { id: '', parent_id: null, user_id: null } }) as const;
+
+/**
+ * The covers, fans and media players the editor pickers offer (the fixture states, static), the real demo ones in the
+ * Living Room; and for the 0.6 editors a switch, a script, the lock fixtures and the alarm panels (one per entity).
+ */
+const EXTRA = [
+  ...[...Object.values(COVER_FIXTURES), ...Object.values(FAN_FIXTURES), ...Object.values(MEDIA_FIXTURES)].map((make) => make()),
+  toggle('switch.decorative_lights', 'on', 'Decorative Lights'),
+  toggle('script.goodnight', 'off', 'Goodnight'),
+  ...lockCells().map((c) => c.stateObj),
+  ...alarmCells().map((c) => c.stateObj),
+];
+
+/** Two made-up users for the confirmation exemptions (HA lists them through config/auth/list; a system user is left out). */
+const USERS = [
+  { id: 'dev-user-1', name: 'Alex', is_active: true, system_generated: false },
+  { id: 'dev-user-2', name: 'Sam', is_active: true, system_generated: false },
+  { id: 'dev-user-system', name: 'Supervisor', is_active: true, system_generated: true },
+];
 const IN_ROOM = [
   'cover.hall_window',
   'cover.living_room_window',
@@ -37,7 +59,9 @@ function withDomains(hass: HomeAssistant, ids: Record<string, string>): HomeAssi
   for (const id of IN_ROOM) entities[id] = { entity_id: id, platform: 'demo', area_id: 'living_room' };
   const merged = sensorCardHass(SENSORS, { ...h, states, entities }, connection).hass;
   const merge = <K extends 'states' | 'entities' | 'devices' | 'areas'>(key: K) => Object.assign({}, merged[key], ...DEVICES.map((d) => d[key])) as HomeAssistant[K];
-  return { ...merged, states: merge('states'), entities: merge('entities'), devices: merge('devices'), areas: merge('areas') };
+  // The auth user list for the action editors' exemptions; every registry read (a lock's default_code) answers empty.
+  const callWS = async <T,>(msg: Record<string, unknown>): Promise<T> => (msg.type === 'config/auth/list' ? USERS : { options: {} }) as T;
+  return { ...merged, states: merge('states'), entities: merge('entities'), devices: merge('devices'), areas: merge('areas'), callWS };
 }
 
 /** Home Assistant's own editor theme variables (default light and dark theme), so the editors look as in the HA card editor. */
@@ -77,8 +101,27 @@ export const mount: SlotMount = ({ container, hass, ids, onHass }) => {
     ],
     ['Device card', TAGS.deviceEditor, TAGS.device, { type: CARD_TYPES.device, device: 'multisensor' }, 400],
     ['Tile', TAGS.tileEditor, TAGS.tile, { type: CARD_TYPES.tile, entity: ids.colourTemp }, 360],
+    [
+      'Compact tile with actions',
+      TAGS.tileEditor,
+      TAGS.tile,
+      {
+        type: CARD_TYPES.tile,
+        entity: ids.colourTemp,
+        size: 'compact',
+        controls: 'slider',
+        icon: 'mdi:ceiling-light',
+        hold_action: { action: 'navigate', navigation_path: '/lovelace/lights', confirmation: true },
+        double_tap_action: { action: 'perform-action', perform_action: 'light.turn_on', data: { brightness_pct: 100 } },
+      },
+      360,
+    ],
+    ['Switch tile', TAGS.tileEditor, TAGS.tile, { type: CARD_TYPES.tile, entity: 'switch.decorative_lights', size: 'compact' }, 360],
+    ['Lock tile', TAGS.tileEditor, TAGS.tile, { type: CARD_TYPES.tile, entity: 'lock.lh_fixture_front_door' }, 360],
     ['Sensor tile', TAGS.tileEditor, TAGS.tile, { type: CARD_TYPES.tile, entity: 'sensor.lh_fixture_ramp', hours_to_show: 12 }, 360],
     ['Badge', TAGS.badgeEditor, TAGS.badge, { type: CARD_TYPES.badge, entity: ids.colourTemp }, 360],
+    ['Lock card', TAGS.lockEditor, TAGS.lock, { type: CARD_TYPES.lock, entity: 'lock.lh_fixture_front_door' }, 360],
+    ['Alarm card', TAGS.alarmEditor, TAGS.alarm, { type: CARD_TYPES.alarm, entity: 'alarm_control_panel.lh_fixture_security' }, 400],
     ['Room card', TAGS.roomEditor, TAGS.room, { type: CARD_TYPES.room, source: 'area', area: 'living_room', power_entity: ids.group }, 560],
   ];
   const withAreas = (h: HomeAssistant) => withDomains(h, ids);

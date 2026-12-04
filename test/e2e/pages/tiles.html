@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Liquid Home 0.6 tiles</title>
+    <style>
+      body { margin: 0; background: #0b0e14; color: #f4f6fa; font-family: system-ui, sans-serif; }
+      main { padding: 16px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+      #grid { display: grid; grid-template-columns: repeat(12, 1fr); grid-auto-rows: 56px; gap: 8px; width: 384px; }
+      .cell { display: block; flex: none; }
+    </style>
+  </head>
+  <body>
+    <main id="stage"></main>
+    <script type="module" src="./tiles.ts"></script>
+  </body>
+</html>

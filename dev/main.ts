@@ -11,6 +11,8 @@ import { mount as fan } from './slots/fan';
 import { mount as media } from './slots/media';
 import { mount as sensor } from './slots/sensor';
 import { mount as device } from './slots/device';
+import { mount as lock } from './slots/lock';
+import { mount as alarm } from './slots/alarm';
 import { mount as editors } from './editors';
 
 const log = document.getElementById('log')!;
@@ -41,6 +43,8 @@ const slots: [string, SlotMount][] = [
   ['media', media],
   ['sensor', sensor],
   ['device', device],
+  ['lock', lock],
+  ['alarm', alarm],
   ['tile', tile],
   ['badge', badge],
   ['room', room],

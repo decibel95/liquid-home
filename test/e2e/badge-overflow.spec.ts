@@ -55,7 +55,7 @@ test.describe('media players at 390 px (RH4)', () => {
       expect(errors).toEqual([]);
     });
 
-    test(`a media tile with a long name, title and artist stays inside the page, one line each with an ellipsis, ${glass} glass`, async ({ page }) => {
+    test(`a media tile with a long name, title and artist stays inside the page, the name wraps to two lines (P5-CHO-5 A) and the value stays one line with an ellipsis, ${glass} glass`, async ({ page }) => {
       const errors = watchErrors(page);
       await stubFavicon(page);
       await page.goto(`/test/e2e/pages/domains.html?show=tiles-media&glass=${glass}`);
@@ -209,7 +209,7 @@ test.describe('sensors at 390 px (H10)', () => {
       expect(errors).toEqual([]);
     });
 
-    test(`a sensor tile with a very long name and a tile with a very long text value stay inside the page, one line each with an ellipsis, ${glass} glass`, async ({ page }) => {
+    test(`a sensor tile with a very long name and a tile with a very long text value stay inside the page, the name wraps to two lines (P5-CHO-5 A) and the value stays one line with an ellipsis, ${glass} glass`, async ({ page }) => {
       const errors = watchErrors(page);
       await stubFavicon(page);
       await page.goto(`/test/e2e/pages/domains.html?show=tiles-sensors&glass=${glass}`);
@@ -224,17 +224,38 @@ test.describe('sensors at 390 px (H10)', () => {
             const el = root.querySelector<HTMLElement>(sel);
             if (!el) return null;
             const cs = getComputedStyle(el);
-            return { text: (el.textContent ?? '').trim().slice(0, 40), scroll: el.scrollWidth, client: el.clientWidth, textOverflow: cs.textOverflow, whiteSpace: cs.whiteSpace, right: el.getBoundingClientRect().right };
+            return {
+              text: (el.textContent ?? '').trim().slice(0, 40),
+              scroll: el.scrollWidth,
+              client: el.clientWidth,
+              scrollH: el.scrollHeight,
+              clientH: el.clientHeight,
+                            lineClamp: cs.getPropertyValue('-webkit-line-clamp'),
+              textOverflow: cs.textOverflow,
+              whiteSpace: cs.whiteSpace,
+              right: el.getBoundingClientRect().right,
+            };
           };
           return { hostRight: h.right, hostWidth: h.width, name: text('button.body .name'), sub: text('button.body .sub') };
         });
         console.log(`[long sensor tile ${glass}] ${id}: ${JSON.stringify(m)}`);
         expect(m.hostRight, `${id}: the tile fits the 390 px page`).toBeLessThanOrEqual(390);
         expect(m.name, `${id}: a name element`).not.toBeNull();
-        expect(m.name!.whiteSpace).toBe('nowrap');
-        expect(m.name!.textOverflow).toBe('ellipsis');
+        // Approved P5-CHO-5 A: the 13/600 name wraps at spaces and is clamped at two lines (line 16); it never widens the tile.
         expect(m.name!.right, `${id}: the name ends inside the tile`).toBeLessThanOrEqual(m.hostRight);
-        if (id === 'long-sensor-tile') expect(m.name!.scroll, 'the long name is cut').toBeGreaterThan(m.name!.client);
+        expect(m.name!.scroll, `${id}: the name does not scroll sideways`).toBeLessThanOrEqual(m.name!.client);
+        expect(m.name!.clientH, `${id}: the name is at most two lines (13 px, about 17 px each)`).toBeLessThanOrEqual(36);
+        if (id === 'long-sensor-tile') {
+          expect(m.name!.whiteSpace, 'the long name wraps').toBe('normal');
+          expect(m.name!.lineClamp, 'the long name is clamped at two lines').toBe('2');
+          expect(m.name!.clientH, 'the long name takes two lines').toBeGreaterThan(26);
+          expect(m.name!.scrollH, 'the long name is really cut after two lines').toBeGreaterThan(m.name!.clientH);
+        }
+        // The value (subline) keeps its single line with an ellipsis.
+        expect(m.sub, `${id}: a subline`).not.toBeNull();
+        expect(m.sub!.whiteSpace).toBe('nowrap');
+        expect(m.sub!.textOverflow).toBe('ellipsis');
+        expect(m.sub!.right, `${id}: the subline ends inside the tile`).toBeLessThanOrEqual(m.hostRight);
       }
       expect(errors).toEqual([]);
     });

@@ -1,0 +1,1065 @@
+{
+  "_comment": "0.5 configs and what Liquid Home 0.5.0 (master 4238e88) normalizeConfig and pruneConfig returned for them, recorded by running the 0.5.0 sources (H7, plan 2.11 and D-9). 0.6 must return the same, key order included.",
+  "cards": {
+    "light": [
+      {
+        "config": {
+          "type": "custom:liquid-home-light-card",
+          "entity": "light.kitchen"
+        },
+        "normalized": {
+          "type": "custom:liquid-home-light-card",
+          "entity": "light.kitchen",
+          "config_version": 1,
+          "controls": {
+            "effects": true
+          },
+          "write_hold": 10,
+          "look": {
+            "glass": "theme",
+            "blur": 30,
+            "motion": "rich"
+          }
+        },
+        "pruned": {
+          "type": "custom:liquid-home-light-card",
+          "entity": "light.kitchen",
+          "config_version": 1
+        }
+      },
+      {
+        "config": {
+          "type": "custom:liquid-home-light-card",
+          "entity": "light.kitchen",
+          "name": "Kitchen",
+          "controls": {
+            "modes": [
+              "brightness",
+              "white"
+            ],
+            "effects": false
+          },
+          "write_hold": 30,
+          "look": {
+            "glass": "dark",
+            "blur": 20,
+            "motion": "subtle"
+          },
+          "config_version": 1
+        },
+        "normalized": {
+          "type": "custom:liquid-home-light-card",
+          "entity": "light.kitchen",
+          "name": "Kitchen",
+          "controls": {
+            "effects": false,
+            "modes": [
+              "brightness",
+              "white"
+            ]
+          },
+          "write_hold": 30,
+          "look": {
+            "glass": "dark",
+            "blur": 20,
+            "motion": "subtle"
+          },
+          "config_version": 1
+        },
+        "pruned": {
+          "type": "custom:liquid-home-light-card",
+          "entity": "light.kitchen",
+          "name": "Kitchen",
+          "controls": {
+            "effects": false,
+            "modes": [
+              "brightness",
+              "white"
+            ]
+          },
+          "write_hold": 30,
+          "look": {
+            "glass": "dark",
+            "blur": 20,
+            "motion": "subtle"
+          },
+          "config_version": 1
+        }
+      },
+      {
+        "config": {
+          "type": "custom:liquid-home-light-card",
+          "entity": "light.kitchen",
+          "controls": {
+            "modes": [
+              "colour"
+            ]
+          },
+          "write_hold": -1,
+          "look": {
+            "glass": "weird"
+          }
+        },
+        "normalized": {
+          "type": "custom:liquid-home-light-card",
+          "entity": "light.kitchen",
+          "controls": {
+            "effects": true,
+            "modes": [
+              "colour"
+            ]
+          },
+          "write_hold": 10,
+          "look": {
+            "glass": "theme",
+            "blur": 30,
+            "motion": "rich"
+          },
+          "config_version": 1
+        },
+        "pruned": {
+          "type": "custom:liquid-home-light-card",
+          "entity": "light.kitchen",
+          "controls": {
+            "modes": [
+              "colour"
+            ]
+          },
+          "config_version": 1
+        }
+      }
+    ],
+    "cover": [
+      {
+        "config": {
+          "type": "custom:liquid-home-cover-card",
+          "entity": "cover.hall"
+        },
+        "normalized": {
+          "type": "custom:liquid-home-cover-card",
+          "entity": "cover.hall",
+          "config_version": 1,
+          "write_hold": 10,
+          "look": {
+            "glass": "theme",
+            "blur": 30,
+            "motion": "rich"
+          }
+        },
+        "pruned": {
+          "type": "custom:liquid-home-cover-card",
+          "entity": "cover.hall",
+          "config_version": 1
+        }
+      },
+      {
+        "config": {
+          "type": "custom:liquid-home-cover-card",
+          "entity": "cover.hall",
+          "name": "Hall",
+          "write_hold": 60,
+          "look": {
+            "motion": "minimal"
+          },
+          "config_version": 1
+        },
+        "normalized": {
+          "type": "custom:liquid-home-cover-card",
+          "entity": "cover.hall",
+          "name": "Hall",
+          "write_hold": 60,
+          "look": {
+            "glass": "theme",
+            "blur": 30,
+            "motion": "minimal"
+          },
+          "config_version": 1
+        },
+        "pruned": {
+          "type": "custom:liquid-home-cover-card",
+          "entity": "cover.hall",
+          "name": "Hall",
+          "write_hold": 60,
+          "look": {
+            "motion": "minimal"
+          },
+          "config_version": 1
+        }
+      }
+    ],
+    "fan": [
+      {
+        "config": {
+          "type": "custom:liquid-home-fan-card",
+          "entity": "fan.ceiling"
+        },
+        "normalized": {
+          "type": "custom:liquid-home-fan-card",
+          "entity": "fan.ceiling",
+          "config_version": 1,
+          "controls": {
+            "presets": true
+          },
+          "write_hold": 10,
+          "look": {
+            "glass": "theme",
+            "blur": 30,
+            "motion": "rich"
+          }
+        },
+        "pruned": {
+          "type": "custom:liquid-home-fan-card",
+          "entity": "fan.ceiling",
+          "config_version": 1
+        }
+      },
+      {
+        "config": {
+          "type": "custom:liquid-home-fan-card",
+          "entity": "fan.ceiling",
+          "name": "Ceiling",
+          "controls": {
+            "presets": false
+          },
+          "write_hold": 30,
+          "config_version": 1
+        },
+        "normalized": {
+          "type": "custom:liquid-home-fan-card",
+          "entity": "fan.ceiling",
+          "name": "Ceiling",
+          "controls": {
+            "presets": false
+          },
+          "write_hold": 30,
+          "config_version": 1,
+          "look": {
+            "glass": "theme",
+            "blur": 30,
+            "motion": "rich"
+          }
+        },
+        "pruned": {
+          "type": "custom:liquid-home-fan-card",
+          "entity": "fan.ceiling",
+          "name": "Ceiling",
+          "controls": {
+            "presets": false
+          },
+          "write_hold": 30,
+          "config_version": 1
+        }
+      }
+    ],
+    "media": [
+      {
+        "config": {
+          "type": "custom:liquid-home-media-card",
+          "entity": "media_player.lounge"
+        },
+        "normalized": {
+          "type": "custom:liquid-home-media-card",
+          "entity": "media_player.lounge",
+          "config_version": 1,
+          "controls": {
+            "sources": true,
+            "sound_modes": true
+          },
+          "write_hold": 10,
+          "look": {
+            "glass": "theme",
+            "blur": 30,
+            "motion": "rich"
+          }
+        },
+        "pruned": {
+          "type": "custom:liquid-home-media-card",
+          "entity": "media_player.lounge",
+          "config_version": 1
+        }
+      },
+      {
+        "config": {
+          "type": "custom:liquid-home-media-card",
+          "entity": "media_player.lounge",
+          "controls": {
+            "sources": false,
+            "sound_modes": false
+          },
+          "write_hold": 30,
+          "look": {
+            "glass": "light"
+          },
+          "config_version": 1
+        },
+        "normalized": {
+          "type": "custom:liquid-home-media-card",
+          "entity": "media_player.lounge",
+          "controls": {
+            "sources": false,
+            "sound_modes": false
+          },
+          "write_hold": 30,
+          "look": {
+            "glass": "light",
+            "blur": 30,
+            "motion": "rich"
+          },
+          "config_version": 1
+        },
+        "pruned": {
+          "type": "custom:liquid-home-media-card",
+          "entity": "media_player.lounge",
+          "controls": {
+            "sources": false,
+            "sound_modes": false
+          },
+          "write_hold": 30,
+          "look": {
+            "glass": "light"
+          },
+          "config_version": 1
+        }
+      }
+    ],
+    "sensor": [
+      {
+        "config": {
+          "type": "custom:liquid-home-sensor-card",
+          "entity": "sensor.outside"
+        },
+        "normalized": {
+          "type": "custom:liquid-home-sensor-card",
+          "entity": "sensor.outside",
+          "config_version": 1,
+          "hours_to_show": 24,
+          "look": {
+            "glass": "theme",
+            "blur": 30,
+            "motion": "rich"
+          }
+        },
+        "pruned": {
+          "type": "custom:liquid-home-sensor-card",
+          "entity": "sensor.outside",
+          "config_version": 1
+        }
+      },
+      {
+        "config": {
+          "type": "custom:liquid-home-sensor-card",
+          "entity": "binary_sensor.door",
+          "name": "Door",
+          "config_version": 1
+        },
+        "normalized": {
+          "type": "custom:liquid-home-sensor-card",
+          "entity": "binary_sensor.door",
+          "name": "Door",
+          "config_version": 1,
+          "hours_to_show": 24,
+          "look": {
+            "glass": "theme",
+            "blur": 30,
+            "motion": "rich"
+          }
+        },
+        "pruned": {
+          "type": "custom:liquid-home-sensor-card",
+          "entity": "binary_sensor.door",
+          "name": "Door",
+          "config_version": 1
+        }
+      },
+      {
+        "config": {
+          "type": "custom:liquid-home-sensor-card",
+          "entity": "sensor.outside",
+          "hours_to_show": 72,
+          "thresholds": [
+            {
+              "below": 5,
+              "colour": "cool"
+            },
+            {
+              "above": 30,
+              "colour": "alert"
+            }
+          ],
+          "look": {
+            "blur": 12
+          },
+          "config_version": 1
+        },
+        "normalized": {
+          "type": "custom:liquid-home-sensor-card",
+          "entity": "sensor.outside",
+          "hours_to_show": 72,
+          "look": {
+            "glass": "theme",
+            "blur": 12,
+            "motion": "rich"
+          },
+          "config_version": 1,
+          "thresholds": [
+            {
+              "below": 5,
+              "colour": "cool"
+            },
+            {
+              "above": 30,
+              "colour": "alert"
+            }
+          ]
+        },
+        "pruned": {
+          "type": "custom:liquid-home-sensor-card",
+          "entity": "sensor.outside",
+          "hours_to_show": 72,
+          "look": {
+            "blur": 12
+          },
+          "config_version": 1,
+          "thresholds": [
+            {
+              "below": 5,
+              "colour": "cool"
+            },
+            {
+              "above": 30,
+              "colour": "alert"
+            }
+          ]
+        }
+      }
+    ],
+    "device": [
+      {
+        "config": {
+          "type": "custom:liquid-home-device-card",
+          "device": "abc123"
+        },
+        "normalized": {
+          "type": "custom:liquid-home-device-card",
+          "device": "abc123",
+          "config_version": 1,
+          "show_diagnostic": true,
+          "show_hidden": false,
+          "sparklines": true,
+          "look": {
+            "glass": "theme",
+            "blur": 30,
+            "motion": "rich"
+          }
+        },
+        "pruned": {
+          "type": "custom:liquid-home-device-card",
+          "device": "abc123",
+          "config_version": 1
+        }
+      },
+      {
+        "config": {
+          "type": "custom:liquid-home-device-card",
+          "device": "abc123",
+          "name": "Multi",
+          "show_diagnostic": false,
+          "show_hidden": true,
+          "sparklines": false,
+          "look": {
+            "glass": "dark"
+          },
+          "config_version": 1
+        },
+        "normalized": {
+          "type": "custom:liquid-home-device-card",
+          "device": "abc123",
+          "name": "Multi",
+          "show_diagnostic": false,
+          "show_hidden": true,
+          "sparklines": false,
+          "look": {
+            "glass": "dark",
+            "blur": 30,
+            "motion": "rich"
+          },
+          "config_version": 1
+        },
+        "pruned": {
+          "type": "custom:liquid-home-device-card",
+          "device": "abc123",
+          "name": "Multi",
+          "show_diagnostic": false,
+          "show_hidden": true,
+          "sparklines": false,
+          "look": {
+            "glass": "dark"
+          },
+          "config_version": 1
+        }
+      }
+    ],
+    "tile": [
+      {
+        "config": {
+          "type": "custom:liquid-home-tile",
+          "entity": "light.kitchen"
+        },
+        "normalized": {
+          "type": "custom:liquid-home-tile",
+          "entity": "light.kitchen",
+          "config_version": 1,
+          "controls": {
+            "effects": true
+          },
+          "write_hold": 10,
+          "look": {
+            "glass": "theme",
+            "blur": 30,
+            "motion": "rich"
+          },
+          "tap_action": "sheet"
+        },
+        "pruned": {
+          "type": "custom:liquid-home-tile",
+          "entity": "light.kitchen",
+          "config_version": 1
+        }
+      },
+      {
+        "config": {
+          "type": "custom:liquid-home-tile",
+          "entity": "light.kitchen",
+          "name": "Kitchen",
+          "tap_action": "more-info",
+          "controls": {
+            "modes": [
+              "brightness"
+            ],
+            "effects": false
+          },
+          "write_hold": 30,
+          "look": {
+            "glass": "dark"
+          },
+          "config_version": 1
+        },
+        "normalized": {
+          "type": "custom:liquid-home-tile",
+          "entity": "light.kitchen",
+          "name": "Kitchen",
+          "tap_action": "more-info",
+          "controls": {
+            "effects": false,
+            "modes": [
+              "brightness"
+            ]
+          },
+          "write_hold": 30,
+          "look": {
+            "glass": "dark",
+            "blur": 30,
+            "motion": "rich"
+          },
+          "config_version": 1
+        },
+        "pruned": {
+          "type": "custom:liquid-home-tile",
+          "entity": "light.kitchen",
+          "name": "Kitchen",
+          "tap_action": "more-info",
+          "controls": {
+            "effects": false,
+            "modes": [
+              "brightness"
+            ]
+          },
+          "write_hold": 30,
+          "look": {
+            "glass": "dark"
+          },
+          "config_version": 1
+        }
+      },
+      {
+        "config": {
+          "type": "custom:liquid-home-tile",
+          "entity": "cover.hall",
+          "tap_action": "none",
+          "write_hold": 60,
+          "config_version": 1
+        },
+        "normalized": {
+          "type": "custom:liquid-home-tile",
+          "entity": "cover.hall",
+          "tap_action": "none",
+          "write_hold": 60,
+          "config_version": 1,
+          "look": {
+            "glass": "theme",
+            "blur": 30,
+            "motion": "rich"
+          }
+        },
+        "pruned": {
+          "type": "custom:liquid-home-tile",
+          "entity": "cover.hall",
+          "tap_action": "none",
+          "write_hold": 60,
+          "config_version": 1
+        }
+      },
+      {
+        "config": {
+          "type": "custom:liquid-home-tile",
+          "entity": "fan.ceiling",
+          "controls": {
+            "presets": false
+          },
+          "config_version": 1
+        },
+        "normalized": {
+          "type": "custom:liquid-home-tile",
+          "entity": "fan.ceiling",
+          "controls": {
+            "presets": false
+          },
+          "config_version": 1,
+          "write_hold": 10,
+          "look": {
+            "glass": "theme",
+            "blur": 30,
+            "motion": "rich"
+          },
+          "tap_action": "sheet"
+        },
+        "pruned": {
+          "type": "custom:liquid-home-tile",
+          "entity": "fan.ceiling",
+          "controls": {
+            "presets": false
+          },
+          "config_version": 1
+        }
+      },
+      {
+        "config": {
+          "type": "custom:liquid-home-tile",
+          "entity": "media_player.lounge",
+          "controls": {
+            "sources": false
+          },
+          "config_version": 1
+        },
+        "normalized": {
+          "type": "custom:liquid-home-tile",
+          "entity": "media_player.lounge",
+          "controls": {
+            "sources": false,
+            "sound_modes": true
+          },
+          "config_version": 1,
+          "write_hold": 10,
+          "look": {
+            "glass": "theme",
+            "blur": 30,
+            "motion": "rich"
+          },
+          "tap_action": "sheet"
+        },
+        "pruned": {
+          "type": "custom:liquid-home-tile",
+          "entity": "media_player.lounge",
+          "controls": {
+            "sources": false
+          },
+          "config_version": 1
+        }
+      },
+      {
+        "config": {
+          "type": "custom:liquid-home-tile",
+          "entity": "sensor.outside",
+          "hours_to_show": 12,
+          "thresholds": [
+            {
+              "above": 25,
+              "colour": "warn"
+            }
+          ],
+          "config_version": 1
+        },
+        "normalized": {
+          "type": "custom:liquid-home-tile",
+          "entity": "sensor.outside",
+          "hours_to_show": 12,
+          "config_version": 1,
+          "thresholds": [
+            {
+              "above": 25,
+              "colour": "warn"
+            }
+          ],
+          "look": {
+            "glass": "theme",
+            "blur": 30,
+            "motion": "rich"
+          },
+          "tap_action": "sheet"
+        },
+        "pruned": {
+          "type": "custom:liquid-home-tile",
+          "entity": "sensor.outside",
+          "hours_to_show": 12,
+          "config_version": 1,
+          "thresholds": [
+            {
+              "above": 25,
+              "colour": "warn"
+            }
+          ]
+        }
+      },
+      {
+        "config": {
+          "type": "custom:liquid-home-tile",
+          "entity": "binary_sensor.door",
+          "tap_action": "sheet",
+          "config_version": 1
+        },
+        "normalized": {
+          "type": "custom:liquid-home-tile",
+          "entity": "binary_sensor.door",
+          "tap_action": "sheet",
+          "config_version": 1,
+          "hours_to_show": 24,
+          "look": {
+            "glass": "theme",
+            "blur": 30,
+            "motion": "rich"
+          }
+        },
+        "pruned": {
+          "type": "custom:liquid-home-tile",
+          "entity": "binary_sensor.door",
+          "config_version": 1
+        }
+      },
+      {
+        "config": {
+          "type": "custom:liquid-home-tile",
+          "entity": "light.kitchen",
+          "tap_action": "bogus"
+        },
+        "normalized": {
+          "type": "custom:liquid-home-tile",
+          "entity": "light.kitchen",
+          "tap_action": "sheet",
+          "config_version": 1,
+          "controls": {
+            "effects": true
+          },
+          "write_hold": 10,
+          "look": {
+            "glass": "theme",
+            "blur": 30,
+            "motion": "rich"
+          }
+        },
+        "pruned": {
+          "type": "custom:liquid-home-tile",
+          "entity": "light.kitchen",
+          "config_version": 1
+        }
+      }
+    ],
+    "badge": [
+      {
+        "config": {
+          "type": "custom:liquid-home-badge",
+          "entity": "light.kitchen"
+        },
+        "normalized": {
+          "type": "custom:liquid-home-badge",
+          "entity": "light.kitchen",
+          "config_version": 1,
+          "tap_action": "more-info",
+          "icon_only": false,
+          "look": {
+            "glass": "theme",
+            "blur": 30,
+            "motion": "rich"
+          }
+        },
+        "pruned": {
+          "type": "custom:liquid-home-badge",
+          "entity": "light.kitchen",
+          "config_version": 1
+        }
+      },
+      {
+        "config": {
+          "type": "custom:liquid-home-badge",
+          "entity": "sensor.outside",
+          "name": "Out",
+          "tap_action": "sheet",
+          "icon_only": true,
+          "thresholds": [
+            {
+              "below": 0,
+              "colour": "cool"
+            }
+          ],
+          "look": {
+            "glass": "light"
+          },
+          "config_version": 1
+        },
+        "normalized": {
+          "type": "custom:liquid-home-badge",
+          "entity": "sensor.outside",
+          "name": "Out",
+          "tap_action": "sheet",
+          "icon_only": true,
+          "look": {
+            "glass": "light",
+            "blur": 30,
+            "motion": "rich"
+          },
+          "config_version": 1,
+          "thresholds": [
+            {
+              "below": 0,
+              "colour": "cool"
+            }
+          ]
+        },
+        "pruned": {
+          "type": "custom:liquid-home-badge",
+          "entity": "sensor.outside",
+          "name": "Out",
+          "tap_action": "sheet",
+          "icon_only": true,
+          "look": {
+            "glass": "light"
+          },
+          "config_version": 1,
+          "thresholds": [
+            {
+              "below": 0,
+              "colour": "cool"
+            }
+          ]
+        }
+      },
+      {
+        "config": {
+          "type": "custom:liquid-home-badge",
+          "entity": "fan.ceiling",
+          "tap_action": "none",
+          "config_version": 1
+        },
+        "normalized": {
+          "type": "custom:liquid-home-badge",
+          "entity": "fan.ceiling",
+          "tap_action": "none",
+          "config_version": 1,
+          "icon_only": false,
+          "look": {
+            "glass": "theme",
+            "blur": 30,
+            "motion": "rich"
+          }
+        },
+        "pruned": {
+          "type": "custom:liquid-home-badge",
+          "entity": "fan.ceiling",
+          "tap_action": "none",
+          "config_version": 1
+        }
+      }
+    ],
+    "room": [
+      {
+        "config": {
+          "type": "custom:liquid-home-room",
+          "area": "living_room"
+        },
+        "normalized": {
+          "type": "custom:liquid-home-room",
+          "area": "living_room",
+          "config_version": 1,
+          "source": "area",
+          "domains": [
+            "light"
+          ],
+          "exclude": [],
+          "look": {
+            "glass": "theme",
+            "blur": 30,
+            "motion": "rich"
+          }
+        },
+        "pruned": {
+          "type": "custom:liquid-home-room",
+          "area": "living_room",
+          "config_version": 1,
+          "source": "area"
+        }
+      },
+      {
+        "config": {
+          "type": "custom:liquid-home-room",
+          "source": "area",
+          "area": "living_room",
+          "title": "Living",
+          "domains": [
+            "light",
+            "cover",
+            "fan",
+            "media_player"
+          ],
+          "show_sensors": false,
+          "exclude": [
+            "light.a"
+          ],
+          "power_entity": "light.group",
+          "look": {
+            "glass": "dark"
+          },
+          "config_version": 1
+        },
+        "normalized": {
+          "type": "custom:liquid-home-room",
+          "source": "area",
+          "area": "living_room",
+          "title": "Living",
+          "domains": [
+            "light",
+            "cover",
+            "fan",
+            "media_player"
+          ],
+          "show_sensors": false,
+          "exclude": [
+            "light.a"
+          ],
+          "power_entity": "light.group",
+          "look": {
+            "glass": "dark",
+            "blur": 30,
+            "motion": "rich"
+          },
+          "config_version": 1
+        },
+        "pruned": {
+          "type": "custom:liquid-home-room",
+          "area": "living_room",
+          "title": "Living",
+          "exclude": [
+            "light.a"
+          ],
+          "power_entity": "light.group",
+          "look": {
+            "glass": "dark"
+          },
+          "config_version": 1,
+          "show_sensors": false,
+          "domains": [
+            "light",
+            "cover",
+            "fan",
+            "media_player"
+          ],
+          "source": "area"
+        }
+      },
+      {
+        "config": {
+          "type": "custom:liquid-home-room",
+          "source": "list",
+          "entities": [
+            "light.a",
+            {
+              "entity": "light.b",
+              "name": "B"
+            }
+          ],
+          "config_version": 1
+        },
+        "normalized": {
+          "type": "custom:liquid-home-room",
+          "source": "list",
+          "entities": [
+            "light.a",
+            {
+              "entity": "light.b",
+              "name": "B"
+            }
+          ],
+          "config_version": 1,
+          "domains": [
+            "light"
+          ],
+          "exclude": [],
+          "look": {
+            "glass": "theme",
+            "blur": 30,
+            "motion": "rich"
+          }
+        },
+        "pruned": {
+          "type": "custom:liquid-home-room",
+          "source": "list",
+          "entities": [
+            "light.a",
+            {
+              "entity": "light.b",
+              "name": "B"
+            }
+          ],
+          "config_version": 1
+        }
+      },
+      {
+        "config": {
+          "type": "custom:liquid-home-room",
+          "entities": [
+            "light.a",
+            "cover.hall"
+          ],
+          "domains": [
+            "light"
+          ]
+        },
+        "normalized": {
+          "type": "custom:liquid-home-room",
+          "entities": [
+            "light.a",
+            "cover.hall"
+          ],
+          "domains": [
+            "light"
+          ],
+          "config_version": 1,
+          "source": "list",
+          "exclude": [],
+          "look": {
+            "glass": "theme",
+            "blur": 30,
+            "motion": "rich"
+          }
+        },
+        "pruned": {
+          "type": "custom:liquid-home-room",
+          "entities": [
+            "light.a",
+            "cover.hall"
+          ],
+          "config_version": 1,
+          "source": "list"
+        }
+      }
+    ]
+  }
+}

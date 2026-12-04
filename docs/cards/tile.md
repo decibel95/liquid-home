@@ -1,6 +1,11 @@
 # Tile {#tile}
 
-A compact glass row for one light, cover, fan, media player, sensor or binary sensor: an icon button, name and status, and steppers. A sensor tile shows its value and a small line instead. Type: `custom:liquid-home-tile`. In the card picker it is called "Liquid Home tile".
+A glass row for one light, cover, fan, media player, sensor, binary sensor, switch, helper, script, scene, button, lock or alarm panel: an icon button, name and status, and a slider, steppers or a small line of history. It comes in two sizes, `compact` (one grid row) and `default` (two rows). A sensor tile shows its value and a small line. Type: `custom:liquid-home-tile`. In the card picker it is called "Liquid Home tile".
+
+<img class="light-only" src="/media/tile-compact-light.png" alt="Compact tiles in light glass: sliders, a switch, a script, a scene, locks, alarm panels and a sensor" loading="lazy">
+<img class="dark-only" src="/media/tile-compact-dark.png" alt="Compact tiles in dark glass: sliders, a switch, a script, a scene, locks, alarm panels and a sensor" loading="lazy">
+
+The tiles above are `size: compact`.
 
 <img class="light-only" src="/media/tile-light.png" alt="The tile in light glass" loading="lazy">
 <img class="dark-only" src="/media/tile-dark.png" alt="The tile in dark glass" loading="lazy">
@@ -52,12 +57,29 @@ entity: cover.living_room_window
 
 - The icon is the class icon of the sensor. It is not a button. It is tinted with the colour of its band (see [Sensor card](/cards/sensor#sensor-thresholds)): the neutral for a normal reading, `cool`, `warn` or `alert` for a threshold or a low battery. A binary sensor that is on in a danger class is tinted `alert`, one in another class the neutral, and one that is off is plain.
 - The status line is the value as Home Assistant shows it, for example `14.0 °C`, `Detected` or `Unavailable`. The value is never coloured.
-- A numeric sensor draws a small line of its last `hours_to_show` hours (default 24) where the steppers sit on other tiles. A scrub is only on the [sensor card](/cards/sensor#sensor-scrub). Other sensors draw nothing there.
-- A tap on the name opens the [sensor card](/cards/sensor) as a sheet. `thresholds` and `hours_to_show` on the tile are passed on to it. The sensor card has no write hold.
+- A numeric sensor draws a small line of its last `hours_to_show` hours (default 24), see [Show sparkline](#tile-show-sparkline). A scrub is only on the [sensor card](/cards/sensor#sensor-scrub). Other sensors draw nothing there.
+- A tap on the name opens the [sensor card](/cards/sensor) as a sheet. `thresholds` and `hours_to_show` on the tile are passed on to it. The first rule that matches wins, and no match is the neutral: put the strictest rule first, for example `above: 1200` before `above: 800`. The sensor card has no write hold.
+
+### Switches, helpers, scripts, scenes and buttons {#tile-toggles}
+
+- Domains: `switch`, `input_boolean`, `automation`, `script`, `scene`, `button` and `input_button`. They are compact by default.
+- The icon is a power icon for a switch, input boolean, automation and button, and a play icon for a script and a scene. Its tap does the obvious thing: a switch, input boolean and automation toggle, a button presses, a scene activates, a script runs (and stops while it runs).
+- The status line is the state as Home Assistant words it, for example `On` or `Off`. A button, input button and scene show when they were last used, for example `3 minutes ago`, and `Unknown` before the first press.
+- The icon is tinted while the entity is on, plain while off and grey while unavailable. The tap on the name opens the more-info dialog: these domains have no card of their own.
+
+### Locks {#tile-locks}
+
+- The tile is always compact. The icon shows a closed lock while locked, locking or jammed, and an open lock while unlocked, unlocking, open or opening. The icon is tinted `warn` while the lock is unlocked or open, `alert` while it is jammed, and the neutral otherwise.
+- A tap on the icon of an unlocked lock locks it. The icon of an unavailable lock is disabled and does nothing. In every other state, and for a lock that needs a code, it opens the [lock card](/cards/lock) as a sheet. To unlock with one tap, set `icon_tap_action: toggle`. A lock that needs a code still opens the card. A tap on the name opens the lock card. Hold and double tap do nothing unless you set them.
+
+### Alarm panels {#tile-alarms}
+
+- The tile is always compact and always has the shield icon. The icon is tinted with the neutral while armed, `warn` while arming or pending, `alert` while triggered and plain while disarmed.
+- A tap on the icon or on the name opens the [alarm card](/cards/alarm) as a sheet, where the code is asked when the panel needs one. The tile never sends a code.
 
 ### Tap on the name {#tile-tap}
 
-- Tapping the name and status does what `tap_action` says. By default it opens the card of the entity as a sheet, a modal dialog above the dashboard: the [light card](/cards/light), the [cover card](/cards/cover), the [fan card](/cards/fan) or the [media card](/cards/media). Escape, the close button or a click outside closes it.
+- Tapping the name and status does what `tap_action` says. By default it opens the card of the entity as a sheet, a modal dialog above the dashboard: the [light card](/cards/light), the [cover card](/cards/cover), the [fan card](/cards/fan), the [media card](/cards/media), the [sensor card](/cards/sensor), the [lock card](/cards/lock) or the [alarm card](/cards/alarm). A switch, helper, script, scene or button opens the more-info dialog instead. Escape, the close button or a click outside closes it.
 - The sheet has a history button next to the close button, for lights, covers, fans, media players and sensors alike. It closes the sheet and opens the Home Assistant history for that entity.
 - The tile, the card in its sheet and any other Liquid Home card on the same entity share one writer, so their changes go out together.
 
@@ -65,9 +87,21 @@ entity: cover.living_room_window
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `entity` | required | A `light`, `cover`, `fan`, `media_player`, `sensor` or `binary_sensor` entity |
+| `entity` | required | A `light`, `cover`, `fan`, `media_player`, `sensor`, `binary_sensor`, `switch`, `input_boolean`, `automation`, `script`, `scene`, `button`, `input_button`, `lock` or `alarm_control_panel` entity |
 | `name` | entity name | Name on the tile |
-| `tap_action` | `sheet` | Tap on the name: `sheet` (the card of the entity), `more-info` or `none` |
+| `size` | per domain | `compact` (one grid row, 56 px) or `default` (two rows, 120 px), see [Size](#tile-size) |
+| `controls` | per size | The control of the tile: `slider`, `steps` or `none`, see [Controls](#tile-controls). An object keeps its 0.5 meaning (the options below) |
+| `icon` | domain icon | A Liquid icon name or an `mdi:` name from the [table](#tile-icon) |
+| `icon_type` | `icon` | `icon`, `entity-picture` or `none` |
+| `primary_info` | `name` | First line: `name`, `state`, `last-changed`, `last-updated` or `none` (media players also `title` and `artist`) |
+| `secondary_info` | `state` | Second line, the same values |
+| `show_sparkline` | automatic | Numeric sensors: `true` forces the line on a compact tile, `false` hides it, see [Show sparkline](#tile-show-sparkline) |
+| `tap_action` | `sheet` | Tap on the name: `sheet` (the card of the entity), `more-info` or `none`, or any other action, see [Actions](#tile-actions) |
+| `hold_action` | `none` | Press and hold on the name, see [Actions](#tile-actions) |
+| `double_tap_action` | `none` | Double tap on the name, see [Actions](#tile-actions) |
+| `icon_tap_action` | per domain | Tap on the icon, see [Actions](#tile-actions) |
+| `icon_hold_action` | `none` | Press and hold on the icon. YAML only |
+| `icon_double_tap_action` | `none` | Double tap on the icon. YAML only |
 | `write_hold` | `10` | Seconds a sent value stays on screen while Home Assistant has not reported it back. Passed on to the card in the sheet. At most 3600 |
 | `controls.modes` | what the light supports | Passed on to the light card sheet: `brightness`, `white`, `colour` |
 | `controls.effects` | `true` | Passed on to the light card sheet: the effect chip |
@@ -79,7 +113,7 @@ entity: cover.living_room_window
 | `look` | | `glass`, `blur` and `motion`, see [Theming](/theming) |
 | `config_version` | `1` | Written by the editor |
 
-Card options can sit in the tile config too and are passed on to the sheet it opens: `controls.modes` and `controls.effects` for a light, `controls.presets` for a fan, `controls.sources` and `controls.sound_modes` for a media player. They change only the sheet, not the tile. The tile itself reads `name`, `tap_action`, `write_hold` and `look`, and for a sensor `thresholds` and `hours_to_show`.
+Card options can sit in the tile config too and are passed on to the sheet it opens: `controls.modes` and `controls.effects` for a light, `controls.presets` for a fan, `controls.sources` and `controls.sound_modes` for a media player. They change only the sheet, not the tile. The tile itself reads `name`, `size`, `controls` (as a string), `icon`, `icon_type`, `primary_info`, `secondary_info`, `show_sparkline`, the six action keys, `write_hold` and `look`, and for a sensor `thresholds` and `hours_to_show`.
 
 A sensor tile with colours for its value:
 
@@ -111,7 +145,7 @@ For a sensor, the editor also shows Hours to show (option `hours_to_show`) and t
 
 ### Tap on the name {#tile-tap-action}
 
-Choices: Open card (`sheet`), More info (`more-info`), Nothing (`none`). Default: `sheet`. Option: `tap_action`.
+Choices: Open card (`sheet`), More info (`more-info`) and Nothing (`none`), plus the other actions, see [Actions](#tile-actions). Default: `sheet` where the domain has a card, `more-info` for switches, helpers, scripts, scenes and buttons. Option: `tap_action`.
 
 With `more-info` the tap opens the standard Home Assistant dialog for the entity. With `none` the name is not a button.
 
@@ -122,3 +156,223 @@ Seconds a sent value stays on screen while the entity has not reported it back, 
 ### Look {#tile-look}
 
 Glass, blur and motion. Options: `look.glass`, `look.blur`, `look.motion`. See [Theming](/theming).
+
+### Size {#tile-size}
+
+Choices: Compact (`compact`) and Default (`default`). Option: `size`. The editor hides it for a lock and an alarm panel, which are always compact.
+
+| Size | Height | Grid rows | Layout |
+|------|--------|-----------|--------|
+| `compact` | 56 px | 1 | One row: icon, name and state, and the value on the right from 250 px wide. A slider is a thin bar under the state |
+| `default` | 120 px | 2 | The icon, name and state on top and a row of its own below it: the steppers, the slider or the line of a sensor |
+
+Without `size`, a light, cover, fan, media player, sensor and binary sensor are `default` and every other domain is `compact`, so a config from an earlier version looks as before. Add `size: compact` for a half-height tile. The editor writes `size: compact` when you pick a binary sensor or a switch, helper, script, scene or button, while YAML without `size` keeps a binary sensor at `default`. A name wraps to two lines on a half-width tile. Below 250 px the value on the right of a compact tile moves into the state line (`On, 71%`).
+
+In a sections view the tile tells the grid how big it wants to be. You can still set `grid_options` yourself, and your values win.
+
+| Tile | Columns | Rows | Smallest width (columns) |
+|------|---------|------|--------------------------|
+| `default` | 12 | 2 | 6 |
+| `compact`: light, fan, cover, media player, sensor, lock | 6 | 1 | 6 |
+| `compact`: alarm panel | 8 | 1 | 8 |
+| `compact`: every other domain | 6 | 1 | 4 |
+
+### Controls {#tile-controls}
+
+Choices: Slider (`slider`), Steps (`steps`) and None (`none`). Option: `controls`. It applies to lights (brightness), covers (position) and media players (volume). A fan has steps or none, no slider.
+
+- `steps`: the lower and raise buttons with the value between them. This is the default of a `default` tile.
+- `slider`: a thin bar on a `compact` tile, a horizontal slider in the second row of a `default` tile. Drag it to set the value. The writes go out as on the cards: at most one every 300 ms while you drag, and one when you let go. On a compact tile the whole tile is the drag area: a horizontal drag of 8 px starts it, a vertical move still scrolls the page. The slider is also keyboard operable: arrows move 1 %, Page Up and Page Down 10 %, Home and End go to the ends. A light at 0 % is switched off.
+- `none`: no control. This is the default of a `compact` tile.
+
+Only a `compact` tile with `steps` falls back to `none` below 300 px wide. A `default` tile keeps its steps and its slider at every width, and the thin slider of a compact tile is never hidden.
+
+The older object form (`controls: { modes: [...], effects: false }`) still works and is passed on to the card in the sheet, see [Options](#tile-options). A tile with such an object uses the default control of its size.
+
+### Icon {#tile-icon}
+
+Option: `icon`. A Liquid icon name (for example `bulb`, `fan`, `thermometer`, `lock`) or an `mdi:` name from the table below. A name that is not in the table, or a Liquid name that does not exist, is ignored and the tile shows the icon of its domain. The editor then shows "Unknown icon, using the default". The tile draws its own line icons, so it knows only these names:
+
+| Liquid icon | `mdi:` names |
+|-------------|--------------|
+| `thermometer` | `mdi:thermometer`, `mdi:thermometer-low`, `mdi:thermometer-high`, `mdi:home-thermometer` |
+| `wind` | `mdi:molecule-co2`, `mdi:molecule-co`, `mdi:air-filter`, `mdi:weather-windy` |
+| `bulb` | `mdi:lightbulb`, `mdi:lightbulb-outline`, `mdi:ceiling-light`, `mdi:floor-lamp` |
+| `drop` | `mdi:water`, `mdi:water-percent`, `mdi:water-outline` |
+| `zap` | `mdi:flash`, `mdi:lightning-bolt`, `mdi:power-plug` |
+| `power` | `mdi:power`, `mdi:power-socket-eu` |
+| `fan` | `mdi:fan` |
+| `flame` | `mdi:fire`, `mdi:gas-burner`, `mdi:radiator` |
+| `snow` | `mdi:snowflake`, `mdi:air-conditioner` |
+| `sun` | `mdi:white-balance-sunny`, `mdi:weather-sunny` |
+| `moon` | `mdi:weather-night`, `mdi:sleep` |
+| `house` | `mdi:home`, `mdi:home-outline` |
+| `sofa` | `mdi:sofa` |
+| `lock` | `mdi:lock`, `mdi:lock-outline` |
+| `lockOpen` | `mdi:lock-open`, `mdi:lock-open-variant` |
+| `shield` | `mdi:shield`, `mdi:shield-outline` |
+| `plane` | `mdi:airplane` |
+| `door` | `mdi:door`, `mdi:door-open`, `mdi:door-closed` |
+| `blinds` | `mdi:blinds`, `mdi:window-shutter`, `mdi:roller-shade` |
+| `speaker` | `mdi:speaker`, `mdi:speaker-wireless` |
+| `play` | `mdi:play` |
+| `pause` | `mdi:pause` |
+| `battery` | `mdi:battery`, `mdi:battery-50` |
+| `wifi` | `mdi:wifi`, `mdi:wifi-strength-4` |
+| `gauge` | `mdi:gauge`, `mdi:speedometer` |
+| `personStanding` | `mdi:walk`, `mdi:motion-sensor` |
+| `history` | `mdi:history`, `mdi:clock-outline` |
+| `leaf` | `mdi:leaf`, `mdi:sprout` |
+| `alert` | `mdi:alert`, `mdi:alert-outline` |
+| `volumeX` | `mdi:volume-off`, `mdi:volume-mute` |
+
+The icon the entity has in Home Assistant (a custom icon you set there) goes through the same table.
+
+```yaml
+type: custom:liquid-home-tile
+entity: sensor.kitchen_air_temperature
+icon: mdi:thermometer
+```
+
+### Icon type {#tile-icon-type}
+
+Choices: Icon (`icon`), Entity picture (`entity-picture`) and None (`none`). Default: `icon`. Option: `icon_type`.
+
+- `entity-picture` fills the icon slot with the picture of the entity, for example the cover of a media player. A picture that does not load falls back to the icon.
+- `none` removes the icon slot. The icon actions then do nothing.
+
+### Show sparkline {#tile-show-sparkline}
+
+Choices: Auto (not set), On (`true`) and Off (`false`). Option: `show_sparkline`. Numeric sensors only.
+
+- Auto: a `default` tile draws the line in its second row. A `compact` tile draws a small line on the right from 250 px wide.
+- On: a `compact` tile draws the line from 206 px wide, as long as the name keeps at least 60 px and the whole value fits. Below 206 px it stays hidden.
+- Off: no line, on either size.
+
+The line reads the last `hours_to_show` hours, see [Entity](#tile-entity). A value that is long, for example `1,876.00 kWh`, hides the line first: the value never gets cut.
+
+### Primary info {#tile-primary-info}
+
+Choices: Name (`name`), State (`state`), Last changed (`last-changed`), Last updated (`last-updated`) and None (`none`). A media player also has Title (`title`) and Artist (`artist`). Option: `primary_info`. Default: `name`.
+
+### Secondary info {#tile-secondary-info}
+
+The same choices for the second line. Option: `secondary_info`. Default: `state`. A media player shows the artist and title as its state line by default.
+
+Last changed and last updated read as a relative time, for example `3 minutes ago`, and tick along by themselves.
+
+```yaml
+type: custom:liquid-home-tile
+entity: binary_sensor.front_door
+size: compact
+secondary_info: last-changed
+```
+
+### Actions {#tile-actions}
+
+The tile has six action keys: `tap_action`, `hold_action` and `double_tap_action` on the name and state, and `icon_tap_action`, `icon_hold_action` and `icon_double_tap_action` on the icon. A hold is a press of 500 ms. A double tap is two taps within 250 ms. The single tap waits for that time only when a double tap action is set. The editor has the first four of the six actions below; the icon hold and icon double tap are set in YAML only.
+
+An action is a name or, for the actions that need more, an object as Home Assistant writes them:
+
+| Action | Does | Extra keys |
+|--------|------|------------|
+| `sheet` | Opens the card of the entity in a sheet. A switch, helper, script, scene or button opens more-info | |
+| `more-info` | Opens the Home Assistant dialog | `entity`: another entity |
+| `toggle` | Toggles the entity (a lock locks or unlocks, a button presses, a scene activates) | |
+| `navigate` | Goes to a dashboard path without reloading | `navigation_path`, for example `/lovelace/lights`, `navigation_replace` |
+| `url` | Opens a web address in a new tab | `url_path`: an `http` or `https` address, or a path starting with `/` |
+| `perform-action` | Calls a Home Assistant action (`call-service` also works) | `perform_action` as `domain.service`, `data`, `target` |
+| `none` | Nothing | |
+
+`sheet`, `more-info` and `none` are written as plain words. Every other action is written as an object. A navigation path must stay on your own Home Assistant. Any other address is refused.
+
+Defaults:
+
+| Key | Default |
+|-----|---------|
+| `tap_action` | `sheet` for lights, covers, fans, media players, sensors, binary sensors, locks and alarm panels. `more-info` for switches, helpers, scripts, scenes and buttons |
+| `icon_tap_action` | Toggle for lights, fans, switches, input booleans and automations. Press for buttons. Activate for scenes. Run (and stop while running) for scripts. Cover and media player keep their icon actions. A lock and an alarm panel as described above. A sensor has none: the tap goes to `tap_action` |
+| `hold_action`, `double_tap_action`, `icon_hold_action`, `icon_double_tap_action` | `none` |
+
+An icon tap set to `none` passes the tap on to `tap_action`.
+
+```yaml
+type: custom:liquid-home-tile
+entity: light.kitchen_lights
+tap_action: sheet
+icon_tap_action: { action: toggle }
+hold_action:
+  action: perform-action
+  perform_action: light.turn_on
+  data: { brightness_pct: 100 }
+  confirmation: { text: Full brightness? }
+double_tap_action: { action: navigate, navigation_path: /lovelace/lights }
+```
+
+Do not put a code into the `data` of an action, for example for `alarm_control_panel.alarm_disarm`. Whatever you write there is stored in the dashboard configuration in plain text. The [lock card](/cards/lock) and [alarm card](/cards/alarm) never store a code, so use them for anything that needs one.
+
+The editor shows the action types of Home Assistant that Liquid Home does not run (`assist` and `fire-dom-event`) as Nothing. In YAML they do nothing as well.
+
+#### Confirmation {#tile-confirmation}
+
+Any action except `none` can ask first. Write `confirmation: true`, or an object:
+
+| Key | Description |
+|-----|-------------|
+| `text` | The question. Empty uses the question of Home Assistant |
+| `title` | The title of the panel |
+| `confirm_text` | The label of the OK button |
+| `dismiss_text` | The label of the cancel button |
+| `exemptions` | A list of `user: <user id>`. These users are not asked |
+
+The question opens in the sheet with Cancel and OK. Cancel, Escape, the close button and a tap outside run nothing. In the editor, the Confirmation switch under an action has the text field and a Not asked list of users.
+
+```yaml
+type: custom:liquid-home-tile
+entity: lock.back_door
+hold_action:
+  action: toggle
+  confirmation:
+    text: Unlock the back door?
+    exemptions:
+      - user: 0123456789abcdef0123456789abcdef
+```
+
+### Icon tap {#tile-icon-tap-action}
+
+The action of a tap on the icon. Same choices as [Actions](#tile-actions). Option: `icon_tap_action`. The editor shows it as Icon tap.
+
+### Hold {#tile-hold-action}
+
+The action of a press and hold on the name and state. Option: `hold_action`. Default: nothing.
+
+### Double tap {#tile-double-tap-action}
+
+The action of a double tap on the name and state. Option: `double_tap_action`. Default: nothing. With a double tap action set, a single tap waits 250 ms to see whether a second one follows.
+
+## Moving from card_mod overrides {#tile-card-mod}
+
+Before the tile had sizes, a compact tile took `card_mod` styles that hid the steppers and set heights. They hung on the class names `.tile`, `.power`, `.steps`, `.body`, `.name`, `.sub` and `.lc-spark`. Those names did not change, but you no longer need the styles: remove them, or the old values fight the new layout. The four patterns and their options:
+
+| Old override | What it did | Now |
+|--------------|-------------|-----|
+| A. `.tile { height: 56px }`, `.steps { display: none }`, `.lc-spark { display: none }`, smaller `.name` and `.sub` | A one-row sensor tile without a line | `size: compact` and `show_sparkline: false` |
+| B. `.tile { height: 120px; flex-wrap: wrap }`, `.steps` on its own row, a 6 x 2 tile | A two-row, half-width tile with the steppers below | `size: default` (the default for a light, cover, fan, media player and sensor) and `grid_options: { columns: 6 }` |
+| C. `.tile { height: 56px }`, `.steps { display: none }` | A one-row light tile without steppers | `size: compact`, and `controls: slider` if you want a brightness bar |
+| D. The same as A, with `.lc-spark-tile` placed over the tile on the right | A one-row sensor tile with a line | `size: compact`, with the line on automatically from 250 px wide, or `show_sparkline: true` from 206 px |
+
+Steps to move one tile:
+
+1. Delete the `card_mod:` block of the tile.
+2. Add `size: compact` for a one-row tile. A compact tile in a sections view also takes the right `grid_options` by itself now (6 columns, 1 row), so the `grid_options` rows you added for the override can go. A `default` tile spans 12 columns, 2 rows by default (smallest 6), so for a half-width one keep `grid_options: { columns: 6 }`.
+3. Add `show_sparkline: false` to a sensor tile that must not draw a line.
+4. Add `controls: slider` to a light, cover or media player tile that needs a bar on one row.
+
+```yaml
+type: custom:liquid-home-tile
+entity: sensor.living_room_temperature
+size: compact
+show_sparkline: false
+thresholds:
+  - { above: 22, colour: warn }
+```

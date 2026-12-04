@@ -260,8 +260,16 @@ export class LiquidHomeMediaCard extends LitElement {
     if (Math.abs(this._clock.now - Date.now() - lead) > 500) this._view = view();
     const v = this._view;
     this._art.set(v.artwork ?? undefined);
-    if (this._menu && !this._chips(v).some((c) => c.key === this._menu)) this._menu = null;
+    if (this._menu && !this._chips(v).some((c) => c.key === this._menu)) {
+      // The chip of the open menu is gone: when focus was in it, it moves to the chips row or the card (BH-D 9).
+      const active = this.shadowRoot?.activeElement ?? null;
+      if (active && (active.closest('.mpanel') || active === this._chipEl(this._menu))) this._focusLost = true;
+      this._menu = null;
+    }
   }
+
+  /** The menu closed because its chip vanished while focus was inside it: updated() moves focus to a surviving element. */
+  private _focusLost = false;
 
   /** The readout fit (re-checked when the body changes size), and focus into a menu that just opened. */
   protected override updated(): void {
@@ -275,6 +283,10 @@ export class LiquidHomeMediaCard extends LitElement {
       }
     }
     this._fit(false);
+    if (this._focusLost) {
+      this._focusLost = false;
+      (this.renderRoot.querySelector<HTMLElement>('.chips') ?? this.renderRoot.querySelector<HTMLElement>('section.lc'))?.focus({ preventScroll: true });
+    }
     if (this._focusMenu) {
       this._focusMenu = false;
       const rows = [...this.renderRoot.querySelectorAll<HTMLElement>('.mitem')];
@@ -356,14 +368,15 @@ export class LiquidHomeMediaCard extends LitElement {
       list: string[];
     }[] = [];
     if (this._offLayout(v)) return out;
-    if (cfg.controls.sources && v.can.source && v.sources.length)
+    // P5-CHO-33/34: a chip with no value (null or empty string) is not drawn; the row goes when no chip is left.
+    if (cfg.controls.sources && v.can.source && v.sources.length && v.source)
       out.push({
         key: 'source',
         label: t(hass, 'media.chip.source'),
         value: v.source,
         list: v.sources,
       });
-    if (cfg.controls.sound_modes && v.can.soundMode && v.soundModes.length)
+    if (cfg.controls.sound_modes && v.can.soundMode && v.soundModes.length && v.soundMode)
       out.push({
         key: 'soundMode',
         label: t(hass, 'media.chip.soundMode'),
@@ -388,7 +401,7 @@ export class LiquidHomeMediaCard extends LitElement {
     const v = this._view;
     if (!v) {
       const name = cfg.name || cfg.entity;
-      return html`<section class="lc rim g-${glass}" style=${styleMap(vars)} aria-label=${name}>
+      return html`<section class="lc rim g-${glass}" style=${styleMap(vars)} tabindex="-1" aria-label=${name}>
         <h2>${name}</h2>
         <div class="unavailable">${t(hass, 'media.card.entityNotFound', { entity: cfg.entity })}</div>
       </section>`;
@@ -397,7 +410,7 @@ export class LiquidHomeMediaCard extends LitElement {
     const colour = tone(PALETTE.neutral, glass);
     const error = (this._lease.current as (MediaWriter & { error?: string | null }) | undefined)?.error;
     const off = this._offLayout(v);
-    return html`<section class="lc rim g-${glass} m-${cfg.look.motion}" style=${styleMap(vars)} aria-label=${name}>
+    return html`<section class="lc rim g-${glass} m-${cfg.look.motion}" style=${styleMap(vars)} tabindex="-1" aria-label=${name}>
       ${renderArtwork(this._art, { motion: cfg.look.motion })} ${this._renderHeader(v, name, colour)} ${off ? nothing : this._renderBody(v, name, colour)}
       ${this._renderRow(v, colour)} ${this._renderChips(v, name)} ${error ? html`<div class="alert" role="alert">${error}</div>` : nothing}
     </section>`;
@@ -704,7 +717,7 @@ export class LiquidHomeMediaCard extends LitElement {
     const hass = this.hass;
     const open = chips.find((c) => c.key === this._menu);
     // Two siblings returned as a list: happy-dom 15 drops a part placed after a closing tag at a template's top level.
-    const row = html`<div class="chips" style=${styleMap({ gridTemplateColumns: `repeat(${chips.length}, minmax(0, 1fr))` })}>
+    const row = html`<div class="chips" style=${styleMap({ gridTemplateColumns: `repeat(${chips.length}, minmax(0, 1fr))` })} tabindex="-1">
       ${chips.map((c) => {
         const expanded = c.key === this._menu;
         return html`<button
@@ -812,7 +825,9 @@ export class LiquidHomeMediaCard extends LitElement {
       case 'End':
         return move(rows.length - 1);
       case 'Escape':
+        // The first Escape closes the menu only; the sheet around the card closes on the second (D-14, BH-D 2).
         e.preventDefault();
+        e.stopPropagation();
         return this._closeMenu();
       case 'Tab':
         // Focus goes to the chip first, so the browser's own Tab moves on from there (the menu rows are removed).

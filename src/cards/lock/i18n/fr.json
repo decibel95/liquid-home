@@ -1,0 +1,18 @@
+{
+  "card": {
+    "name": "Carte verrou",
+    "description": "Carte en verre pour un verrou : son état et un bouton Verrouiller ou Déverrouiller, avec un bouton Ouvrir la porte pour les verrous qui peuvent ouvrir.",
+    "loading": "Chargement",
+    "entityNotFound": "Entité introuvable : {entity}"
+  },
+  "aria": "Verrou {name}",
+  "lock": "Verrouiller",
+  "unlock": "Déverrouiller",
+  "open": "Ouvrir la porte",
+  "reallyOpen": "Ouvrir ?",
+  "done": "Fait",
+  "code": "Code",
+  "updated": "Mis à jour {time}",
+  "updatedDate": "Mis à jour {date}, {time}",
+  "stateLive": "État de {name}"
+}

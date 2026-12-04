@@ -38,10 +38,6 @@
   "row": {
     "group": "Afspeelbediening"
   },
-  "step": {
-    "up": "Volume omhoog",
-    "down": "Volume omlaag"
-  },
   "chip": {
     "source": "Bron",
     "soundMode": "Geluidsmodus"

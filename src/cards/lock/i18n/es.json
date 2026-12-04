@@ -1,0 +1,18 @@
+{
+  "card": {
+    "name": "Tarjeta de cerradura",
+    "description": "Tarjeta de cristal para una cerradura: su estado y un botón Bloquear o Desbloquear, con un botón Abrir puerta para las cerraduras que pueden abrir.",
+    "loading": "Cargando",
+    "entityNotFound": "Entidad no encontrada: {entity}"
+  },
+  "aria": "Cerradura {name}",
+  "lock": "Bloquear",
+  "unlock": "Desbloquear",
+  "open": "Abrir puerta",
+  "reallyOpen": "¿Abrir?",
+  "done": "Hecho",
+  "code": "Código",
+  "updated": "Actualizado {time}",
+  "updatedDate": "Actualizado {date}, {time}",
+  "stateLive": "Estado de {name}"
+}

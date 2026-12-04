@@ -212,37 +212,43 @@ describe('light card editor', () => {
 
 describe('tile editor', () => {
   const base = { type: CARD_TYPES.tile, entity: 'light.ceiling_lights' };
+  const select = (el: AnyEl, label: string) => $$(el, 'select').find((x) => x.getAttribute('aria-label') === label) as HTMLSelectElement;
+  /** The option the editor marks selected (happy-dom does not always move selectedness to a later `selected` option). */
+  const shown = (s: HTMLSelectElement) => text([...s.options].find((o) => o.hasAttribute('selected')) ?? s.selectedOptions[0]);
 
-  it('Setup, tap, write hold and Look with docs links, in the Liquid Climate tile order', async () => {
+  it('Setup, the tile options, the write hold, the four actions and Look with docs links, in plan 2.11 order', async () => {
     const { el } = await mount(TAGS.tileEditor, base);
-    expect(helpLinks(el)).toEqual([
-      `${DOCS_URL}/cards/tile#tile-entity`,
-      `${DOCS_URL}/cards/tile#tile-tap-action`,
-      `${DOCS_URL}/cards/tile#tile-write-hold`,
-      `${DOCS_URL}/cards/tile#tile-look`,
-    ]);
-    const tap = $$(el, '.seg[role="radiogroup"]')[0];
-    expect([...tap.querySelectorAll('button')].map(text)).toEqual(['Open card', 'More info', 'Nothing']);
-    expect(tap.querySelector('[aria-checked="true"]')!.textContent!.trim()).toBe('Open card');
+    expect(helpLinks(el)).toEqual(
+      ['entity', 'size', 'controls', 'icon', 'icon-type', 'primary-info', 'secondary-info', 'write-hold', 'tap-action', 'icon-tap-action', 'hold-action', 'double-tap-action', 'look'].map(
+        (s) => `${DOCS_URL}/cards/tile#tile-${s}`,
+      ),
+    );
+    const tap = select(el, 'Tap');
+    expect([...tap.options].map(text)).toEqual(['Open card', 'More info', 'Toggle', 'Navigate', 'URL', 'Perform action', 'Nothing']);
+    expect(shown(tap)).toBe('Open card');
+    expect(shown(select(el, 'Icon tap'))).toBe('Default');
+    expect(shown(select(el, 'Hold'))).toBe('Nothing');
+    expect(shown(select(el, 'Size'))).toBe('Default');
+    expect(shown(select(el, 'Controls'))).toBe('Steps');
   });
 
-  it('tap_action: sheet is the default; more-info and none are written', async () => {
+  it('tap_action: sheet is the default; more-info and none are written as bare strings (D-28)', async () => {
     const { el, last } = await mount(TAGS.tileEditor, base);
-    await click(el, button(el, 'More info'));
+    await change(el, select(el, 'Tap'), 'more-info');
     expect(last()).toEqual({
       ...base,
       tap_action: 'more-info',
       config_version: 1,
     });
-    await click(el, button(el, 'Nothing'));
+    await change(el, select(el, 'Tap'), 'none');
     expect(last().tap_action).toBe('none');
-    await click(el, button(el, 'Open card'));
+    await change(el, select(el, 'Tap'), 'sheet');
     expect(last()).toEqual({ ...base, config_version: 1 });
   });
 
   it('saves type first, whatever the order of the incoming keys', async () => {
     const { el, last } = await mount(TAGS.tileEditor, { entity: 'light.ceiling_lights', type: CARD_TYPES.tile });
-    await click(el, button(el, 'More info'));
+    await change(el, select(el, 'Tap'), 'more-info');
     expect(Object.keys(last())[0]).toBe('type');
   });
 
@@ -265,20 +271,31 @@ describe('tile editor', () => {
 
 describe('badge editor', () => {
   const base = { type: CARD_TYPES.badge, entity: 'light.ceiling_lights' };
+  const select = (el: AnyEl, label: string) => $$(el, 'select').find((x) => x.getAttribute('aria-label') === label) as HTMLSelectElement;
 
-  it('Setup, icon only, tap and Look, tap starting with More info (the badge default)', async () => {
+  it('Setup, icon only, the three actions and Look, tap starting with More info (the badge default, D-29)', async () => {
     const { el } = await mount(TAGS.badgeEditor, base);
-    expect(helpLinks(el)).toEqual([`${DOCS_URL}/cards/badge#badge-entity`, `${DOCS_URL}/cards/badge#badge-tap-action`, `${DOCS_URL}/cards/badge#badge-look`]);
-    const tap = $$(el, '.seg[role="radiogroup"]')[0];
-    expect([...tap.querySelectorAll('button')].map(text)).toEqual(['More info', 'Open card', 'Nothing']);
-    expect(text(tap.querySelector('[aria-checked="true"]')!)).toBe('More info');
+    expect(helpLinks(el)).toEqual([
+      `${DOCS_URL}/cards/badge#badge-entity`,
+      `${DOCS_URL}/cards/badge#badge-tap-action`,
+      `${DOCS_URL}/cards/badge#badge-tap-action`,
+      `${DOCS_URL}/cards/badge#badge-tap-action`,
+      `${DOCS_URL}/cards/badge#badge-look`,
+    ]);
+    const tap = select(el, 'Tap');
+    expect([...tap.options].map(text)).toEqual(['More info', 'Open card', 'Toggle', 'Navigate', 'URL', 'Perform action', 'Nothing']);
+    const shown = (x: HTMLSelectElement) => text([...x.options].find((o) => o.hasAttribute('selected'))!);
+    expect(shown(tap)).toBe('More info');
+    expect(shown(select(el, 'Hold'))).toBe('Nothing');
+    expect(shown(select(el, 'Double tap'))).toBe('Nothing');
+    expect(select(el, 'Icon tap')).toBeUndefined();
   });
 
   it('icon_only and tap_action are written only when not the default', async () => {
     const { el, last } = await mount(TAGS.badgeEditor, base);
     await click(el, switchFor(el, 'Icon only'));
     expect(last()).toEqual({ ...base, icon_only: true, config_version: 1 });
-    await click(el, button(el, 'Open card'));
+    await change(el, select(el, 'Tap'), 'sheet');
     expect(last()).toEqual({
       ...base,
       icon_only: true,
@@ -286,7 +303,7 @@ describe('badge editor', () => {
       config_version: 1,
     });
     await click(el, switchFor(el, 'Icon only'));
-    await click(el, button(el, 'More info'));
+    await change(el, select(el, 'Tap'), 'more-info');
     expect(last()).toEqual({ ...base, config_version: 1 });
   });
 
@@ -296,6 +313,8 @@ describe('badge editor', () => {
       entity: 'light.kitchen_lights',
       name: 'Kitchen',
       tap_action: 'none',
+      hold_action: { action: 'toggle' },
+      double_tap_action: { action: 'navigate', navigation_path: '/lovelace/lights' },
       icon_only: true,
       look: { glass: 'dark' },
       config_version: 1,
@@ -655,7 +674,7 @@ describe('fan card editor', () => {
     const sw = switchFor(el, 'Presets');
     expect(sw.getAttribute('aria-checked')).toBe('true');
     expect(sw.disabled).toBe(false);
-    expect(text(sw.parentElement!)).toContain('2 presets');
+    expect(text(sw.parentElement!)).toContain('Available: 2');
     await click(el, sw);
     expect(last()).toEqual({ ...base, controls: { presets: false }, config_version: 1 });
     await click(el, switchFor(el, 'Presets'));
@@ -745,8 +764,8 @@ describe('media card editor (plan 2.9.2)', () => {
       expect(sw.getAttribute('aria-checked')).toBe('true');
       expect(sw.disabled).toBe(false);
     }
-    expect(text(sources.parentElement!)).toContain('2 sources');
-    expect(text(modes.parentElement!)).toContain('2 sound modes');
+    expect(text(sources.parentElement!)).toContain('Available: 2');
+    expect(text(modes.parentElement!)).toContain('Available: 2');
     await click(el, sources);
     expect(last()).toEqual({ ...base, controls: { sources: false }, config_version: 1 });
     await click(el, switchFor(el, 'Sound modes'));
@@ -760,7 +779,7 @@ describe('media card editor (plan 2.9.2)', () => {
     // The TV: five sources, no sound modes.
     const { el } = await mount(TAGS.mediaEditor, { ...base, entity: 'media_player.lh_fixture_tv_sources', controls: { sound_modes: true } }, hass());
     await click(el, button(el, 'Controls'));
-    expect(text(switchFor(el, 'Sources').parentElement!)).toContain('5 sources');
+    expect(text(switchFor(el, 'Sources').parentElement!)).toContain('Available: 5');
     const modes = switchFor(el, 'Sound modes');
     expect(modes.getAttribute('aria-checked')).toBe('false');
     expect(modes.disabled).toBe(true);
@@ -923,6 +942,8 @@ describe('every editor', () => {
     [TAGS.fanEditor, { type: CARD_TYPES.fan, entity: 'fan.lh_fixture_ten' }],
     [TAGS.sensorEditor, { type: CARD_TYPES.sensor, entity: 'sensor.outside_temperature', thresholds: [{ below: 5, colour: 'cool' }] }],
     [TAGS.deviceEditor, { type: CARD_TYPES.device, device: 'dev_light.ceiling_lights' }],
+    [TAGS.lockEditor, { type: CARD_TYPES.lock, entity: 'lock.front_door' }],
+    [TAGS.alarmEditor, { type: CARD_TYPES.alarm, entity: 'alarm_control_panel.security' }],
   ];
   it.each(editors)('%s does not save anything on setConfig', async (tag, cfg) => {
     const { fired } = await mount(tag, cfg);
@@ -978,5 +999,24 @@ describe('every editor', () => {
     const Cls = customElements.get(tag) as unknown as { styles: unknown };
     const { editorStyles } = await import('@decibel95/liquid-core');
     expect(Cls.styles).toBe(editorStyles);
+  });
+});
+
+describe('alarm card editor (FX-H1 E1)', () => {
+  const panel = (id: string, supported_features: number) => ({
+    entity_id: id,
+    state: 'disarmed',
+    attributes: { friendly_name: id, supported_features },
+    last_changed: '',
+    last_updated: '',
+    context: {},
+  });
+  it('a new panel starts from all of its modes: the old modes option is not carried to another panel', async () => {
+    const base = makeHass().hass;
+    const hass = { ...base, states: { ...base.states, 'alarm_control_panel.a': panel('alarm_control_panel.a', 63), 'alarm_control_panel.b': panel('alarm_control_panel.b', 2) } } as unknown as HomeAssistant;
+    const { el, last } = await mount(TAGS.alarmEditor, { type: CARD_TYPES.alarm, entity: 'alarm_control_panel.a', modes: ['armed_night', 'armed_home'] }, hass);
+    await change(el, $$(el, 'select')[0] as HTMLSelectElement, 'alarm_control_panel.b');
+    expect(last().entity).toBe('alarm_control_panel.b');
+    expect('modes' in last()).toBe(false);
   });
 });

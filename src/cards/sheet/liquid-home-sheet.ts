@@ -1,10 +1,23 @@
-import { html, nothing, svg, type PropertyValues } from 'lit';
-import { ICONS, LiquidSheetBase, WriterLease, type HomeAssistant, type SheetConfig, type SheetOwner, type Vars } from '@decibel95/liquid-core';
+import { adoptStyles, html, nothing, render, svg, type PropertyValues } from 'lit';
+import {
+  ICONS,
+  LiquidSheetBase,
+  WriterLease,
+  confirmStyles,
+  glassTokens,
+  renderConfirm,
+  type ConfirmOptions,
+  type HomeAssistant,
+  type SheetConfig,
+  type SheetOwner,
+  type Vars,
+} from '@decibel95/liquid-core';
 import { TAGS } from '../../const';
 import { t } from '../../i18n';
 import { defaultLook } from '../../config';
 import type { LightCardConfig, LightMode } from '../light/config';
 import { MEDIA_FEATURE, mediaView, mediaWriters, type MediaViewOptions, type MediaWriter } from '../../media';
+import { enterSheetHistory, leaveSheetHistory, type SheetEntry } from './history';
 
 /** What the light card must offer the sheet: Lovelace's setConfig, a hass property and the pill mode to open in. */
 type LightCardElement = HTMLElement & {
@@ -15,11 +28,38 @@ type LightCardElement = HTMLElement & {
   inSheet?: boolean;
 };
 
-/** The card a sheet hosts for an entity: the cover, fan, media and sensor cards by domain, the light card otherwise (plan 2.10, 2.9, 2.8). */
-export function sheetCardTag(entity: string): string {
+/** The Liquid card of each domain the sheet hosts (plan 2.10, 2.9, 2.8; lock and alarm D-13). */
+const SHEET_CARDS: Readonly<Record<string, string>> = {
+  light: TAGS.light,
+  cover: TAGS.cover,
+  fan: TAGS.fan,
+  media_player: TAGS.media,
+  sensor: TAGS.sensor,
+  binary_sensor: TAGS.sensor,
+  lock: TAGS.lock,
+  alarm_control_panel: TAGS.alarm,
+};
+
+/**
+ * The card a sheet hosts for an entity, by its domain; undefined for a domain without a Liquid card (the toggle
+ * domains): `sheet` on those runs HA more-info instead, no domain falls to the light card (D-13).
+ */
+export function sheetCardTag(entity: string): string | undefined {
   const domain = entity.split('.')[0];
-  if (domain === 'sensor' || domain === 'binary_sensor') return TAGS.sensor;
-  return domain === 'cover' ? TAGS.cover : domain === 'fan' ? TAGS.fan : domain === 'media_player' ? TAGS.media : TAGS.light;
+  return Object.prototype.hasOwnProperty.call(SHEET_CARDS, domain) ? SHEET_CARDS[domain] : undefined;
+}
+
+/** A confirm on the sheet: its words, the answer to give, and the card it replaced (restored on the answer). */
+interface Ask {
+  owner: SheetOwner;
+  opts: ConfirmOptions;
+  resolve: (ok: boolean) => void;
+  returnTo: HTMLElement | null;
+  /** The card that was open when the confirm came: swapped out, restored on the answer (a confirm stacks nothing). */
+  card?: { owner: SheetOwner; config: LightCardConfig; returnTo: HTMLElement | null };
+  /** The history entry of a confirm stacked on a card, so back answers the confirm and keeps the card. */
+  entry?: SheetEntry;
+  content?: HTMLElement;
 }
 
 const isMedia = (entity: string | undefined): boolean => !!entity && entity.startsWith('media_player.');
@@ -39,27 +79,77 @@ const asSheetConfig = (config: LightCardConfig): LightCardConfig & SheetConfig =
  * glass, the backdrop, the open animation (none under reduced motion or look.motion minimal) and Close in the
  * card's header (slot "header-action"). Opened with core openFor(): the card follows its owner's hass, takes the
  * owner's --lc-radius and --lc-blur, and the sheet closes when the owner leaves the page (a synchronous move keeps it).
- * The cover and fan cards are hosted the same way (by the entity's domain). The card is created by tag name, so this module never imports it. One sheet serves the document (open.ts).
+ * The cover, fan, media, sensor, lock and alarm cards are hosted the same way (by the entity's domain). The card is
+ * created by tag name, so this module never imports it. One sheet serves the document (open.ts).
+ *
+ * Confirm mode (plan 2.10, D-6): confirm() shows core's confirm panel in the same sheet instead of a card. A confirm
+ * while a card is open stacks nothing: the card view is replaced and comes back on the answer.
+ * Browser back closes the sheet or answers a confirm (LV-2, D-14): each open layer owns one history entry (history.ts).
  */
 export class LiquidHomeSheet extends LiquidSheetBase<LightCardConfig & SheetConfig> {
+  /** The card owner (the tile, badge or room card that opened the card). */
   private _owner?: SheetOwner;
+  /** Whose hass the open content follows: the card owner, or the element that asked for a confirm. */
+  private _hassFrom?: SheetOwner;
   private _entity?: string;
+  /** The config of the hosted card, kept to restore the card after a stacked confirm. */
+  private _card?: LightCardConfig;
   /** The tag of the card being created, picked from the entity's domain in openFor. */
   private _tag: string = TAGS.light;
   /** The pill mode for the card being created (the room's White and Colour buttons); not stored anywhere. */
   private _mode?: LightMode;
   /** Where focus returns on close, kept so a cross-domain reconfigure can reopen with it. */
   private _focusBack?: HTMLElement | null;
+  /** The history entry of the open sheet (the card's, or a lone confirm's). */
+  private _entry?: SheetEntry;
+  /** The confirm shown, while the sheet is in confirm mode. */
+  private _ask?: Ask;
+  /** True while the content swaps between a card and a confirm: that close is not the sheet closing. */
+  private _swap = false;
   /** The shared media writer behind Shuffle and Repeat (acquired while a media sheet is open, released on close). */
   private readonly _lease = new WriterLease<MediaWriter>(mediaWriters, () => this.requestActions());
 
+  constructor() {
+    super();
+    // The sheet sits in document.body, a sibling of <home-assistant>, which only listens on itself: a hosted card's
+    // more-info or toast request is passed on to it (BH-D 1).
+    this.addEventListener('hass-more-info', this._forward);
+    this.addEventListener('hass-notification', this._forward);
+  }
+
+  /** Re-dispatch a hosted card's HA request on <home-assistant>; more-info closes the sheet first (HA's dialog would open behind the modal). */
+  private readonly _forward = (e: Event): void => {
+    const ha = document.querySelector('home-assistant');
+    if (!ha || e.target === ha) return;
+    e.stopPropagation();
+    if (e.type === 'hass-more-info' && this.isOpen) this.close();
+    ha.dispatchEvent(new CustomEvent(e.type, { detail: (e as CustomEvent).detail, bubbles: true, composed: true }));
+  };
+
   protected override createContent(): HTMLElement {
+    const ask = this._ask;
+    if (ask && !ask.content) return (ask.content = this._confirmContent(ask));
     const card = document.createElement(this._tag) as LightCardElement;
     if (this._mode) card.setPillMode?.(this._mode);
     return card;
   }
 
+  /**
+   * The confirm panel's content: a plain element whose shadow root renders core renderConfirm with glassTokens and
+   * confirmStyles (no new custom element, D-6). The sheet's own slotted Close goes into its light DOM, where no slot
+   * shows it: the panel has its own round close button.
+   */
+  private _confirmContent(ask: Ask): HTMLElement {
+    const el = document.createElement('div');
+    el.className = 'confirm';
+    const root = el.attachShadow({ mode: 'open' });
+    adoptStyles(root, [glassTokens, confirmStyles]);
+    render(renderConfirm(ask.opts, (ok) => this._answer(ask, ok)), root);
+    return el;
+  }
+
   protected override applyConfig(content: HTMLElement, config: LightCardConfig & SheetConfig): void {
+    if (content === this._ask?.content) return;
     // Every hosted card is told it is in the sheet (harmless for cards without the property): the media card hides its History button.
     (content as LightCardElement).inSheet = true;
     (content as LightCardElement).setConfig?.(config as unknown as Record<string, unknown>);
@@ -101,12 +191,60 @@ export class LiquidHomeSheet extends LiquidSheetBase<LightCardConfig & SheetConf
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     const entity = this._entity;
-    if (isMedia(entity) && changed.has('hass') && this.hass && this.isOpen) this._lease.get(entity!).observe(this.hass);
+    if (isMedia(entity) && changed.has('hass') && this.hass && this.isOpen && !this._ask) this._lease.get(entity!).observe(this.hass);
   }
 
-  /** The sheet closed by any path (also a native-only dialog close): release the media writer. */
+  /**
+   * The content closed by any path (Close, Escape, the backdrop, History, a native-only dialog close, owner removal,
+   * browser back): release the media writer; a confirm is answered false (a stacked one brings its card back); a sheet
+   * that is really gone gives up its history entry.
+   */
   protected override onClosed(): void {
     this._lease.release();
+    if (this._swap) return;
+    if (this._ask) this._answer(this._ask, false);
+    if (!this.isOpen) this._end();
+  }
+
+  /** The sheet is closed for good: drop its history entry (popped unless back already left it) and its owner. */
+  private _end(): void {
+    if (this._entry) leaveSheetHistory(this._entry);
+    this._entry = undefined;
+    this._owner = undefined;
+    this._hassFrom = undefined;
+    this._card = undefined;
+  }
+
+  /** Browser back left the sheet's entry: close without popping again. */
+  private _leftByBack(): void {
+    this._entry = undefined;
+    this.close();
+  }
+
+  /** Close the current content as part of a swap (card to confirm, confirm back to card, another domain's card). */
+  private _swapOut(): void {
+    this._swap = true;
+    try {
+      super.close();
+    } finally {
+      this._swap = false;
+    }
+  }
+
+  /** The answer to `ask` (once): resolve it, then close the sheet, or bring back the card it replaced. */
+  private _answer(ask: Ask, ok: boolean, byBack = false): void {
+    if (this._ask !== ask) return;
+    this._ask = undefined;
+    ask.resolve(ok);
+    const card = ask.card;
+    if (!card) {
+      if (this.isOpen) this.close();
+      return;
+    }
+    if (ask.entry && !byBack) leaveSheetHistory(ask.entry);
+    if (this.isOpen) this._swapOut();
+    if (this.isConnected && card.owner.isConnected) void this._openCard(card.owner, card.config, card.returnTo, undefined, false);
+    if (!this.isOpen) this._end();
   }
 
   /** Product strings (core, product and card layers), so Close is in the user's language like the cards. */
@@ -114,36 +252,76 @@ export class LiquidHomeSheet extends LiquidSheetBase<LightCardConfig & SheetConf
     return t(this.hass, key, vars);
   }
 
-  /**
-   * Open the light card for `config` on behalf of `owner` (core openFor); focus returns to `returnTo` on close.
-   * `mode` opens the card in that pill mode. An owner without hass (the page itself) uses HA's page hass.
-   */
-  override async openFor(owner: SheetOwner, config: LightCardConfig, returnTo?: HTMLElement | null, mode?: LightMode): Promise<void> {
-    if (this.isOpen) return;
+  /** An owner without hass (the page itself) uses HA's page hass. */
+  private _adoptHass(owner: SheetOwner): void {
+    this._hassFrom = owner;
     if (!owner.hass) {
       const hass = pageHass();
       if (hass) this.hass = hass;
     }
+  }
+
+  /**
+   * Open the card of the entity's domain for `config` on behalf of `owner` (core openFor); focus returns to `returnTo`
+   * on close. `mode` opens the light card in that pill mode. An owner without hass (the page itself) uses HA's page
+   * hass. A domain without a Liquid card opens nothing (open.ts runs more-info for it, D-13). The open sheet gets one
+   * history entry, so browser back closes it.
+   */
+  override async openFor(owner: SheetOwner, config: LightCardConfig, returnTo?: HTMLElement | null, mode?: LightMode): Promise<void> {
+    if (this.isOpen || !sheetCardTag(config.entity)) return;
+    await this._openCard(owner, config, returnTo ?? owner, mode, true);
+  }
+
+  private async _openCard(owner: SheetOwner, config: LightCardConfig, returnTo: HTMLElement | null, mode: LightMode | undefined, withEntry: boolean): Promise<void> {
+    this._adoptHass(owner);
     this._owner = owner;
     this._entity = config.entity;
-    this._tag = sheetCardTag(config.entity);
+    this._card = config;
+    this._tag = sheetCardTag(config.entity) ?? TAGS.light;
     this._mode = mode;
-    this._focusBack = returnTo ?? owner;
+    this._focusBack = returnTo;
     // open() creates the content before its first await, so the mode is only read for this card.
-    const opening = super.openFor(owner, asSheetConfig(config), returnTo ?? owner);
+    const opening = super.openFor(owner, asSheetConfig(config), returnTo);
     this._mode = undefined;
+    if (withEntry && this.isOpen && !this._entry) this._entry = enterSheetHistory(() => this._leftByBack());
     await opening;
+  }
+
+  /**
+   * Confirm mode (plan 2.10, 2.1.3): ask `opts` in the sheet, on behalf of `owner` (it follows the owner's hass and
+   * closes when the owner leaves). Resolves true on OK; false on Cancel, the panel's close button, Escape, the
+   * backdrop, browser back and owner removal. Focus starts on Cancel and returns to `returnTo` (the element that
+   * started the action). A confirm while a card is open replaces the card view and restores it on the answer (back
+   * answers the confirm and keeps the card); a confirm while another is open resolves false at once.
+   */
+  confirm(owner: SheetOwner, opts: ConfirmOptions, returnTo: HTMLElement | null = owner, look?: SheetConfig['look']): Promise<boolean> {
+    if (this._ask) return Promise.resolve(false);
+    return new Promise<boolean>((resolve) => {
+      const ask: Ask = { owner, opts, resolve, returnTo };
+      this._ask = ask;
+      if (this.isOpen && this._owner && this._card) {
+        ask.card = { owner: this._owner, config: this._card, returnTo: this._focusBack ?? null };
+        this._swapOut();
+        ask.entry = enterSheetHistory(() => this._answer(ask, false, true));
+      }
+      this._adoptHass(owner);
+      const config = { entity: '', name: opts.title, look: { ...defaultLook, ...(look ?? {}) } } as unknown as LightCardConfig & SheetConfig;
+      const opening = super.openFor(owner, config, returnTo);
+      if (!this.isOpen) {
+        // Nothing to ask in (no hass): the action does not run.
+        this._answer(ask, false);
+        return;
+      }
+      if (!ask.card && !this._entry) this._entry = enterSheetHistory(() => this._leftByBack());
+      void opening.then(() => {
+        if (this._ask === ask) ask.content?.shadowRoot?.querySelector<HTMLButtonElement>('button.cancel')?.focus();
+      });
+    });
   }
 
   /** Core follows the owner's hass once per frame; an owner without one follows HA's page hass instead. */
   override pushHass(hass: HomeAssistant | undefined): void {
-    super.pushHass(hass ?? (this._owner && !this._owner.hass ? pageHass() : undefined));
-  }
-
-  override close(): void {
-    super.close();
-    this._owner = undefined;
-    this._lease.release();
+    super.pushHass(hass ?? (this._hassFrom && !this._hassFrom.hass ? pageHass() : undefined));
   }
 
   override disconnectedCallback(): void {
@@ -154,32 +332,58 @@ export class LiquidHomeSheet extends LiquidSheetBase<LightCardConfig & SheetConf
 
   /** The owner's config changed while open: the card follows it. Other owners are ignored. */
   reconfigureFor(owner: HTMLElement, config: LightCardConfig): void {
+    const card = this._ask?.card;
+    if (card && card.owner === owner) {
+      // A confirm stands in for this card: it comes back with the new config.
+      card.config = config;
+      return;
+    }
     if (this.owner !== owner) return;
-    // Another domain needs another hosted card: close and reopen for the same owner (focus return kept, V9 follow-up 8).
-    if (sheetCardTag(config.entity) !== this._tag) {
-      const returnTo = this._focusBack;
-      this.close();
-      if (!owner.isConnected) return;
-      this.openFor(owner as SheetOwner, config, returnTo).catch(() => undefined);
+    const tag = sheetCardTag(config.entity);
+    if (tag !== this._tag) {
+      // Another domain needs another hosted card: swap it in the same sheet and history entry (focus return kept,
+      // V9 follow-up 8). A domain without a Liquid card closes the sheet.
+      if (!tag) {
+        this.close();
+        return;
+      }
+      const returnTo = this._focusBack ?? null;
+      this._swapOut();
+      if (owner.isConnected) void this._openCard(owner as SheetOwner, config, returnTo, undefined, false);
+      if (!this.isOpen) this._end();
       return;
     }
     this._entity = config.entity;
+    this._card = config;
     this.reconfigure(asSheetConfig(config));
   }
 
-  /** Close when `owner` opened the sheet. */
+  /** Close when `owner` opened the sheet (also when a confirm stands in for its card). */
   closeFor(owner: HTMLElement): void {
+    const ask = this._ask;
+    if (ask?.card?.owner === owner) {
+      if (ask.entry) leaveSheetHistory(ask.entry);
+      ask.card = undefined;
+      ask.entry = undefined;
+      this.close();
+      return;
+    }
     if (this.owner === owner) this.close();
   }
 
-  /** The card that opened the sheet, while it is open. */
+  /** The card that opened the sheet, while it shows that card (undefined in confirm mode). */
   get owner(): HTMLElement | undefined {
-    return this.isOpen ? this._owner : undefined;
+    return this.isOpen && !this._ask ? this._owner : undefined;
   }
 
-  /** The light shown, while the sheet is open. */
+  /** The entity shown, while the sheet shows its card (undefined in confirm mode). */
   get entity(): string | undefined {
-    return this.isOpen ? this._entity : undefined;
+    return this.isOpen && !this._ask ? this._entity : undefined;
+  }
+
+  /** Whether the sheet shows a confirm. */
+  get confirming(): boolean {
+    return this.isOpen && !!this._ask;
   }
 }
 

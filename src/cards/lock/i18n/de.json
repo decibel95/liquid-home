@@ -1,0 +1,18 @@
+{
+  "card": {
+    "name": "Schlosskarte",
+    "description": "Glaskarte für ein Schloss: sein Zustand und eine Taste zum Verriegeln oder Entriegeln, bei Schlössern mit Türöffner zusätzlich die Taste Tür öffnen.",
+    "loading": "Wird geladen",
+    "entityNotFound": "Entität nicht gefunden: {entity}"
+  },
+  "aria": "{name} Schloss",
+  "lock": "Verriegeln",
+  "unlock": "Entriegeln",
+  "open": "Tür öffnen",
+  "reallyOpen": "Öffnen?",
+  "done": "Fertig",
+  "code": "Code",
+  "updated": "Aktualisiert {time}",
+  "updatedDate": "Aktualisiert {date}, {time}",
+  "stateLive": "Zustand von {name}"
+}

@@ -193,7 +193,8 @@ describe('cover and fan badge tap (Q9 a)', () => {
     const badge = document.createElement('liquid-home-badge') as AnyEl;
     expect(() => badge.setConfig({ entity: 'cover.x' })).not.toThrow();
     expect(() => badge.setConfig({ entity: 'fan.x' })).not.toThrow();
-    expect(() => badge.setConfig({ entity: 'switch.x' })).toThrow('Choose a light entity (light.*), a cover (cover.*), a fan (fan.*), a media player (media_player.*), a sensor (sensor.*) or a binary sensor (binary_sensor.*)');
+    // 0.6: the toggle domains, locks and alarms joined (plan 2.5 to 2.7); any other domain is still refused.
+    expect(() => badge.setConfig({ entity: 'climate.x' })).toThrow('Choose a light entity (light.*), a cover (cover.*), a fan (fan.*), a media player (media_player.*), a sensor (sensor.*) or a binary sensor (binary_sensor.*)');
   });
 });
 

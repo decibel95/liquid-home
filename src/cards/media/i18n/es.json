@@ -38,10 +38,6 @@
   "row": {
     "group": "Controles de reproducción"
   },
-  "step": {
-    "up": "Subir volumen",
-    "down": "Bajar volumen"
-  },
   "chip": {
     "source": "Fuente",
     "soundMode": "Sonido"

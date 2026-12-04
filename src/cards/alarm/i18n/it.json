@@ -1,0 +1,26 @@
+{
+  "card": {
+    "name": "Scheda allarme",
+    "description": "Scheda in vetro per un pannello allarme: il suo stato, le modalità supportate e un tastierino per il codice.",
+    "loading": "Caricamento",
+    "entityNotFound": "Entità non trovata: {entity}"
+  },
+  "aria": "Pannello allarme {name}",
+  "modeHome": "In casa",
+  "modeAway": "Fuori",
+  "modeNight": "Notte",
+  "modeVacation": "Vacanza",
+  "modeCustom": "Bypass",
+  "armHome": "Attiva in casa",
+  "armAway": "Attiva fuori casa",
+  "armNight": "Attiva notte",
+  "armVacation": "Attiva in vacanza",
+  "armCustom": "Attiva con esclusione personalizzata",
+  "modes": "Modalità",
+  "disarm": "Disattiva",
+  "arm": "Attiva",
+  "code": "Codice",
+  "updated": "Aggiornato {time}",
+  "updatedDate": "Aggiornato {date}, {time}",
+  "stateLive": "Stato di {name}"
+}

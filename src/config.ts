@@ -13,6 +13,29 @@ export interface LookConfig {
 
 export const defaultLook: Required<LookConfig> = { glass: 'theme', blur: 30, motion: 'rich' };
 
+/**
+ * The one warning for a dropped `code` key (plan 2.15): a fixed text that never contains the value. No card has a code
+ * option; a code typed into YAML would otherwise sit in the dashboard config in plain text.
+ */
+export const CODE_DROPPED =
+  'Liquid Home: a "code" option in a card config is not supported and was ignored. Codes are typed on the card and never stored; remove the option from the YAML.';
+
+let codeWarned = false;
+
+/**
+ * The shared normaliser step every card runs first (through migrateConfig): a `code` key is dropped from any card
+ * config, with CODE_DROPPED logged once per page. The value is never read, logged or copied.
+ */
+export function dropCode(raw: RawConfig): RawConfig {
+  if (!Object.prototype.hasOwnProperty.call(raw, 'code')) return raw;
+  const { code: _dropped, ...rest } = raw;
+  if (!codeWarned) {
+    codeWarned = true;
+    console.warn(CODE_DROPPED);
+  }
+  return rest;
+}
+
 /** Keys that stay in a pruned config even when they equal the default. */
 const ALWAYS_KEPT = ['type', 'entity', 'config_version'];
 

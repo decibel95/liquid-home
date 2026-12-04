@@ -61,17 +61,32 @@ export const PICKER = {
     preview: true,
     documentationURL: `${DOCS_URL}/cards/device`,
   },
+  lock: {
+    type: TAGS.lock,
+    name: 'Liquid Home lock card',
+    description: 'Glass card for one lock: its state, a Lock or Unlock button, Open with a second tap, and a code field when the lock needs one.',
+    preview: true,
+    documentationURL: `${DOCS_URL}/cards/lock`,
+  },
+  alarm: {
+    type: TAGS.alarm,
+    name: 'Liquid Home alarm card',
+    description: 'Glass card for one alarm control panel: its state, a button for each arm mode, Disarm, and a keypad when a code is needed.',
+    preview: true,
+    documentationURL: `${DOCS_URL}/cards/alarm`,
+  },
   tile: {
     type: TAGS.tile,
     name: 'Liquid Home tile',
-    description: 'Compact glass row for a light, cover, fan, media player or sensor: icon action, status and steps or a line of its history. Tap to open its card as a sheet.',
+    description:
+      'Glass row for a light, cover, fan, media player or sensor, a switch, helper, script, scene or button, a lock or an alarm panel: icon action, status, a slider, steps or a line of its history, and the actions you choose. Tap to open its card as a sheet.',
     preview: true,
     documentationURL: `${DOCS_URL}/cards/tile`,
   },
   badge: {
     type: TAGS.badge,
     name: 'Liquid Home badge',
-    description: 'Glass status pill for a light, cover, fan, media player or sensor: its state and level.',
+    description: 'Glass status pill for a light, cover, fan, media player or sensor, a switch, helper, script, scene or button, a lock or an alarm panel: its state and level.',
     preview: true,
     documentationURL: `${DOCS_URL}/cards/badge`,
   },
@@ -90,7 +105,8 @@ function register(list: PickerEntry[], entry: PickerEntry) {
 }
 
 window.customCards = window.customCards || [];
-for (const entry of [PICKER.light, PICKER.cover, PICKER.fan, PICKER.media, PICKER.sensor, PICKER.device, PICKER.tile, PICKER.badge, PICKER.room]) register(window.customCards, entry);
+for (const entry of [PICKER.light, PICKER.cover, PICKER.fan, PICKER.media, PICKER.sensor, PICKER.device, PICKER.lock, PICKER.alarm, PICKER.tile, PICKER.badge, PICKER.room])
+  register(window.customCards, entry);
 // The badge is in both lists, as the Liquid Climate badge.
 window.customBadges = window.customBadges || [];
 register(window.customBadges, PICKER.badge);

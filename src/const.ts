@@ -8,7 +8,7 @@ export const CONFIG_VERSION = 1;
 
 /**
  * Docs base for the editor help links. Page scheme: `${DOCS_URL}/cards/<card>#<card>-<section>`,
- * with <card> one of light, cover, fan, media, sensor, device, tile, badge, room.
+ * with <card> one of light, cover, fan, media, sensor, device, lock, alarm, tile, badge, room.
  * Public docs site on GitHub Pages; must match the URLs in .github/ISSUE_TEMPLATE/config.yml
  */
 export const DOCS_URL = 'https://decibel95.github.io/liquid-home';
@@ -37,10 +37,14 @@ export const TAGS = {
   sensorEditor: 'liquid-home-sensor-card-editor',
   device: 'liquid-home-device-card',
   deviceEditor: 'liquid-home-device-card-editor',
+  lock: 'liquid-home-lock-card',
+  lockEditor: 'liquid-home-lock-card-editor',
+  alarm: 'liquid-home-alarm-card',
+  alarmEditor: 'liquid-home-alarm-card-editor',
   sheet: 'liquid-home-sheet',
 } as const;
 
-export type CardKey = 'light' | 'tile' | 'badge' | 'room' | 'cover' | 'fan' | 'media' | 'sensor' | 'device';
+export type CardKey = 'light' | 'tile' | 'badge' | 'room' | 'cover' | 'fan' | 'media' | 'sensor' | 'device' | 'lock' | 'alarm';
 
 /** `type:` values users write in YAML. */
 export const CARD_TYPES: Record<CardKey, string> = {
@@ -53,4 +57,6 @@ export const CARD_TYPES: Record<CardKey, string> = {
   media: `custom:${TAGS.media}`,
   sensor: `custom:${TAGS.sensor}`,
   device: `custom:${TAGS.device}`,
+  lock: `custom:${TAGS.lock}`,
+  alarm: `custom:${TAGS.alarm}`,
 };

@@ -129,8 +129,8 @@ function paths(obj: Record<string, unknown>, prefix = ''): string[] {
 /** Options that have no default (and so are not in defaultConfig) but exist in the config types. */
 const OPTIONAL = {
   light: ['name', 'controls.modes'],
-  tile: ['name', 'controls.modes', 'controls.presets', 'controls.sources', 'controls.sound_modes', 'thresholds', 'hours_to_show'],
-  badge: ['name', 'thresholds'],
+  tile: ['name', 'controls.modes', 'controls.presets', 'controls.sources', 'controls.sound_modes', 'thresholds', 'hours_to_show', 'size', 'icon', 'icon_type', 'primary_info', 'secondary_info', 'show_sparkline', 'hold_action', 'double_tap_action', 'icon_tap_action', 'icon_hold_action', 'icon_double_tap_action'],
+  badge: ['name', 'thresholds', 'hold_action', 'double_tap_action'],
   room: ['title', 'area', 'entities', 'power_entity', 'domains', 'show_sensors'],
   cover: ['name'],
   fan: ['name'],
@@ -265,12 +265,12 @@ describe('docs sensor and device values match the code', () => {
 describe('docs content', () => {
   it('every example YAML on the card pages has a known card type and a light, cover, fan or media player entity', () => {
     const types = Object.values(CARD_TYPES);
-    for (const card of ['light', 'tile', 'badge', 'room', 'sensor', 'device']) {
+    for (const card of ['light', 'tile', 'badge', 'room', 'sensor', 'device', 'lock', 'alarm']) {
       const text = source(`/cards/${card}`);
       for (const m of text.matchAll(/```yaml\n([\s\S]*?)```/g)) {
         const t = /type:\s*(\S+)/.exec(m[1])?.[1];
         expect(types, `${card}: ${t}`).toContain(t);
-        for (const e of m[1].matchAll(/\b(entity|power_entity):\s*(\S+)/g)) expect(e[2], card).toMatch(e[1] === 'power_entity' ? /^light\.[a-z0-9_]+$/ : /^(light|cover|fan|media_player|sensor|binary_sensor)\.[a-z0-9_]+$/);
+        for (const e of m[1].matchAll(/\b(entity|power_entity):\s*(\S+)/g)) expect(e[2], card).toMatch(e[1] === 'power_entity' ? /^light\.[a-z0-9_]+$/ : /^(light|cover|fan|media_player|sensor|binary_sensor|switch|lock|alarm_control_panel)\.[a-z0-9_]+$/);
       }
     }
   });
@@ -327,7 +327,26 @@ describe('media docs match the code constants', () => {
     expect(source('/troubleshooting')).toMatch(/media player without an area/);
     expect(source('/troubleshooting')).toContain('entity_picture');
     expect(source('/theming')).toContain('faint tint');
-    expect(source('/getting-started')).toContain('The nine cards');
+    expect(source('/getting-started')).toContain('The eleven cards');
+  });
+});
+
+describe('docs 0.6 pages', () => {
+  it('the action pages warn that a code in action data is stored in plain text, and say what the editor does with unsupported types', () => {
+    expect(source('/cards/tile')).toMatch(/plain text/);
+    expect(source('/cards/tile')).toMatch(/`assist` and `fire-dom-event`\) as Nothing/);
+    expect(source('/cards/badge')).toMatch(/plain text/);
+  });
+
+  it('states first match wins on the tile and the badge, and the card_mod migration', () => {
+    expect(source('/cards/tile')).toMatch(/first rule that matches wins/);
+    expect(source('/cards/badge')).toMatch(/first rule of `thresholds` that matches wins/);
+    expect(source('/cards/tile')).toContain('Moving from card_mod overrides');
+  });
+
+  it('has the Companion note in troubleshooting and getting started', () => {
+    expect(source('/troubleshooting')).toContain('Configuration error');
+    expect(source('/getting-started')).toContain('troubleshooting-companion');
   });
 });
 
@@ -348,7 +367,7 @@ describe('docs base path', () => {
 
 describe('docs media', () => {
   it('has a light and a dark still for every scene of the media pipeline, and the animations', () => {
-    expect(SCENES).toEqual(['light', 'cover', 'fan', 'media', 'sensor', 'device', 'tile', 'badge', 'room']);
+    expect(SCENES).toEqual(['light', 'cover', 'fan', 'media', 'sensor', 'device', 'tile', 'tile-compact', 'lock', 'alarm', 'badge', 'room']);
     for (const scene of SCENES as string[]) for (const theme of ['light', 'dark']) expect(media).toContain(`/media/${scene}-${theme}.png`);
     for (const name of Object.keys(ANIMATIONS)) {
       expect(media).toContain(`/media/${name}.webp`);
@@ -368,11 +387,12 @@ describe('docs media', () => {
   });
 
   it('every card page shows its light and dark still', () => {
-    for (const card of ['light', 'cover', 'fan', 'media', 'sensor', 'device', 'tile', 'badge', 'room']) {
+    for (const card of ['light', 'cover', 'fan', 'media', 'sensor', 'device', 'lock', 'alarm', 'tile', 'badge', 'room']) {
       const text = source(`/cards/${card}`);
       expect(text, card).toContain(`/media/${card}-light.png`);
       expect(text, card).toContain(`/media/${card}-dark.png`);
     }
+    expect(source('/cards/tile')).toContain('/media/tile-compact-light.png');
   });
 
   it('every image has alt text', () => {

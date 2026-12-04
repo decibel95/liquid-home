@@ -20,5 +20,8 @@
   "stepDown": "Helligkeit verringern",
   "stepUp": "Helligkeit erhöhen",
   "ariaTemperature": "Temperatur {value}",
-  "ariaHumidity": "Luftfeuchtigkeit {value}"
+  "ariaHumidity": "Luftfeuchtigkeit {value}",
+  "attentionTriggered": "Ausgelöst",
+  "attentionJammed": "Verklemmt",
+  "attentionUnlocked": "Entriegelt"
 }

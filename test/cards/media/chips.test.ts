@@ -143,6 +143,18 @@ describe('keyboard', () => {
     expect(calls).toEqual([]);
   });
 
+  it('the first Escape does not leave the card (the sheet around it stays open), the second one does (BH-D 2)', async () => {
+    const el = await open();
+    const outer: string[] = [];
+    document.addEventListener('keydown', (e) => outer.push(e.key));
+    keyOn(active(el)!, 'keydown', 'Escape');
+    await el.updateComplete;
+    expect(outer).toEqual([]);
+    expect(active(el)).toBe(chip(el));
+    keyOn(active(el)!, 'keydown', 'Escape');
+    expect(outer).toEqual(['Escape']);
+  });
+
   it('Tab closes, with no call', async () => {
     const el = await open();
     keyOn(active(el)!, 'keydown', 'ArrowDown');
@@ -252,5 +264,69 @@ describe('state', () => {
     };
     await el.updateComplete;
     expect((chip(el) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe('focus when the chip vanishes under its menu (BH-D 9)', () => {
+  const id = 'media_player.lh_fixture_tv_sources';
+  const goOff = (h: ReturnType<typeof fakeHass>, el: MediaCardEl) => {
+    el.hass = { ...h.hass, states: { ...h.states, [id]: { ...h.states[id], state: 'off' } } };
+  };
+
+  it('focus inside the menu moves to the card when the chips are gone, not to the page', async () => {
+    const h = fakeHass();
+    const el = await h.mount('tv_sources');
+    chip(el).click();
+    await el.updateComplete;
+    expect(active(el)).toBe(rows(el)[0]);
+    goOff(h, el);
+    await el.updateComplete;
+    expect($(el, '.mpanel')).toBeNull();
+    expect(active(el)).toBe($(el, 'section.lc'));
+  });
+
+  it('a menu closed with focus elsewhere does not steal it', async () => {
+    const h = fakeHass();
+    const el = await h.mount('tv_sources');
+    chip(el).click();
+    await el.updateComplete;
+    ($(el, '.lc')!.querySelector('button:not(.chip):not(.mitem)') as HTMLElement | null)?.focus();
+    const before = active(el);
+    goOff(h, el);
+    await el.updateComplete;
+    expect(active(el) === before || active(el) === null).toBe(true);
+    expect(active(el)).not.toBe($(el, 'section.lc'));
+  });
+});
+
+describe('empty Source and Sound mode chips are not drawn (P5-CHO-33, P5-CHO-34)', () => {
+  const keys = (el: MediaCardEl) => $$(el, '.chip').map((c) => c.getAttribute('data-chip'));
+
+  it('lh_fixture_source_empty: no Source chip and no placeholder text; the chip row goes with the last chip', async () => {
+    const el = await fakeHass().mount('source_empty');
+    expect(keys(el)).toEqual([]);
+    expect($(el, '.chips')).toBeNull();
+    expect(text(el.shadowRoot!.querySelector('.card') ?? el)).not.toContain('--');
+  });
+
+  it('lh_fixture_sound_empty: the Source chip stays, the Sound mode chip is gone', async () => {
+    const el = await fakeHass().mount('sound_empty');
+    expect(keys(el)).toEqual(['source']);
+    expect(text($(el, ".chip[data-chip='source']"))).toContain('dvd');
+    expect($(el, ".chip[data-chip='soundMode']")).toBeNull();
+  });
+
+  it('non-empty values still draw both chips (lounge_room); an empty string counts as empty', async () => {
+    const h = fakeHass();
+    const el = await h.mount('lounge_room');
+    expect(keys(el)).toEqual(['source', 'soundMode']);
+    const id = 'media_player.lounge_room';
+    const withAttrs = (a: Record<string, unknown>) => ({ ...h.hass, states: { ...h.states, [id]: { ...h.states[id], attributes: { ...h.states[id].attributes, ...a } } } });
+    el.hass = withAttrs({ source: '', sound_mode: '' });
+    await el.updateComplete;
+    expect(keys(el)).toEqual([]);
+    el.hass = withAttrs({ sound_mode: '' });
+    await el.updateComplete;
+    expect(keys(el)).toEqual(['source']);
   });
 });

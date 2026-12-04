@@ -1,0 +1,18 @@
+{
+  "card": {
+    "name": "Lock card",
+    "description": "Glass card for one lock: its state and a Lock or Unlock button, with an Open door button for locks that can open.",
+    "loading": "Loading",
+    "entityNotFound": "Entity not found: {entity}"
+  },
+  "aria": "{name} lock",
+  "lock": "Lock",
+  "unlock": "Unlock",
+  "open": "Open door",
+  "reallyOpen": "Really open?",
+  "done": "Done",
+  "code": "Code",
+  "updated": "Updated {time}",
+  "updatedDate": "Updated {date}, {time}",
+  "stateLive": "State of {name}"
+}

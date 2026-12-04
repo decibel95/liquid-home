@@ -33,23 +33,66 @@ export function shownTimestamp(s: HassEntity | undefined): Date | undefined {
   return Number.isNaN(d.getTime()) ? undefined : d;
 }
 
+/** The hosts that show a relative time now, each with the moment that needs the fastest tick. One timer serves them all (D-22). */
+const subscribers = new Map<ReactiveControllerHost & HTMLElement, Date>();
+let timer: ReturnType<typeof setTimeout> | undefined;
+/** When the shared timer fires (performance.now() terms), so a host that needs a sooner tick can bring it forward. */
+let due = Infinity;
+
+/** The tick the subscribers need now: 1 s while any shown time is under a minute away, else 60 s (relativeTimeTick). */
+function nextTick(now: Date): number {
+  let tick = Infinity;
+  for (const at of subscribers.values()) tick = Math.min(tick, relativeTimeTick(at, now));
+  return tick;
+}
+
+function schedule(): void {
+  if (!subscribers.size) {
+    clearTimeout(timer);
+    timer = undefined;
+    due = Infinity;
+    return;
+  }
+  const tick = nextTick(new Date());
+  const at = performance.now() + tick;
+  // A running timer that fires at or before the needed tick stays: renders never push the shared tick back.
+  if (timer !== undefined && due <= at) return;
+  clearTimeout(timer);
+  due = at;
+  timer = setTimeout(fire, tick);
+}
+
+function fire(): void {
+  timer = undefined;
+  due = Infinity;
+  for (const host of subscribers.keys()) host.requestUpdate();
+  schedule();
+}
+
+/** How many shared ticker timers run now (0 or 1), for tests and the performance page (plan 2.17). */
+export const tickerTimers = (): number => (timer === undefined ? 0 : 1);
+
 /**
- * Keeps a relative time right while it is shown (SN-1): the host calls show() after each render with the moment it
- * shows (or undefined), and is rendered again after a second while the moment is under a minute away, else after a
- * minute. The timer stops when the host leaves the page and is set again when it returns.
+ * Keeps relative times right while they are shown (SN-1, D-22): the host calls show() after each render with the
+ * moments it shows (or none). One timer per document serves every tile and badge: it ticks every second while any shown
+ * time is under a minute away, else every minute, and renders the subscribed hosts. A host leaves when it shows no
+ * time or leaves the page, and comes back when it returns.
  */
 export class RelativeTicker implements ReactiveController {
-  private _timer?: ReturnType<typeof setTimeout>;
   private _at?: Date;
 
   constructor(private readonly host: ReactiveControllerHost & HTMLElement) {
     host.addController(this);
   }
 
-  show(at: Date | undefined): void {
-    this._stop();
-    this._at = at;
-    if (at && this.host.isConnected) this._timer = setTimeout(() => this.host.requestUpdate(), relativeTimeTick(at));
+  show(...moments: (Date | undefined)[]): void {
+    const now = new Date();
+    let best: Date | undefined;
+    for (const m of moments) if (m && (!best || relativeTimeTick(m, now) < relativeTimeTick(best, now))) best = m;
+    this._at = best;
+    if (best && this.host.isConnected) subscribers.set(this.host, best);
+    else subscribers.delete(this.host);
+    schedule();
   }
 
   hostConnected(): void {
@@ -57,12 +100,8 @@ export class RelativeTicker implements ReactiveController {
   }
 
   hostDisconnected(): void {
-    this._stop();
-  }
-
-  private _stop(): void {
-    clearTimeout(this._timer);
-    this._timer = undefined;
+    subscribers.delete(this.host);
+    schedule();
   }
 }
 
@@ -91,6 +130,7 @@ export function tileSparkLabel(hass: HomeAssistant, s: HassEntity, name: string,
     points: d.points,
     from: d.from,
     formatValue: (v) => lineValueText(h, s, v, d.dp),
+    unit: typeof s.attributes.unit_of_measurement === 'string' ? s.attributes.unit_of_measurement : undefined,
     formatTime: (ms) => (d.hours > 24 ? zoneDateTime(h, new Date(ms)) : zoneTime(h, new Date(ms))),
     unknownSince,
     i18n: { t },

@@ -14,5 +14,21 @@
   "groupOn": "{on} di {total} accese",
   "loading": "Caricamento",
   "entityNotFound": "Entità {entity} non trovata",
-  "ariaSensor": "Sensore {name}"
+  "ariaSensor": "Sensore {name}",
+  "iconToggle": "Commuta {name}",
+  "iconPress": "Premi {name}",
+  "iconActivate": "Attiva {name}",
+  "iconRun": "Esegui {name}",
+  "iconStop": "Ferma {name}",
+  "iconLock": "Blocca {name}",
+  "iconOpen": "Apri {name}",
+  "ariaSwitch": "Interruttore {name}",
+  "ariaAutomation": "Automazione {name}",
+  "ariaScript": "Script {name}",
+  "ariaScene": "Scena {name}",
+  "ariaButton": "Pulsante {name}",
+  "ariaLock": "Serratura {name}",
+  "ariaAlarm": "Pannello allarme {name}",
+  "sliderLabel": "Livello di {name}",
+  "iconShow": "Mostra {name}"
 }

@@ -41,6 +41,10 @@ describe('const.ts', () => {
       sensorEditor: 'liquid-home-sensor-card-editor',
       device: 'liquid-home-device-card',
       deviceEditor: 'liquid-home-device-card-editor',
+      lock: 'liquid-home-lock-card',
+      lockEditor: 'liquid-home-lock-card-editor',
+      alarm: 'liquid-home-alarm-card',
+      alarmEditor: 'liquid-home-alarm-card-editor',
       sheet: 'liquid-home-sheet',
     });
     expect(new Set(Object.values(TAGS)).size).toBe(Object.keys(TAGS).length);

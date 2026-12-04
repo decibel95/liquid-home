@@ -42,7 +42,7 @@ import {
   type MemberView,
   type RoomView,
 } from './model';
-import { roomAlerts, roomSensorIds, roomSensorLine, type AlertChip } from './sensors';
+import { roomAlerts, roomAttention, roomAttentionIds, roomSensorIds, roomSensorLine, type AlertChip, type AttentionChip } from './sensors';
 import { roomStyles } from './styles';
 import { brightnessPatch, groupMembers, LIGHT_ERROR_KEY, lightWriters, neutralColour, stepLevel, type LightWriter } from '../../lights';
 import { coverMode, coverWriters, rowActions, rowHidden, stepState as coverStepState, type CoverAction, type CoverWriter } from '../../covers';
@@ -219,7 +219,8 @@ export class LiquidHomeRoom extends LitElement {
     }
     const groupMembers = views.flatMap((v) => (v.domain === 'light' && v.group ? (v.stateObj!.attributes.entity_id as string[]) : []));
     const sensors = this._sensorsShown(cfg) ? roomSensorIds(this.hass, cfg.area) : [];
-    this._watched = [...ids, ...groupMembers, ...(cfg.power_entity ? [cfg.power_entity] : []), ...sensors];
+    const attention = cfg.source === 'area' ? roomAttentionIds(this.hass, cfg.area) : [];
+    this._watched = [...ids, ...groupMembers, ...(cfg.power_entity ? [cfg.power_entity] : []), ...sensors, ...attention];
     return views;
   }
 
@@ -291,6 +292,8 @@ export class LiquidHomeRoom extends LitElement {
   private _stillMember(entity: string): boolean {
     const cfg = this._config;
     if (!cfg) return false;
+    // A chip's entity (an alert sensor, a lock or alarm that needs attention) opened a sheet of its own: it stays (BH-D 7).
+    if (this._chipSheet(entity)) return true;
     if (this.hass) return roomMembers(this.hass, cfg).some((m) => m.entity === entity);
     return roomEntries(cfg).some((e) => e.entity === entity) && !(cfg.exclude ?? []).includes(entity);
   }
@@ -300,6 +303,8 @@ export class LiquidHomeRoom extends LitElement {
    * its name override and this card's look.
    */
   sheetConfig(entity: string): EntitySheetConfig {
+    const chip = this._chipSheet(entity);
+    if (chip) return chip;
     const d = domainOf(entity);
     if (d !== 'cover' && d !== 'fan' && d !== 'media_player') return this.lightConfig(entity) as unknown as EntitySheetConfig;
     const entry = roomEntries(this._config ?? {}).find((e) => e.entity === entity);
@@ -328,9 +333,33 @@ export class LiquidHomeRoom extends LitElement {
 
   // ---- Sensor line and alert chips (plan 2.9) ---------------------------
 
+  /** The sheet card config of an alert or attention chip showing `entity` now, or undefined (not a chip of this room). */
+  private _chipSheet(entity: string): EntitySheetConfig | undefined {
+    const cfg = this._config;
+    if (!this.hass || !cfg || cfg.source !== 'area') return undefined;
+    const look = cfg.look;
+    if (this._sensorsShown(cfg) && roomAlerts(this.hass, cfg.area).some((c) => c.entity === entity)) return { type: CARD_TYPES.sensor, entity, look };
+    const attention = roomAttention(this.hass, cfg.area).find((c) => c.entity === entity);
+    return attention ? { type: CARD_TYPES[attention.card], entity, look } : undefined;
+  }
+
+  /**
+   * A chip opens its sheet after taking focus itself (Safari and Firefox on macOS do not focus a clicked button), and
+   * focus returns to it on close; when the chip is gone by then (an alert that cleared) the card takes the focus.
+   */
+  private _chipReturn(e: Event): HTMLElement {
+    const chip = e.currentTarget as HTMLElement;
+    chip.focus({ preventScroll: true });
+    const entity = chip.dataset.entity;
+    const section = this.renderRoot.querySelector<HTMLElement>('section.cluster');
+    // The chip is kept by Lit across renders: it is the same chip only while it still shows the same entity.
+    const same = () => chip.isConnected && chip.dataset.entity === entity;
+    return { focus: (o?: FocusOptions) => (same() ? chip : section)?.focus(o) } as HTMLElement;
+  }
+
   /** The chip's tap: the Liquid sheet with the sensor card for that binary sensor; focus returns to the chip on close. */
-  private _openChip(chip: AlertChip): void {
-    openEntitySheet(this, { type: CARD_TYPES.sensor, entity: chip.entity, look: this._config?.look });
+  private _openChip(chip: AlertChip, e: Event): void {
+    openEntitySheet(this, { type: CARD_TYPES.sensor, entity: chip.entity, look: this._config?.look }, { returnTo: this._chipReturn(e) });
   }
 
   /** Area rooms only (D-14), and only with `show_sensors` (default on). */
@@ -350,16 +379,32 @@ export class LiquidHomeRoom extends LitElement {
     </div>`;
   }
 
-  /** One chip per area alert binary sensor that is on: the existing core chip, the alert colour on the icon only. */
+  /** The tap of an attention chip: the lock or alarm card in the sheet (D-12: no actions on the room tiles). */
+  private _openAttention(chip: AttentionChip, e: Event): void {
+    openEntitySheet(this, { type: CARD_TYPES[chip.card], entity: chip.entity, look: this._config?.look }, { returnTo: this._chipReturn(e) });
+  }
+
+  /**
+   * The chip row: one chip per area alert binary sensor that is on, then the attention chips (triggered alarm, jammed
+   * lock, unlocked lock; P5-CHO-21 A). The existing core chip; the alert or warn colour on the icon only, never the text.
+   */
   private _chips(cfg: RoomConfig, glass: 'light' | 'dark') {
     const chips = this._sensorsShown(cfg) ? roomAlerts(this.hass, cfg.area) : [];
-    if (!chips.length) return nothing;
+    const attention = cfg.source === 'area' ? roomAttention(this.hass, cfg.area) : [];
+    if (!chips.length && !attention.length) return nothing;
     return html`<div class="chips alerts">
       ${chips.map((c) => {
         const cls = this.hass.states[c.entity]?.attributes.device_class as string | undefined;
-        return html`<button class="chip press" aria-haspopup="dialog" aria-label=${`${c.name}, ${c.state}`} @click=${() => this._openChip(c)}>
+        return html`<button class="chip press" data-entity=${c.entity} aria-haspopup="dialog" aria-label=${`${c.name}, ${c.state}`} @click=${(e: Event) => this._openChip(c, e)}>
           <span class="chip-icon" style=${styleMap({ color: thresholdColour('alert', glass) })}>${this._icon(ICONS[classIcon('binary_sensor', cls)], { size: 17, stroke: 2 })}</span>
           <span class="txt"><span class="k">${c.name}</span> <span class="v">${c.state}</span></span>
+        </button>`;
+      })}
+      ${attention.map((c) => {
+        const word = c.state || t(this.hass, c.wordKey);
+        return html`<button class="chip press attention" data-kind=${c.kind} data-entity=${c.entity} aria-haspopup="dialog" aria-label=${`${c.name}, ${word}`} @click=${(e: Event) => this._openAttention(c, e)}>
+          <span class="chip-icon" style=${styleMap({ color: thresholdColour(c.kind, glass) })}>${this._icon(c.icon, { size: 17, stroke: 2 })}</span>
+          <span class="txt"><span class="k">${c.name}</span> <span class="v">${word}</span></span>
         </button>`;
       })}
     </div>`;
@@ -662,7 +707,7 @@ export class LiquidHomeRoom extends LitElement {
     const sensorLine = this._sensorLine(cfg);
 
     return html`
-      <section class="cluster rim g-${glass} m-${cfg.look?.motion ?? 'rich'}" style=${styleMap({ '--_blur': `${cfg.look?.blur ?? defaultLook.blur}px` })} aria-label=${title}>
+      <section class="cluster rim g-${glass} m-${cfg.look?.motion ?? 'rich'}" style=${styleMap({ '--_blur': `${cfg.look?.blur ?? defaultLook.blur}px` })} tabindex="-1" aria-label=${title}>
         <header>
           ${sensorLine === nothing
             ? titleRow

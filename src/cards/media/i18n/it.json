@@ -38,10 +38,6 @@
   "row": {
     "group": "Controlli di riproduzione"
   },
-  "step": {
-    "up": "Volume su",
-    "down": "Volume giù"
-  },
   "chip": {
     "source": "Sorgente",
     "soundMode": "Modalità audio"

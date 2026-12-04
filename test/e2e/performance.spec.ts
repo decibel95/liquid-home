@@ -649,3 +649,266 @@ test('the Liquid Climate comparison page of the sensor page has as many backdrop
   console.log(`[sensors perf] backdrop-filter elements: LH ${counts.lh}, LC ${counts.lc}`);
   expect(counts.lh).toBe(counts.lc);
 });
+
+/**
+ * Tiles page (plan 2.17, 0.6): 48 compact tiles, 24 of them numeric sensor tiles with their sparkline (the auto rule, 250 px and
+ * wider), the first a light tile with the thin slider (the dragged control: pointer events on every move). A fake connection sends
+ * a live point per sensor every 1 s or every 5 s. Same method as the dashboard, media and sensor pages: p95 frame time, median of
+ * REPEATS runs, unthrottled and with 4x CPU throttling, against Liquid Climate with the same glass count (47 Liquid Climate
+ * tiles and one dial). Criteria: the ratio of the p95 values (asserted unless LH_E2E_PERF_ENFORCE=0) and the absolute budgets with
+ * LH_E2E_GPU=1. The load average is printed and written to the report: run on an idle machine for release evidence.
+ */
+const TILE_VARIANTS = ([1000, 5000] as const).map((live) => ({ live }));
+
+test.describe('tiles page: 48 compact tiles, 24 with sparklines, live points every 1 s and 5 s', () => {
+  const baselines = new Map<number, Awaited<ReturnType<typeof measure>>>();
+
+  test.beforeAll(async () => {
+    const { loadavg, cpus } = await import('node:os');
+    results['tiles.environment'] = { loadAverageBefore: loadavg().map((n) => Math.round(n * 100) / 100), cpus: cpus().length };
+    console.log(`[tiles perf] load average before: ${JSON.stringify((results['tiles.environment'] as { loadAverageBefore: number[] }).loadAverageBefore)} (1, 5, 15 min), ${cpus().length} cpus`);
+  });
+  test.afterAll(async () => {
+    const { loadavg } = await import('node:os');
+    (results['tiles.environment'] as Record<string, unknown>).loadAverageAfter = loadavg().map((n) => Math.round(n * 100) / 100);
+    console.log(`[tiles perf] load average after: ${JSON.stringify((results['tiles.environment'] as { loadAverageAfter: number[] }).loadAverageAfter)}`);
+  });
+
+  for (const { live } of TILE_VARIANTS) {
+    const label = `48 tiles, live every ${live / 1000} s`;
+    const query = `page=tiles&lc=none&live=${live}`;
+
+    test(`${label}: 48 compact tiles, 24 sparklines, 24 history keys, exactly one backdrop-filter per tile`, async ({ browser }) => {
+      const ctx = await openPerfPage(browser, query);
+      try {
+        await ctx.page.waitForTimeout(1500);
+        const counts = await ctx.page.evaluate(() => {
+          const w = window as unknown as { __perfTiles: { sparks(): number; openStreams(): number } };
+          const tiles = Array.from(document.querySelectorAll('liquid-home-tile'));
+          const compact = tiles.filter((t) => t.shadowRoot?.querySelector('article.compact')).length;
+          const perTile = tiles.map((t) => {
+            let n = 0;
+            const visit = (root: ParentNode) => {
+              for (const el of Array.from(root.children)) {
+                const f = getComputedStyle(el).backdropFilter;
+                if (f && f !== 'none') n++;
+                if (el.shadowRoot) visit(el.shadowRoot);
+                visit(el);
+              }
+            };
+            if (t.shadowRoot) visit(t.shadowRoot);
+            return n;
+          });
+          return { tiles: tiles.length, compact, sparks: w.__perfTiles.sparks(), streams: w.__perfTiles.openStreams(), glassPerTile: [...new Set(perTile)] };
+        });
+        const glass = await glassCount(ctx.page);
+        results[`tiles.${label}.layout`] = { ...counts, glass };
+        console.log(`[tiles perf] ${label}: ${JSON.stringify({ ...counts, glass })}`);
+        expect(counts).toMatchObject({ tiles: 48, compact: 48, sparks: 24, streams: 24, glassPerTile: [1] });
+        expect(glass, 'one backdrop-filter per tile, none anywhere else').toBe(48);
+        expect(ctx.errors).toEqual([]);
+      } finally {
+        await ctx.close();
+      }
+    });
+
+    for (const [rateName, rate] of [
+      ['unthrottled', 1],
+      ['4x CPU throttling', 4],
+    ] as const) {
+      test(`${label}, ${rateName}${ENFORCE_RATIO ? ': p95 within the allowance of the Liquid Climate p95 (same glass count)' : ' (ratio reported)'}`, async ({ browser }) => {
+        test.setTimeout(300_000);
+        const lhCtx = await openPerfPage(browser, query);
+        let lh: Awaited<ReturnType<typeof measure>>;
+        try {
+          await lhCtx.page.waitForTimeout(1000);
+          lh = await measure(lhCtx.page, lhCtx.cdp, rate, REPEATS);
+          expect(lhCtx.errors).toEqual([]);
+        } finally {
+          await lhCtx.close();
+        }
+        if (!baselines.has(rate)) {
+          const lcCtx = await openPerfPage(browser, 'page=tiles&product=lc');
+          try {
+            baselines.set(rate, await measure(lcCtx.page, lcCtx.cdp, rate, REPEATS));
+            expect(lcCtx.errors).toEqual([]);
+          } finally {
+            await lcCtx.close();
+          }
+        }
+        const lc = baselines.get(rate)!;
+        const ratio = (a: number, b: number) => Math.round((a / b) * 100) / 100;
+        const summary = {
+          lh: { frames: lh.drag.frames, p50: lh.drag.p50, p95: lh.drag.p95, max: lh.drag.max, longTasks: lh.drag.longTasks, runs: lh.runs },
+          lc: { frames: lc.drag.frames, p50: lc.drag.p50, p95: lc.drag.p95, max: lc.drag.max, longTasks: lc.drag.longTasks, runs: lc.runs },
+          ratioP50: ratio(lh.drag.p50, lc.drag.p50),
+          ratioP95: ratio(lh.drag.p95, lc.drag.p95),
+          allowanceP95: Math.round(ratioAllowance(lc.drag.p95) * 100) / 100,
+          withinLimit: lh.drag.p95 <= ratioAllowance(lc.drag.p95),
+          absoluteBudget: rate === 1 ? BUDGET_P95.unthrottled : BUDGET_P95.throttled4x,
+          absoluteOk: lh.drag.p95 <= (rate === 1 ? BUDGET_P95.unthrottled : BUDGET_P95.throttled4x),
+        };
+        results[`tiles.${label}.${rate === 1 ? 'unthrottled' : 'throttled4x'}`] = summary;
+        console.log(`[tiles perf ${label}, ${rateName}] LH p50 ${summary.lh.p50} p95 ${summary.lh.p95} (${summary.lh.frames} frames, ${summary.lh.longTasks} long tasks) | LC p50 ${summary.lc.p50} p95 ${summary.lc.p95} (${summary.lc.frames} frames) | ratio p50 ${summary.ratioP50} p95 ${summary.ratioP95} (allowance ${summary.allowanceP95}) | LH runs p95 ${summary.lh.runs.map((r) => r.p95)} LC runs p95 ${summary.lc.runs.map((r) => r.p95)}`);
+        expect(lh.drag.frames).toBeGreaterThan(5);
+        expect(lc.drag.frames).toBeGreaterThan(5);
+        if (ENFORCE_RATIO) expect(lh.drag.p95).toBeLessThanOrEqual(ratioAllowance(lc.drag.p95));
+        if (GPU) expect(lh.drag.p95).toBeLessThanOrEqual(summary.absoluteBudget);
+      });
+    }
+  }
+});
+
+test('the tiles drag really moves the thin slider of the first tile, and the baseline drag moves a dial', async ({ browser }) => {
+  const ctx = await openPerfPage(browser, 'page=tiles&lc=none&live=5000');
+  try {
+    const read = () => ctx.page.evaluate(() => document.querySelector('liquid-home-tile')!.shadowRoot!.querySelector('[role="slider"]')!.getAttribute('aria-valuenow'));
+    const at = (phase: number) => ctx.page.evaluate((p) => (window as unknown as { __dragPath: (p: number) => { x: number; y: number } }).__dragPath(p), phase);
+    const before = await read();
+    const from = await at(0);
+    await ctx.page.mouse.move(from.x, from.y);
+    await ctx.page.mouse.down();
+    const to = await at(Math.PI / 2);
+    await ctx.page.mouse.move(to.x, to.y, { steps: 8 });
+    const during = await read();
+    await ctx.page.mouse.up();
+    expect(during, `value before the drag was ${before}`).not.toBe(before);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('the Liquid Climate comparison page of the tiles page has as many backdrop-filter elements as the Liquid Home page', async ({ browser }) => {
+  const counts: Record<string, number> = {};
+  for (const [key, query] of [
+    ['lh', 'page=tiles&lc=none&live=0'],
+    ['lc', 'page=tiles&product=lc'],
+  ] as const) {
+    const ctx = await openPerfPage(browser, query);
+    try {
+      counts[key] = await glassCount(ctx.page);
+    } finally {
+      await ctx.close();
+    }
+  }
+  results['tiles.comparison.glassCount'] = counts;
+  console.log(`[tiles perf] backdrop-filter elements: LH ${counts.lh}, LC ${counts.lc}`);
+  expect(counts.lh).toBe(counts.lc);
+});
+
+/**
+ * D-23: pointer listeners only on targets with a hold or double-tap action. On the 48-tile page (no hold, no double tap) every
+ * tile target (the body and the icon button) has one click listener and no pointer, key or context-menu listener; the one tile
+ * with a hold action (the control) has the full gesture set. Counted with the devtools protocol on the real elements.
+ */
+test('D-23: at most one click listener and no pointer listener per tile target without a hold or double-tap action', async ({ browser }) => {
+  const ctx = await openPerfPage(browser, 'page=tiles&lc=none&live=0&holdcheck=1');
+  try {
+    const { result } = await ctx.cdp.send('Runtime.evaluate', {
+      expression: `[...document.querySelectorAll('liquid-home-tile')].flatMap((t, tile) => [...t.shadowRoot.querySelectorAll('button.body, button.power')].map((el) => Object.assign(el, { __tile: tile })))`,
+    });
+    const props = await ctx.cdp.send('Runtime.getProperties', { objectId: result.objectId!, ownProperties: true });
+    const targets = props.result.filter((p) => /^\d+$/.test(p.name));
+    const perTarget: Record<string, number>[] = [];
+    for (const t of targets) {
+      const { listeners } = await ctx.cdp.send('DOMDebugger.getEventListeners', { objectId: t.value!.objectId! });
+      const tally: Record<string, number> = {};
+      for (const l of listeners) tally[l.type] = (tally[l.type] ?? 0) + 1;
+      perTarget.push(tally);
+    }
+    const gesture = (t: Record<string, number>) => Object.keys(t).some((k) => /^(pointer|touch|mouse|contextmenu)/.test(k));
+    const withGestures = perTarget.filter(gesture);
+    const plain = perTarget.filter((t) => !gesture(t));
+    results['tiles.listeners'] = { targets: perTarget.length, withGestures: withGestures.length, plain: plain.length, maxClick: Math.max(...plain.map((t) => t.click ?? 0)) };
+    console.log(`[tiles perf] listeners: ${JSON.stringify(results['tiles.listeners'])}`);
+    expect(perTarget.length, 'a body button on every tile, an icon button on every tile with a power target').toBeGreaterThanOrEqual(48);
+    expect(withGestures.length, 'only the tile with a hold action binds pointer listeners').toBe(1);
+    expect(withGestures[0]!.pointerdown).toBeGreaterThan(0);
+    for (const t of plain) {
+      expect(t.click ?? 0).toBeLessThanOrEqual(1);
+      expect(t).not.toHaveProperty('pointerdown');
+      expect(t).not.toHaveProperty('pointermove');
+      expect(t).not.toHaveProperty('pointerup');
+    }
+    expect(ctx.errors).toEqual([]);
+  } finally {
+    await ctx.close();
+  }
+});
+
+/**
+ * D-22: one shared relative-time ticker per document, not one timer per tile. 48 tiles show a last-changed line; the pending timers
+ * of the page with those lines exceed those of the same page without them by exactly one, and that timer follows the rule: 1 s once
+ * a shown time is under a minute away, else 60 s.
+ */
+test('D-22: 48 tiles with a relative last-changed line share one ticker timer, 60 s for old times and 1 s once one is under a minute away', async ({ browser }) => {
+  const pendingTimers = async (page: Page) => page.evaluate(() => (window as unknown as { __pendingTimers(): number[] }).__pendingTimers());
+  const open = async (query: string) => {
+    const context = await browser.newContext({ viewport: { width: 1500, height: 1000 }, deviceScaleFactor: 1 });
+    // Records every timeout still pending (its delay), before any page script runs.
+    await context.addInitScript(() => {
+      const pending = new Map<number, number>();
+      const set = window.setTimeout.bind(window);
+      const clear = window.clearTimeout.bind(window);
+      window.setTimeout = ((fn: TimerHandler, delay?: number, ...args: unknown[]) => {
+        const id = set(
+          (...a: unknown[]) => {
+            pending.delete(id);
+            if (typeof fn === 'function') (fn as (...x: unknown[]) => void)(...a);
+          },
+          delay,
+          ...args,
+        );
+        pending.set(id, delay ?? 0);
+        return id;
+      }) as typeof window.setTimeout;
+      window.clearTimeout = ((id?: number) => {
+        if (id !== undefined) pending.delete(id);
+        clear(id);
+      }) as typeof window.clearTimeout;
+      (window as unknown as { __pendingTimers(): number[] }).__pendingTimers = () => [...pending.values()];
+    });
+    const page = await context.newPage();
+    const errors = watchErrors(page);
+    await stubFavicon(page);
+    await page.goto(`/test/e2e/pages/perf.html?${query}`);
+    await page.waitForFunction(() => (window as unknown as { __perfReady: boolean }).__perfReady === true, null, { timeout: 30_000 });
+    await page.waitForTimeout(1500);
+    return { page, errors, close: () => context.close() };
+  };
+  const without = await open('page=tiles&lc=none&live=0');
+  const withInfo = await open('page=tiles&lc=none&live=0&info=last-changed');
+  try {
+    const base = await pendingTimers(without.page);
+    const shared = await pendingTimers(withInfo.page);
+    // The shared ticker is the only difference: one more pending timer, 60 s (the times are weeks old).
+    const extra = [...shared];
+    for (const d of base) {
+      const i = extra.indexOf(d);
+      if (i >= 0) extra.splice(i, 1);
+    }
+    results['tiles.ticker'] = { pendingWithout: base.length, pendingWith: shared.length, extra };
+    console.log(`[tiles perf] pending timers: without lines ${base.length}, with 48 last-changed lines ${shared.length}, extra delays ${JSON.stringify(extra)}`);
+    expect(shared.length - base.length, 'one timer for 48 tiles').toBe(1);
+    expect(extra).toEqual([60_000]);
+    // One shown time becomes recent: the shared timer comes forward to 1 s, still one timer.
+    await withInfo.page.evaluate(() => {
+      const w = window as unknown as { __perfTiles: { setChanged(e: string, ms: number): void; sensors: string[] } };
+      w.__perfTiles.setChanged(w.__perfTiles.sensors[0]!, 10_000);
+    });
+    await withInfo.page.waitForTimeout(300);
+    const recent = await pendingTimers(withInfo.page);
+    const extraRecent = [...recent];
+    for (const d of base) {
+      const i = extraRecent.indexOf(d);
+      if (i >= 0) extraRecent.splice(i, 1);
+    }
+    expect(recent.length - base.length, 'still one timer').toBe(1);
+    expect(extraRecent).toEqual([1000]);
+    expect(without.errors).toEqual([]);
+    expect(withInfo.errors).toEqual([]);
+  } finally {
+    await without.close();
+    await withInfo.close();
+  }
+});

@@ -7,6 +7,10 @@ import { DIAL, DISABLED_OPACITY, UNAVAILABLE_POWER_OPACITY } from '@decibel95/li
  * `buildRoom`). No sizes of its own: type, radius and spacing come from the cluster.
  */
 export const roomStyles = css`
+  /* The card takes focus programmatically when the chip that opened the sheet is gone: no ring on the box itself. */
+  .cluster:focus {
+    outline: none;
+  }
   /*
    * Prototype header: title and summary on the left, the power button on the right, on one line. The cluster header
    * wraps its summary under the title on a baseline; the room header keeps one row (the cluster's gaps).

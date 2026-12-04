@@ -38,10 +38,6 @@
   "row": {
     "group": "Playback controls"
   },
-  "step": {
-    "up": "Volume up",
-    "down": "Volume down"
-  },
   "chip": {
     "source": "Source",
     "soundMode": "Sound mode"

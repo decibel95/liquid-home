@@ -1,0 +1,18 @@
+{
+  "card": {
+    "name": "Slotkaart",
+    "description": "Glazen kaart voor één slot: de status en een knop om te vergrendelen of ontgrendelen, met een knop Open deur voor sloten die kunnen openen.",
+    "loading": "Laden",
+    "entityNotFound": "Entiteit niet gevonden: {entity}"
+  },
+  "aria": "{name} slot",
+  "lock": "Vergrendel",
+  "unlock": "Ontgrendel",
+  "open": "Open deur",
+  "reallyOpen": "Open deur?",
+  "done": "Gereed",
+  "code": "Code",
+  "updated": "Bijgewerkt {time}",
+  "updatedDate": "Bijgewerkt {date}, {time}",
+  "stateLive": "Status van {name}"
+}

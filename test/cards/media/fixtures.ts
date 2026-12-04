@@ -247,6 +247,31 @@ export const MEDIA_FIXTURES = {
     });
     return entity('media_player.lh_fixture_volume_step', 'playing', rest);
   },
+  /** T1 lh_fixture_source_empty (P5-CHO-33): volume 0.4, title TV, source_list [TV], no source, features 18829. */
+  source_empty: () =>
+    entity('media_player.lh_fixture_source_empty', 'playing', {
+      friendly_name: 'Soundbar',
+      supported_features: 18829,
+      volume_level: 0.4,
+      is_volume_muted: false,
+      media_title: 'TV',
+      app_name: 'TV',
+      source_list: ['TV'],
+      entity_picture: COVER.dark,
+    }),
+  /** T1 lh_fixture_sound_empty (P5-CHO-34): source dvd, sound_mode_list [Music, Movie], no sound mode, features 84365. */
+  sound_empty: () =>
+    entity('media_player.lh_fixture_sound_empty', 'playing', {
+      friendly_name: 'Soundbar',
+      supported_features: 84365,
+      volume_level: 0.4,
+      is_volume_muted: false,
+      media_title: 'TV',
+      source: 'dvd',
+      source_list: ['dvd', 'TV'],
+      sound_mode_list: ['Music', 'Movie'],
+      entity_picture: COVER.dark,
+    }),
   tv_sources: () =>
     entity('media_player.lh_fixture_tv_sources', 'playing', {
       ...MEDIA_FIXTURES.lounge_room().attributes,

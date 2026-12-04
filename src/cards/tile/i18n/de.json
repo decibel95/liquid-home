@@ -14,5 +14,21 @@
   "groupOn": "{on} von {total} an",
   "loading": "Lädt",
   "entityNotFound": "Entität {entity} nicht gefunden",
-  "ariaSensor": "{name} Sensor"
+  "ariaSensor": "{name} Sensor",
+  "iconToggle": "{name} umschalten",
+  "iconPress": "{name} drücken",
+  "iconActivate": "{name} aktivieren",
+  "iconRun": "{name} ausführen",
+  "iconStop": "{name} stoppen",
+  "iconLock": "{name} verriegeln",
+  "iconOpen": "{name} öffnen",
+  "ariaSwitch": "{name} Schalter",
+  "ariaAutomation": "{name} Automatisierung",
+  "ariaScript": "{name} Skript",
+  "ariaScene": "{name} Szene",
+  "ariaButton": "{name} Schaltfläche",
+  "ariaLock": "{name} Schloss",
+  "ariaAlarm": "{name} Alarmzentrale",
+  "sliderLabel": "Stufe von {name}",
+  "iconShow": "{name} anzeigen"
 }

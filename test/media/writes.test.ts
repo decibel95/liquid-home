@@ -117,7 +117,8 @@ describe('volume (GD1): throttle 300 ms, final on release, hold until the echo',
     expect(b.view().volume).toBe(80);
     await tick(200);
     expect(b.view().volume).toBe(35);
-    expect(b.w.error).toBe('fake failure');
+    expect(b.w.error).toBe('Command failed');
+    expect(b.w.error).not.toContain('fake failure');
   });
 
   it('does nothing without VOLUME_SET or while off', async () => {
@@ -297,7 +298,7 @@ describe('play and pause (GD4, D-8)', () => {
     await tick(300);
     expect(view().state).toBe('playing');
     expect(w.pending.state).toBeNull();
-    expect(w.error).toBe('fake failure');
+    expect(w.error).toBe('Command failed');
   });
 
   it('media_play for paused, idle and on; never media_play_pause', async () => {
@@ -619,7 +620,7 @@ describe('RH1: holds end on a change to the target, the seek hold survives play 
     a.h.failNext();
     a.w.selectSoundMode('Movie');
     await tick(2000); // failed at 4500; the first error's 6 s are over at 6250
-    expect(a.w.error).toBe('fake failure');
+    expect(a.w.error).toBe('Command failed');
     await tick(4000);
     expect(a.w.error).not.toBeNull();
     await tick(600);
@@ -631,7 +632,7 @@ describe('RH1: holds end on a change to the target, the seek hold survives play 
     await tick(4000);
     b.w.mute(); // fails at 4250
     await tick(2500); // past the core's own 6 s
-    expect(b.w.error).toBe('fake failure');
+    expect(b.w.error).toBe('Command failed');
     await tick(4000);
     expect(b.w.error).toBeNull();
   });

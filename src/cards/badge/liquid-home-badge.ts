@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing, svg, type PropertyValues, type Template
 import { property, state } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
+  GestureController,
   ICONS,
   PALETTE,
   TINT,
@@ -10,10 +11,16 @@ import {
   classIcon,
   focusRing,
   glassTokens,
+  handleAction,
+  hasAction,
   hassNeedsRender,
+  resolveAction,
   resolveGlass,
   rgba,
   tone,
+  type ActionConfig,
+  type ActionKey,
+  type ActionKeys,
   type HassEntity,
   type HomeAssistant,
 } from '@decibel95/liquid-core';
@@ -28,6 +35,11 @@ import { isMediaLit, mediaStateWord, mediaView } from '../../media';
 import { isUnusable, sensorBand, sensorKind, type SensorHass, type Threshold } from '../../sensors';
 import { ENTITY_ERROR, tileDomain, valueText } from '../tile/text';
 import { bandTint, RelativeTicker, sensorValueText, shownTimestamp } from '../tile/sensor';
+import { hasSheetCard } from '../tile/config';
+import { actionHost, moreInfo } from '../tile/host';
+import { isTimestampDomain, pressedAt, toggleDomain, toggleTileParts, type TilePartsProducer } from '../../toggles';
+import { lockTileParts, needsCode } from '../../locks';
+import { alarmTileParts } from '../../alarms';
 import { normalizeConfig, sheetConfig, type NormalizedBadgeConfig } from './config';
 
 export type BadgeKind = 'unavailable' | 'off' | 'on';
@@ -70,6 +82,15 @@ export function badgeState(
 ): BadgeState {
   // The domain comes from the configured entity id (as the tile), so a missing cover or fan keeps its own glyph.
   const domain = tileDomain(entity);
+  if (domain === 'toggle' || domain === 'lock' || domain === 'alarm') {
+    // P5-CHO-20: the producers' glyph and STATE_KIND tint (P5-COL-1 to 3); the value is HA's word or the relative time.
+    const producer: TilePartsProducer = domain === 'lock' ? lockTileParts : domain === 'alarm' ? alarmTileParts : toggleTileParts;
+    const stateObj = s ?? ({ entity_id: entity, state: 'unavailable', attributes: {} } as unknown as HassEntity);
+    const p = producer(hass as SensorHass, stateObj, new Date(), { glass });
+    const tint = s ? p.tint : null;
+    const kind: BadgeKind = p.unavailable || !s ? 'unavailable' : tint ? 'on' : 'off';
+    return { kind, value: s ? p.sub : t(hass, 'core.unavailable'), color: tint ?? offColour(glass), glyph: p.glyph, roundTint: tint !== null, bandMotion: true };
+  }
   if (domain === 'sensor') {
     // As the tile: a missing entity takes its class from the configured id, a present one from sensorKind().
     if (!s) {
@@ -117,8 +138,9 @@ export class LiquidHomeBadge extends LitElement {
   /** Set by HA while the badge is shown in the badge editor. */
   @property({ type: Boolean }) preview = false;
   @state() private _config?: NormalizedBadgeConfig;
-  /** A timestamp sensor's relative time stays right while shown (SN-1). */
+  /** A timestamp sensor's or a button's relative time stays right while shown (SN-1, D-22: the shared ticker). */
   private readonly _ticker = new RelativeTicker(this);
+  private readonly _gestures = new GestureController(this);
 
   setConfig(raw: Record<string, unknown>): void {
     if (!raw || !tileDomain(raw.entity)) throw new Error(ENTITY_ERROR);
@@ -150,20 +172,45 @@ export class LiquidHomeBadge extends LitElement {
 
   protected override updated(): void {
     const cfg = this._config;
-    this._ticker.show(cfg && tileDomain(cfg.entity) === 'sensor' ? shownTimestamp(this.hass?.states[cfg.entity]) : undefined);
+    const s = cfg ? this.hass?.states[cfg.entity] : undefined;
+    const toggle = cfg ? toggleDomain(cfg.entity) : undefined;
+    this._ticker.show(cfg && tileDomain(cfg.entity) === 'sensor' ? shownTimestamp(s) : s && toggle && isTimestampDomain(toggle) ? pressedAt(s) : undefined);
+    const button = this.renderRoot.querySelector<HTMLElement>('button.badge');
+    const has = (key: ActionKey) => hasAction(this._action(key));
+    this._gestures.bind(
+      button,
+      button
+        ? {
+            hasHold: has('hold_action'),
+            hasDoubleTap: has('double_tap_action'),
+            onTap: () => void this._run('tap_action', button),
+            onHold: () => void this._run('hold_action', button),
+            onDoubleTap: () => void this._run('double_tap_action', button),
+          }
+        : { onTap: () => undefined },
+    );
   }
 
-  private _tap(e: Event) {
+  /** The action of `key` (D-29): tap defaults to more-info, hold and double tap to none; never a toggle by default. */
+  private _action(key: ActionKey): ActionConfig {
+    return resolveAction(this._config as unknown as ActionKeys, key, { tap_action: { action: 'more-info' } });
+  }
+
+  private async _run(key: ActionKey, el: HTMLElement): Promise<void> {
     const cfg = this._config;
-    if (!cfg) return;
-    if (cfg.tap_action === 'sheet') {
+    if (!cfg || !this.hass) return;
+    const host = actionHost(this, () => {
+      // The card of the entity's domain, with History for the entity (plan 2.9); more-info where there is none (D-13).
+      if (!hasSheetCard(tileDomain(cfg.entity) ?? 'light')) return moreInfo(this, cfg.entity);
       // Focus the badge first (Safari does not focus a clicked button), so focus returns to it on close.
-      (e.currentTarget as HTMLElement | null)?.focus();
-      // The card of the entity's domain, with History for the entity (plan 2.9).
+      el.focus({ preventScroll: true });
       openEntitySheet(this, sheetConfig(cfg));
-    } else if (cfg.tap_action === 'more-info') {
-      this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: cfg.entity }, bubbles: true, composed: true }));
-    }
+    }, cfg.look);
+    const action = this._action(key);
+    const s = this.hass.states[cfg.entity];
+    // As the tile (P5-CHO-26): a toggle on a lock that needs a code opens the lock card instead of a failing unlock.
+    if (action.action === 'toggle' && !action.entity && tileDomain(cfg.entity) === 'lock' && s && (await needsCode(this.hass, s))) return host.openSheet(cfg.entity, el);
+    await handleAction(el, this.hass, cfg.entity, action, host);
   }
 
   protected override render(): TemplateResult {
@@ -193,9 +240,9 @@ export class LiquidHomeBadge extends LitElement {
 
     // The wrapper (display: contents) keeps every part inside an element, never at the template's top level.
     return html`<div class="wrap"
-      >${cfg.tap_action === 'none'
+      >${!(['tap_action', 'hold_action', 'double_tap_action'] as const).some((k) => hasAction(this._action(k)))
         ? html`<div class=${cls} style=${style} role="img" aria-label=${label}>${icon}${extra}</div>`
-        : html`<button class=${cls} style=${style} aria-label=${label} aria-haspopup="dialog" @click=${this._tap}>${icon}${extra}</button>`}</div
+        : html`<button class=${cls} style=${style} aria-label=${label} aria-haspopup=${['sheet', 'more-info'].includes(this._action('tap_action').action) ? 'dialog' : nothing}>${icon}${extra}</button>`}</div
     >`;
   }
 

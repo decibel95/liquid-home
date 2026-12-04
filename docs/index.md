@@ -4,8 +4,8 @@ title: Liquid Home
 
 hero:
   name: Liquid Home
-  text: Glass cards for Home Assistant lights, covers, fans, media players, sensors and devices
-  tagline: Light, cover, fan, media, sensor and device cards, a tile, a badge and a room card in a liquid glass style, with a visual editor for every card.
+  text: Glass cards for Home Assistant lights, covers, fans, media players, sensors, devices, switches, locks and alarms
+  tagline: Light, cover, fan, media, sensor, device, lock and alarm cards, a tile, a badge and a room card in a liquid glass style, with a visual editor for every card.
   actions:
     - theme: brand
       text: Get started
@@ -15,8 +15,8 @@ hero:
       link: /cards/light
 
 features:
-  - title: Nine cards
-    details: Full cards for a light, a cover, a fan, a media player, a sensor and a device, a compact tile, a status badge and a room card that groups the lights, covers, fans and media players of one room and shows its temperature, humidity and alerts.
+  - title: Eleven cards
+    details: Full cards for a light, a cover, a fan, a media player, a sensor, a device, a lock and an alarm panel, a tile in two sizes with a slider and your own actions, a status badge and a room card that groups the lights, covers, fans and media players of one room and shows its temperature, humidity and alerts.
   - title: Drag to set
     details: One slider for brightness, position, speed or volume. Lights get white and colour modes, covers open, stop and close, fans snap to their speed steps, and media players get a position bar you can drag.
   - title: Calm service calls
@@ -28,6 +28,12 @@ features:
 ---
 
 ## The cards {#cards}
+
+<img class="light-only" src="/media/lock-light.png" alt="Lock cards in light glass" loading="lazy">
+<img class="dark-only" src="/media/lock-dark.png" alt="Lock cards in dark glass" loading="lazy">
+
+<img class="light-only" src="/media/alarm-light.png" alt="Alarm cards in light glass" loading="lazy">
+<img class="dark-only" src="/media/alarm-dark.png" alt="Alarm cards in dark glass" loading="lazy">
 
 <img class="light-only" src="/media/light-light.png" alt="The light card in light glass" loading="lazy">
 <img class="dark-only" src="/media/light-dark.png" alt="The light card in dark glass" loading="lazy">

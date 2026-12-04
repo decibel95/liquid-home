@@ -20,5 +20,8 @@
   "stepDown": "Helderheid lager",
   "stepUp": "Helderheid hoger",
   "ariaTemperature": "Temperatuur {value}",
-  "ariaHumidity": "Luchtvochtigheid {value}"
+  "ariaHumidity": "Luchtvochtigheid {value}",
+  "attentionTriggered": "Geactiveerd",
+  "attentionJammed": "Vastgelopen",
+  "attentionUnlocked": "Ontgrendeld"
 }

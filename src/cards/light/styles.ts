@@ -73,11 +73,11 @@ export const lightCardStyles = css`
   .slwrap {
     position: relative;
     flex: none;
-    margin-right: ${SLIDER.row.pillInset}px;
+    margin-inline-end: ${SLIDER.row.pillInset}px;
   }
   @container (max-width: ${SLIDER.row.narrowMax}px) {
     .slwrap {
-      margin-right: 0;
+      margin-inline-end: 0;
     }
   }
 `;

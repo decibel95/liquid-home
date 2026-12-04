@@ -327,7 +327,7 @@ describe('media strip (P3-CHO-24)', () => {
     modes(card)[1].click();
     await settle(card);
     expect(calls.map((c) => c.service)).toContain('media_pause');
-    expect(text($(card, '.sr[role=alert]'))).toBe('Kitchen: Speaker said no');
+    expect(text($(card, '.sr[role=alert]'))).toBe('Kitchen: Command failed');
   });
 
   it('384 on/off only and an off player: no transport and no steps; 22973 TV: transport and volume, no chips', async () => {

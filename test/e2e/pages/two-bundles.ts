@@ -16,13 +16,23 @@ const order = new URLSearchParams(location.search).get('order') ?? 'lc-first';
 const hassBox = createPageHass();
 // The sensor and device fixtures and their history connection, merged into the page hass (one object per publish).
 const sensors = makeSensorsHass({ glass: 'dark' }).hass;
+// 0.6: a lock and an alarm panel for the lock and alarm cards (test states, no code involved).
+const stamp = '2026-11-18T12:00:00+00:00';
+const extra = (id: string, state: string, attributes: Record<string, unknown>) => ({ entity_id: id, state, attributes, last_changed: stamp, last_updated: stamp, context: { id, parent_id: null, user_id: null } });
+const LOCK_ID = 'lock.e2e_door';
+const ALARM_ID = 'alarm_control_panel.e2e_panel';
+const secure = {
+  [LOCK_ID]: extra(LOCK_ID, 'locked', { friendly_name: 'Front Door', supported_features: 1 }),
+  [ALARM_ID]: extra(ALARM_ID, 'disarmed', { friendly_name: 'Security', supported_features: 63, code_format: 'number', code_arm_required: true }),
+};
 const decorated = new WeakMap<object, HomeAssistant>();
 const withSensors = (h: HomeAssistant): HomeAssistant => {
   let out = decorated.get(h);
   if (!out) {
     out = {
       ...h,
-      states: { ...h.states, ...sensors.states },
+      states: { ...h.states, ...sensors.states, ...secure },
+      callWS: async () => ({ options: {} }),
       entities: { ...h.entities, ...sensors.entities },
       devices: { ...h.devices, ...sensors.devices },
       areas: { ...h.areas, ...sensors.areas },
@@ -66,6 +76,9 @@ try {
   els.push(mount('liquid-home-media-card', { entity: hassBox.mediaId }, root, 'lh-media'));
   els.push(mount('liquid-home-sensor-card', { entity: 'sensor.lh_fixture_ramp' }, root, 'lh-sensor'));
   els.push(mount('liquid-home-device-card', { device: 'multisensor' }, root, 'lh-device'));
+  els.push(mount('liquid-home-lock-card', { entity: LOCK_ID }, root, 'lh-lock'));
+  els.push(mount('liquid-home-alarm-card', { entity: ALARM_ID }, root, 'lh-alarm'));
+  els.push(mount('liquid-home-tile', { entity: LOCK_ID, size: 'compact' }, root, 'lh-lock-tile'));
   const badges = document.createElement('div');
   badges.id = 'badges';
   root.append(badges);

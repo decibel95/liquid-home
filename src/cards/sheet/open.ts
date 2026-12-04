@@ -1,11 +1,17 @@
 import { TAGS } from '../../const';
-import type { HomeAssistant } from '@decibel95/liquid-core';
+import type { ConfirmOptions, HomeAssistant, SheetConfig } from '@decibel95/liquid-core';
 import type { LightCardConfig, LightMode } from '../light/config';
-import { LiquidHomeSheet } from './liquid-home-sheet';
+import { installSheetHistory } from './history';
+import { LiquidHomeSheet, sheetCardTag } from './liquid-home-sheet';
 
-/** Register `liquid-home-sheet` once, whichever module asks first (a second bundle copy never redefines it). */
+/**
+ * Register `liquid-home-sheet` once, whichever module asks first (a second bundle copy never redefines it). The copy
+ * that defines it also owns the history bookkeeping (browser back closes the sheet): one popstate listener per page.
+ */
 export function defineSheet(): void {
-  if (!customElements.get(TAGS.sheet)) customElements.define(TAGS.sheet, LiquidHomeSheet);
+  if (customElements.get(TAGS.sheet)) return;
+  customElements.define(TAGS.sheet, LiquidHomeSheet);
+  installSheetHistory();
 }
 
 let shared: LiquidHomeSheet | undefined;
@@ -29,6 +35,8 @@ function deepActive(): HTMLElement | null {
 export interface LightSheetOptions {
   /** Open the light card in this pill mode (the room's White and Colour buttons, as the prototype); not stored. */
   mode?: LightMode;
+  /** Where focus returns on close, when it is not the control focused at the time (the room's chips, whose chip may vanish). */
+  returnTo?: HTMLElement;
 }
 
 /**
@@ -39,7 +47,12 @@ export interface LightSheetOptions {
  * is open does nothing.
  */
 export function openLightSheet(host: HTMLElement, config: LightCardConfig, opts: LightSheetOptions = {}): void {
-  const returnTo = deepActive() ?? host;
+  // A domain without a Liquid card (the toggle domains) gets HA more-info instead (D-13).
+  if (!sheetCardTag(config.entity)) {
+    host.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: config.entity }, bubbles: true, composed: true }));
+    return;
+  }
+  const returnTo = opts.returnTo ?? deepActive() ?? host;
   void sheet().openFor(host as HTMLElement & { hass?: HomeAssistant }, config, returnTo, opts.mode);
 }
 
@@ -64,11 +77,30 @@ export interface EntitySheetConfig {
 }
 
 /**
- * Opens the card of the entity's domain (light, cover or fan card) as a sheet over `host`, the same sheet as
- * openLightSheet: History for the entity, Close, focus return, following the host's hass. A call while the sheet is
- * open does nothing.
+ * Opens the card of the entity's domain (light, cover, fan, media, sensor, lock or alarm card) as a sheet over `host`,
+ * the same sheet as openLightSheet: History for the entity, Close, focus return, following the host's hass, browser
+ * back closes it. A domain without a Liquid card (the toggle domains) fires HA's `hass-more-info` from `host` instead
+ * (D-13). A call while the sheet is open does nothing.
  */
-export function openEntitySheet(host: HTMLElement, config: EntitySheetConfig): void {
+export function openEntitySheet(host: HTMLElement, config: EntitySheetConfig, opts: LightSheetOptions = {}): void {
   // Safe: the sheet only reads `entity` and `look` and hands the rest to the hosted card's own setConfig.
-  openLightSheet(host, config as unknown as LightCardConfig);
+  openLightSheet(host, config as unknown as LightCardConfig, opts);
+}
+
+/**
+ * The ActionHost `confirm` of the tile and the badge (plan 2.10, D-6): asks `opts` in the shared sheet's confirm mode
+ * on behalf of `host` (it follows the host's hass and takes its theme radius and blur; the dialog glass follows `look`).
+ * Resolves true on OK; false on Cancel, the close button, Escape, the backdrop, browser back, removal of `host`, or
+ * when there is no hass to open with. Focus starts on Cancel and returns to the control that was focused when asked
+ * (else `host`); `pressed`, the element core passes as the second argument of ActionHost.confirm (a touch tap leaves no
+ * focus on it), takes precedence. A confirm while a card is open replaces the card view and restores it on the answer;
+ * a confirm while another confirm is open resolves false at once. The promise resolves before the sheet has closed
+ * (the answer closes it right after, in the same task), so a caller may navigate as soon as it has the answer: the
+ * sheet's history entry is popped only a task later, and not at all once a navigation has pushed over it.
+ *
+ *     const actionHost: ActionHost = { openSheet, toast, confirm: (opts, el) => confirmInSheet(this, opts, this._config.look, el) };
+ */
+export function confirmInSheet(host: HTMLElement, opts: ConfirmOptions, look?: SheetConfig['look'], pressed?: HTMLElement): Promise<boolean> {
+  const returnTo = pressed ?? deepActive() ?? host;
+  return sheet().confirm(host as HTMLElement & { hass?: HomeAssistant }, opts, returnTo, look);
 }

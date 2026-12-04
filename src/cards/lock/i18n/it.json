@@ -1,0 +1,18 @@
+{
+  "card": {
+    "name": "Scheda serratura",
+    "description": "Scheda in vetro per una serratura: il suo stato e un pulsante Blocca o Sblocca, con un pulsante Apri porta per le serrature che possono aprire.",
+    "loading": "Caricamento",
+    "entityNotFound": "Entità non trovata: {entity}"
+  },
+  "aria": "Serratura {name}",
+  "lock": "Blocca",
+  "unlock": "Sblocca",
+  "open": "Apri porta",
+  "reallyOpen": "Aprire?",
+  "done": "Fatto",
+  "code": "Codice",
+  "updated": "Aggiornato {time}",
+  "updatedDate": "Aggiornato {date}, {time}",
+  "stateLive": "Stato di {name}"
+}

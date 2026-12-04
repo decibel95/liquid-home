@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest';
-import { FOCUS, focusRing, LIQUID_FONT_FAMILY, LIQUID_FONT_STACK } from '@decibel95/liquid-core';
+import { FOCUS, TILE, focusRing, LIQUID_FONT_FAMILY, LIQUID_FONT_STACK } from '@decibel95/liquid-core';
 import '../../../src/cards/tile';
 import '../../../src/cards/badge';
 import { badgeChrome as badgeStyles, tileChrome as tileStyles } from '@decibel95/liquid-core';
@@ -152,6 +152,15 @@ function lcValue(rules: Rules, sel: string, prop: string): string {
   throw new Error(`no Liquid Climate value for ${sel} ${prop}`);
 }
 
+/**
+ * The approved 0.6 differences of the default tile (P5-CHO-3 A, P5-TOK-2, decision 17): 120 high instead of 96, the
+ * tile is a column (head row over row 2, gap 6), and the shipped 14 px gap now sits on the head row (`.hd`).
+ */
+const APPROVED_0_6: Record<string, { value: string; lcOn?: string }> = {
+  '.tile height': { value: `${TILE.default.height}px` },
+  '.tile gap': { value: `${TILE.default.rowGap}px`, lcOn: '.hd' },
+};
+
 describe('rendered sizes, radius and fonts equal Liquid Climate 0.11.1', () => {
   it('tile (an on light, so every part renders)', async () => {
     const tile = await render('liquid-home-tile', 'light.kitchen_lights');
@@ -159,6 +168,13 @@ describe('rendered sizes, radius and fonts equal Liquid Climate 0.11.1', () => {
     for (const [sel, props] of TILE_COMPUTED) {
       const cs = getComputedStyle($(tile, sel)!);
       for (const p of props) {
+        const approved = APPROVED_0_6[`${sel} ${p}`];
+        if (approved) {
+          // Liquid Home 0.6 (P5-CHO-3 A, P5-TOK-2): the default tile is 120 high and stacks its head over row 2.
+          expect(norm(cs.getPropertyValue(p)), `${sel} ${p} (0.6)`).toBe(approved.value);
+          if (approved.lcOn) expect(norm(getComputedStyle($(tile, approved.lcOn)!).getPropertyValue(p)), `${approved.lcOn} ${p}`).toBe(norm(lcValue(lcTile, sel, p)));
+          continue;
+        }
         const want = lcValue(lcTile, sel, p);
         rows.push(`${sel} ${p}: ${cs.getPropertyValue(p)} / ${want}`);
         expect(norm(cs.getPropertyValue(p)), `${sel} ${p}`).toBe(norm(want));

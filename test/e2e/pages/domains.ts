@@ -24,6 +24,7 @@ import { loadBundle } from './fake-hass';
  * - light-group: a light group (Living Room Lights, three members) as a tile that opens the sheet (#group-tile) and as a
  *   light card (#group-card), above a tall spacer so the page can scroll; plus a tile of a five-member group
  *   (#big-group-tile, two rows of chips, its third member switches only on and off)
+ * - lock-sheet (0.6): a lock tile (#lock-tile) and an alarm tile (#alarm-tile), both opening the sheet with the lock and alarm card
  * `?glass=dark|light`. Calls and `location-changed` events are recorded on window.__domains.
  */
 const LONG = 'Upstairs Guest Bathroom Skylight Over The Bathtub Left Side Near The Window';
@@ -92,8 +93,14 @@ bigGroup.attributes = {
 };
 add(bigGroup);
 
+// 0.6: a lock and an alarm panel for the sheet (test states, no code involved).
+const stamp = '2026-11-18T12:00:00+00:00';
+add({ entity_id: 'lock.sheet_door', state: 'locked', attributes: { friendly_name: 'Front Door', supported_features: 1 }, last_changed: stamp, last_updated: stamp, context: { id: '', parent_id: null, user_id: null } } as { entity_id: string });
+add({ entity_id: 'alarm_control_panel.sheet_panel', state: 'disarmed', attributes: { friendly_name: 'Security', supported_features: 63, code_format: 'number', code_arm_required: true }, last_changed: stamp, last_updated: stamp, context: { id: '', parent_id: null, user_id: null } } as { entity_id: string });
+
 const hass = {
   states,
+  callWS: async () => ({ options: {} }),
   entities: {},
   devices: {},
   areas: {},
@@ -168,6 +175,9 @@ try {
     } else if (piece === 'sensor-history') {
       mount('liquid-home-tile', { entity: 'sensor.lh_fixture_ramp', tap_action: 'sheet' }, holder).id = 'hist-sensor-tile';
       mount('liquid-home-tile', { entity: 'binary_sensor.lh_fixture_moisture_wet', tap_action: 'sheet' }, holder).id = 'hist-binary-tile';
+    } else if (piece === 'lock-sheet') {
+      mount('liquid-home-tile', { entity: 'lock.sheet_door', size: 'compact' }, holder).id = 'lock-tile';
+      mount('liquid-home-tile', { entity: 'alarm_control_panel.sheet_panel', size: 'compact' }, holder).id = 'alarm-tile';
     } else if (piece === 'badges-sensors') {
       const row = document.createElement('div');
       row.className = 'badges ha';

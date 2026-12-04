@@ -21,13 +21,16 @@ import { openEntitySheet } from '../src/cards/sheet/open';
 import { cardStates, sensorCardHass } from '../test/cards/sensor/fixtures';
 import type { FakeHistoryConnection } from '../test/cards/sensor/fake-connection';
 import { DEVICES, deviceHass } from './media-device';
+import { lockCells } from '../test/cards/lock/fixtures';
+import { alarmCells } from '../test/cards/alarm/fixtures';
+import { BOARD, formatState } from '../test/cards/tile/board06';
 
 const params = new URLSearchParams(location.search);
 const dark = params.get('theme') === 'dark';
 const lang = params.get('lang') ?? 'en';
 const scene = params.get('scene') ?? '';
 /** Scenes that hold sensors: their hass carries the sensor states, formatter and history (test/cards/sensor/fixtures.ts). */
-const SENSOR_SCENES = new Set(['sensor', 'tile', 'badge', 'room', 'hero']);
+const SENSOR_SCENES = new Set(['sensor', 'tile', 'tile-compact', 'badge', 'room', 'hero']);
 
 // Stills show a playing player: freeze the clock, so the position and the time labels are the same in every run.
 // The clip (live=1) keeps it running, so the bar advances as it does on a dashboard.
@@ -141,6 +144,25 @@ function withMediaArea(h: Harness['hass']): Harness['hass'] {
   return { ...h, entities };
 }
 
+/**
+ * The lock, alarm and toggle fixtures of the 0.6 scenes (fake states only: the panels carry `code_format`, no code exists
+ * anywhere). `copies` gives a fixture a second entity (a card in its resting state next to one with an open keypad).
+ * Words of those domains come from the board formatter; sensors keep the formatter of the sensor fixtures.
+ */
+function withHome06(h: Harness['hass']): Harness['hass'] {
+  const states = { ...h.states };
+  for (const make of Object.values(BOARD)) {
+    const e = make();
+    states[e.entity_id] = e;
+  }
+  for (const c of [...lockCells(), ...alarmCells()]) states[`${c.stateObj.entity_id}`] = c.stateObj;
+  for (const [i, c] of alarmCells().entries()) states[`alarm_control_panel.lh_scene_${i}`] = { ...c.stateObj, entity_id: `alarm_control_panel.lh_scene_${i}` };
+  const previous = (h as { formatEntityState?: (s: HassEntity) => string }).formatEntityState;
+  const formatEntityState = (s: HassEntity) => (/^(sensor|binary_sensor)\./.test(s.entity_id) && previous ? previous(s) : formatState(s));
+  return { ...h, states, formatEntityState, callWS: async () => ({ options: {} }) } as unknown as Harness['hass'];
+}
+const home06 = (h: Harness['hass']) => withHome06(withDomains(h));
+
 /** Select a member of the room card by the name on its tile, as a tap does. */
 async function selectMember(room: CardEl, name: string): Promise<void> {
   await customElements.whenDefined(TAGS.room);
@@ -241,6 +263,76 @@ const SCENES: Record<string, Scene> = {
     col.append(card(ctx, TAGS.tile, { type: CARD_TYPES.tile, entity: SENSORS.threshold, thresholds: RULES }));
     for (const id of [SENSORS.battery, SENSORS.wet]) col.append(card(ctx, TAGS.tile, { type: CARD_TYPES.tile, entity: id }));
     ctx.stage.append(col);
+  },
+
+  // The compact tile (size: compact, one grid row, 56 px): a slider on lights, covers and players, switches, scripts, scenes,
+  // locks and alarm panels, and a sensor with its small line. Two sections columns of 280 px.
+  'tile-compact'(ctx) {
+    const pad = box('pad row', 2 * 280 + 14 + 88);
+    pad.style.flexWrap = 'nowrap';
+    pad.style.alignItems = 'flex-start';
+    const column = (cards: [string, Record<string, unknown>][]) => {
+      const col = box('col', 280);
+      for (const [entity, extra] of cards) col.append(card(ctx, TAGS.tile, { type: CARD_TYPES.tile, entity, size: 'compact', ...extra }, false, home06));
+      return col;
+    };
+    pad.append(
+      column([
+        ['light.kitchen_lights', { controls: 'slider' }],
+        ['cover.lh_board_living_room_window', { controls: 'slider' }],
+        ['media_player.lh_board_kitchen', { controls: 'slider' }],
+        ['switch.decorative_lights', {}],
+        ['script.lh_fixture_goodnight_idle', {}],
+        ['scene.lh_fixture_evening', {}],
+      ]),
+      column([
+        ['lock.front_door', {}],
+        ['lock.poorly_installed_door', {}],
+        ['alarm_control_panel.security', {}],
+        ['alarm_control_panel.lh_fixture_triggered', {}],
+        [SENSORS.threshold, { thresholds: RULES }],
+        ['binary_sensor.lh_fixture_door', {}],
+      ]),
+    );
+    ctx.stage.append(pad);
+  },
+
+  // The lock card: an Open door lock, a lock that asks for a code (the field is empty), a jammed lock.
+  lock(ctx) {
+    const pad = box('pad row', 3 * 400 + 2 * 14 + 88);
+    pad.style.flexWrap = 'nowrap';
+    pad.style.alignItems = 'flex-start';
+    for (const key of ['openable', 'code', 'jammed']) {
+      const cell = lockCells().find((c) => c.key === key)!;
+      const b = box('', 400);
+      b.append(card(ctx, TAGS.lock, { type: CARD_TYPES.lock, entity: cell.stateObj.entity_id }, false, home06));
+      pad.append(b);
+    }
+    ctx.stage.append(pad);
+  },
+
+  // The alarm card: disarmed with its mode buttons, armed away with Disarm, and the keypad open to arm (no digit entered).
+  async alarm(ctx) {
+    const pad = box('pad row', 3 * 400 + 2 * 14 + 88);
+    pad.style.flexWrap = 'nowrap';
+    pad.style.alignItems = 'flex-start';
+    const cells = alarmCells();
+    const picks = ['disarmed', 'armed_away', 'disarmed-keypad'];
+    const els: CardEl[] = [];
+    for (const key of picks) {
+      const index = cells.findIndex((c) => c.key === key);
+      const b = box('', 400);
+      const el = card(ctx, TAGS.alarm, { type: CARD_TYPES.alarm, entity: `alarm_control_panel.lh_scene_${index}` }, false, home06);
+      els.push(el);
+      b.append(el);
+      pad.append(b);
+    }
+    ctx.stage.append(pad);
+    await customElements.whenDefined(TAGS.alarm);
+    for (const el of els) await (el as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+    await new Promise((res) => setTimeout(res, 100));
+    els[2].shadowRoot?.querySelector<HTMLButtonElement>('.body > .modes .mode[data-action="armed_home"]')?.click();
+    await (els[2] as unknown as { updateComplete: Promise<unknown> }).updateComplete;
   },
 
   // The badge, mixed domains: pill and icon only.

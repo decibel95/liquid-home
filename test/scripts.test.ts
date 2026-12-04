@@ -126,30 +126,30 @@ describe('scripts/size.mjs', () => {
     expect(r.stdout).toMatch(/1000 bytes raw.*bytes gzip/);
   });
 
-  it('fails above 390,000 bytes raw', () => {
-    const r = run('scripts/size.mjs', file(new Uint8Array(390_001)));
+  it('fails above 525,000 bytes raw', () => {
+    const r = run('scripts/size.mjs', file(new Uint8Array(525_001)));
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain('raw 390001 > 390000');
+    expect(r.stderr).toContain('raw 525001 > 525000');
   });
 
-  it('passes exactly 390,000 bytes raw when it compresses', () => {
-    expect(run('scripts/size.mjs', file(new Uint8Array(390_000))).status).toBe(0);
+  it('passes exactly 525,000 bytes raw when it compresses', () => {
+    expect(run('scripts/size.mjs', file(new Uint8Array(525_000))).status).toBe(0);
   });
 
-  it('passes exactly 116,000 bytes gzip', () => {
-    // noise(115942) gzips to exactly 116,000 bytes
-    expect(run('scripts/size.mjs', file(noise(115_942))).status).toBe(0);
+  it('passes exactly 155,000 bytes gzip', () => {
+    // noise(154932) gzips to exactly 155,000 bytes
+    expect(run('scripts/size.mjs', file(noise(154_932))).status).toBe(0);
   });
 
-  it('fails at 116,001 bytes gzip even when raw is within budget', () => {
-    // noise(115943) gzips to exactly 116,001 bytes
-    const r = run('scripts/size.mjs', file(noise(115_943)));
+  it('fails at 155,001 bytes gzip even when raw is within budget', () => {
+    // noise(154933) gzips to exactly 155,001 bytes
+    const r = run('scripts/size.mjs', file(noise(154_933)));
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain('gzip 116001 > 116000');
+    expect(r.stderr).toContain('gzip 155001 > 155000');
   });
 
   it('prints the standing-rule message when over budget', () => {
-    expect(run('scripts/size.mjs', file(noise(116_500))).stderr).toContain('Raise the budget and record the old value');
+    expect(run('scripts/size.mjs', file(noise(155_500))).stderr).toContain('Raise the budget and record the old value');
   });
 
   it('fails when the bundle does not exist', () => {
@@ -161,16 +161,16 @@ describe('scripts/e2e/core-share.mjs budget', () => {
   const probe = (raw: number) =>
     spawnSync(
       'node',
-      ['--input-type=module', '-e', `import { reportCoreShare, MAX_CORE_RAW } from './scripts/e2e/core-share.mjs'; if (MAX_CORE_RAW !== 142000) process.exit(3); process.exit(reportCoreShare({ names: 1, raw: ${raw}, gzip: 1, rawWithLit: ${raw}, gzipWithLit: 1 }) ? 0 : 1);`],
+      ['--input-type=module', '-e', `import { reportCoreShare, MAX_CORE_RAW } from './scripts/e2e/core-share.mjs'; if (MAX_CORE_RAW !== 182000) process.exit(3); process.exit(reportCoreShare({ names: 1, raw: ${raw}, gzip: 1, rawWithLit: ${raw}, gzipWithLit: 1 }) ? 0 : 1);`],
       { encoding: 'utf8' },
     );
 
-  it('passes 142,000 bytes raw', () => {
-    expect(probe(142_000).status).toBe(0);
+  it('passes 182,000 bytes raw', () => {
+    expect(probe(182_000).status).toBe(0);
   });
 
-  it('fails 142,001 bytes raw with the standing-rule message', () => {
-    const r = probe(142_001);
+  it('fails 182,001 bytes raw with the standing-rule message', () => {
+    const r = probe(182_001);
     expect(r.status).toBe(1);
     expect(r.stderr).toContain('Raise the budget and record the old value, the new value and the reason in the phase plan and the gates file.');
   });
@@ -218,10 +218,10 @@ describe('scripts/e2e/build-perf-sensors.mjs (D-16, the real-device perf page)',
     expect(Object.keys(report!.files).sort()).toEqual(['perf-sensors.html', 'perf-sensors.js']);
   });
 
-  it('stays within its total (the plan said 150,000 bytes, raised to 185,000 and then 190,000 for 182,4xx and 185,9xx measured, see the budget history) and has no line over 400 characters', () => {
+  it('stays within its total (the plan said 150,000 bytes, raised to 185,000, then 190,000 for 182,4xx and 185,9xx measured, then 200,000 for 194,618 measured, see the budget history) and has no line over 400 characters', () => {
     expect(report!.planLimitTotal).toBe(150_000);
-    expect(report!.limitTotal).toBe(190_000);
-    expect(report!.total).toBeLessThanOrEqual(190_000);
+    expect(report!.limitTotal).toBe(200_000);
+    expect(report!.total).toBeLessThanOrEqual(200_000);
     expect(report!.limitLine).toBe(400);
     for (const [name, f] of Object.entries(report!.files)) expect(f.longest, name).toBeLessThanOrEqual(400);
   });

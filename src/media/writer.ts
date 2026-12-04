@@ -212,7 +212,7 @@ export class MediaPlayerWriter extends EntityWriter<MediaPatch, MediaCall> imple
     return p.then(noop, (err: unknown) => {
       console.error('liquid-home: service call failed', err);
       if (!this.gone) {
-        this.error = err instanceof Error && err.message ? err.message : t(hass, MEDIA_ERROR_KEY);
+        this.error = t(hass, MEDIA_ERROR_KEY);
         this.changed();
       }
       throw err;

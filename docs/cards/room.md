@@ -28,8 +28,9 @@ With `source: area` the card reads the sensors of the area (the entity or its de
 
 - Under the title it shows the temperature and then the humidity, each with its icon. When the area has several sensors of one kind, it shows the average of the sensors that share the most common unit, the others are ignored. Temperature has one decimal, humidity none. An area without such a sensor has no line.
 - Each binary sensor of the area that is on and in a danger class (battery, carbon monoxide, gas, glass break, heat, lock, moisture, problem, safety, smoke, sound, tamper) gets a chip under the header, with its name and state word and the icon in the `alert` colour. A tap opens the [sensor card](/cards/sensor) as a sheet. No alert, no chips.
+- Area rooms also show a chip for an alarm panel that is triggered (`alert`), a lock that is jammed (`alert`) and a lock that is unlocked (`warn`), with its name and state word. A tap opens the [lock card](/cards/lock) or [alarm card](/cards/alarm) as a sheet. Locks, alarm panels and the switch family are never room tiles.
 - Sensors are not room tiles and do not count in `3 of 5 active`. A room made from a list of entities (`source: list`) has no sensor line and takes no sensor in `entities`.
-- Turn the line and the chips off with `show_sensors: false`.
+- Turn the temperature and humidity line and the binary-sensor alert chips off with `show_sensors: false`. The lock and alarm chips stay: area rooms always show those.
 
 ## Options {#room-options}
 
@@ -40,7 +41,7 @@ With `source: area` the card reads the sensors of the area (the entity or its de
 | `source` | inferred | `area` or `list`. When missing: a list of entities gives `list`, otherwise `area`. The editor always writes it |
 | `area` | | With `source: area`, the area id |
 | `entities` | | With `source: list`, the entities in order. Each must be of a domain in `domains`. Each item is an entity id, or `entity` plus an optional `name` |
-| `show_sensors` | `true` | Area rooms: the temperature and humidity under the title and a chip for each alert. `false` hides them |
+| `show_sensors` | `true` | Area rooms: the temperature and humidity under the title and a chip for each alert. `false` hides them, but not the lock and alarm chips |
 | `exclude` | `[]` | Entities left out, for both sources. The editor sets it with the per-light switches of an area card |
 | `power_entity` | | A light entity, normally a light group. It must exist. Lights only: ignored in a room without lights |
 | `look` | | `glass`, `blur` and `motion`, see [Theming](/theming) |
@@ -83,7 +84,7 @@ With `source: list` each entity is a row with a name field (option `name` of the
 
 ### Temperature, humidity and alerts {#room-show-sensors}
 
-A switch for the sensor line and the alert chips of an area room. It is shown with `source: area` only. Option: `show_sensors`.
+A switch for the sensor line and the binary-sensor alert chips of an area room (the lock and alarm chips are always shown). It is shown with `source: area` only. Option: `show_sensors`.
 
 ### Power entity {#room-power-entity}
 

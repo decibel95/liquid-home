@@ -19,6 +19,12 @@ import { makeSensorsHass } from './sensor-hass';
  *   or the same number of Liquid Climate dial cards plus one (product=lc), the baseline of the same glass count. ?skip=off
  *   removes IntersectionObserver, so no card skips redraws off screen (GD14). The dragged control is the scrub of the first
  *   sensor card's sparkline (the dial ring on the baseline). window.__perfSensors reports the card redraws.
+ * - ?page=tiles (0.6): 48 compact tiles instead of the dashboard (product=lh): 24 numeric sensor tiles with the auto sparkline (250 px and
+ *   wider), 24 light tiles of which the first has the thin slider (the dragged control), over the sensor history connection that
+ *   sends a live point per sensor every ?live=1000|5000 ms (?live=0: none). ?info=last-changed puts a relative last-changed line on
+ *   every tile (one shared ticker, D-22), ?holdcheck=1 gives the sixth light tile a hold action (the listener count control). The
+ *   baseline (product=lc): 47 Liquid Climate tiles plus one dial, the same glass count. window.__perfTiles reports sparklines,
+ *   streams and the helper `setChanged`.
  * window.__perfReady is true once every card has rendered. window.__dragPath(phase) gives the pointer position on the
  * main control (the light card slider, or the dial's temperature ring) for phase 0..2pi, and window.__dragTarget
  * names what is dragged.
@@ -30,11 +36,12 @@ const w = window as unknown as {
   __dragPath: (phase: number) => { x: number; y: number };
   __dragTarget: string;
   __perfSensors?: { updates(): number; cards: number; rowSparks(): number; ticks(): number; openStreams(): number };
+  __perfTiles?: { tiles: number; sparks(): number; openStreams(): number; ticks(): number; setChanged(entity: string, msAgo: number): void; sensors: string[]; lights: string[] };
 };
 w.__perfReady = false;
 
 const params = new URLSearchParams(location.search);
-const pageKind = params.get('page') === 'media' ? 'media' : params.get('page') === 'sensors' ? 'sensors' : 'dashboard';
+const pageKind = params.get('page') === 'media' ? 'media' : params.get('page') === 'sensors' ? 'sensors' : params.get('page') === 'tiles' ? 'tiles' : 'dashboard';
 const sensorCount = Math.min(12, Number(params.get('cards') ?? 6));
 const mediaCount = Math.min(12, Number(params.get('cards') ?? 4));
 const product = params.get('product') === 'lc' ? 'lc' : 'lh';
@@ -70,8 +77,8 @@ if (pageKind === 'sensors') {
 
 try {
   const hassBox = createPageHass({
-    extraLights: 12,
-    extraClimates: pageKind === 'sensors' ? 13 : 12,
+    extraLights: pageKind === 'tiles' ? 24 : 12,
+    extraClimates: pageKind === 'tiles' ? 48 : pageKind === 'sensors' ? 13 : 12,
     extraMedia: pageKind === 'media' ? 12 : 0,
     mediaArt: params.get('art') !== 'off',
     delay: Number(params.get('delay') ?? 800),
@@ -114,7 +121,113 @@ try {
     return grid;
   };
 
-  if (pageKind === 'sensors' && product === 'lc') {
+  const tileGrid = (): HTMLElement => {
+    document.querySelector<HTMLElement>('main')!.style.gridTemplateColumns = product === 'lc' ? '444px 1fr' : '1fr';
+    const grid = document.createElement('div');
+    grid.id = 'tilegrid';
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start';
+    document.querySelector('#right')!.append(grid);
+    return grid;
+  };
+
+  if (pageKind === 'tiles' && product === 'lc') {
+    // The baseline: one dial (the dragged control) and 47 Liquid Climate tiles, 48 glass elements as the Liquid Home page has.
+    const grid = tileGrid();
+    mount('liquid-climate-card', { entity: hassBox.extraClimates[0], ...look }, '#left');
+    for (let i = 1; i < 48; i++) mount('liquid-climate-tile', { entity: hassBox.extraClimates[i], ...look }, grid);
+    w.__dragTarget = 'liquid-climate-card temperature ring';
+    w.__dragPath = (phase) => {
+      const svg = document.querySelector('liquid-climate-card')!.shadowRoot!.querySelector('svg[role="slider"]')!;
+      const r = svg.getBoundingClientRect();
+      const k = r.width / 400;
+      const angle = ((135 + 270 * (0.5 - 0.45 * Math.cos(phase))) * Math.PI) / 180;
+      return { x: r.left + (200 + 130 * Math.cos(angle)) * k, y: r.top + (200 + 130 * Math.sin(angle)) * k };
+    };
+  } else if (pageKind === 'tiles') {
+    const grid = tileGrid();
+    const box = makeSensorsHass({ glass: 'dark' });
+    const stamp = new Date().toISOString();
+    const sensors = Array.from({ length: 24 }, (_, i) => `sensor.e2e_tile_${i + 1}`);
+    const sensorStates: Record<string, HassEntity> = {};
+    const baseValue = (i: number) => 12 + (i % 9) * 2.5;
+    sensors.forEach((id, i) => {
+      sensorStates[id] = { entity_id: id, state: baseValue(i).toFixed(1), attributes: { friendly_name: `Sensor ${i + 1}`, unit_of_measurement: '°C', device_class: 'temperature', state_class: 'measurement' }, last_changed: '2026-11-18T12:00:00+00:00', last_updated: stamp, context: { id, parent_id: null, user_id: null } } as unknown as HassEntity;
+      // The history connection answers for them through its synthetic 24 h series (it reads this object).
+      (box.hass.states as Record<string, HassEntity>)[id] = sensorStates[id]!;
+    });
+    let merged: HomeAssistant;
+    const rebuild = (): HomeAssistant => {
+      const base = hassBox.current();
+      merged = {
+        ...base,
+        states: { ...base.states, ...sensorStates },
+        entities: { ...base.entities, ...box.hass.entities },
+        connection: box.hass.connection,
+        formatEntityState: box.hass.formatEntityState,
+        config: { ...base.config, ...box.hass.config, unit_system: base.config?.unit_system ?? box.hass.config.unit_system },
+        locale: { ...base.locale, ...box.hass.locale },
+        callWS: async () => ({ options: {} }),
+      } as HomeAssistant;
+      return merged;
+    };
+    rebuild();
+    (window as unknown as { __rebuildTiles: () => HomeAssistant }).__rebuildTiles = rebuild;
+    const info = params.get('info') === 'last-changed' ? { secondary_info: 'last-changed' } : {};
+    const place = (config: Record<string, unknown>): El => {
+      const el = document.createElement('liquid-home-tile') as El;
+      el.setConfig({ type: 'custom:liquid-home-tile', size: 'compact', ...info, ...config, ...look });
+      el.hass = merged;
+      grid.append(el);
+      all.push(el);
+      return el;
+    };
+    // Order: the thin slider light first (the dragged control), then lights and sensors alternating by rows of four.
+    const lights = hassBox.extraLights;
+    const items: Record<string, unknown>[] = [];
+    let l = 1;
+    let si = 0;
+    items.push({ entity: lights[0], controls: 'slider' });
+    for (let i = 1; i < 48; i++) {
+      if (i % 2 === 1 && si < 24) items.push({ entity: sensors[si++] });
+      else if (l < 24) items.push({ entity: lights[l++], ...(params.get('holdcheck') === '1' && l === 6 ? { hold_action: { action: 'more-info' } } : {}) });
+      else items.push({ entity: sensors[si++] });
+    }
+    for (const config of items) place(config);
+    // A live point per sensor every ?live= ms (0: none): a stream event on every open key and a new state for the readouts.
+    const liveMs = Number(params.get('live') ?? 5000);
+    let tick = 0;
+    if (liveMs > 0) {
+      setInterval(() => {
+        tick++;
+        sensors.forEach((id, i) => {
+          const v = (baseValue(i) + 0.4 * Math.sin(tick / 2 + i)).toFixed(1);
+          box.conn.push(id, v);
+          sensorStates[id] = { ...sensorStates[id]!, state: v, last_updated: new Date().toISOString() } as HassEntity;
+        });
+        const h = rebuild();
+        for (const el of all) el.hass = h;
+      }, liveMs);
+    }
+    w.__perfTiles = {
+      tiles: 48,
+      sparks: () => [...document.querySelectorAll('liquid-home-tile')].filter((t) => t.shadowRoot?.querySelector('.cspark')).length,
+      openStreams: () => box.conn.open().length,
+      ticks: () => tick,
+      setChanged: (entity, msAgo) => {
+        const s = sensorStates[entity];
+        if (s) sensorStates[entity] = { ...s, last_changed: new Date(Date.now() - msAgo).toISOString() } as HassEntity;
+        const h = rebuild();
+        for (const el of all) el.hass = h;
+      },
+      sensors,
+      lights,
+    };
+    w.__dragTarget = 'liquid-home-tile thin slider';
+    w.__dragPath = (phase) => {
+      const r = document.querySelector('liquid-home-tile')!.getBoundingClientRect();
+      return { x: r.left + r.width * (0.5 + 0.4 * Math.sin(phase)), y: r.top + r.height / 2 };
+    };
+  } else if (pageKind === 'sensors' && product === 'lc') {
     const grid = sensorGrid();
     for (let i = 0; i < sensorCount + 1; i++) mount('liquid-climate-card', { entity: hassBox.extraClimates[i], ...look }, grid);
     w.__dragTarget = 'liquid-climate-card temperature ring';
@@ -229,7 +342,8 @@ try {
     };
   }
 
-  if (!(pageKind === 'sensors' && product === 'lh')) hassBox.subscribe((h) => all.forEach((e) => (e.hass = h)));
+  if (pageKind === 'tiles' && product === 'lh') hassBox.subscribe(() => all.forEach((e) => (e.hass = (window as unknown as { __rebuildTiles?: () => HomeAssistant }).__rebuildTiles?.() ?? e.hass)));
+  else if (!(pageKind === 'sensors' && product === 'lh')) hassBox.subscribe((h) => all.forEach((e) => (e.hass = h)));
   await Promise.all(all.map((e) => e.updateComplete));
   w.__perfReady = true;
 } catch (err) {

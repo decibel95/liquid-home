@@ -8,6 +8,7 @@ import { EXTRA } from '../../test/cards/tile/domains';
 import { applyMediaCall, MEDIA_FIXTURES, mediaIds } from '../../test/cards/media/fixtures';
 import { cardStates, sensorCardHass, type CardState } from '../../test/cards/sensor/fixtures';
 import type { SlotContext, SlotMount } from './types';
+import { mountBoard } from './tile-board';
 
 type Card = HTMLElement & { hass?: HomeAssistant; setConfig(c: Record<string, unknown>): void };
 
@@ -262,6 +263,8 @@ export function domainCaption(col: HTMLElement, label: string): void {
  */
 export const mount: SlotMount = (ctx) => {
   const params = new URLSearchParams(location.search);
+  // The 0.6 board grid (every domain, both sizes, the gate widths) and the interaction rows: `?board06`.
+  if (params.has('board06')) return mountBoard(ctx);
   const only = params.get('domain');
   const glasses = (['dark', 'light'] as const).filter((g) => !params.get('glass') || params.get('glass') === g);
   const lights: Card[] = [];

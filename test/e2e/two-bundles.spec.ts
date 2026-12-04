@@ -7,7 +7,7 @@ import { definesOf, glassOf, recordDefines, stubFavicon, watchErrors } from './s
  * Plan 2.3: liquid-climate.js (v0.13.2 release asset) and liquid-home.js on one page, in both orders (plus both at
  * once, as Home Assistant may load its resources). The fake hass has one dimmed light and one climate entity.
  */
-const LH_TAGS = ['liquid-home-light-card', 'liquid-home-cover-card', 'liquid-home-fan-card', 'liquid-home-media-card', 'liquid-home-sensor-card', 'liquid-home-device-card', 'liquid-home-tile', 'liquid-home-badge', 'liquid-home-room'];
+const LH_TAGS = ['liquid-home-light-card', 'liquid-home-cover-card', 'liquid-home-fan-card', 'liquid-home-media-card', 'liquid-home-sensor-card', 'liquid-home-device-card', 'liquid-home-lock-card', 'liquid-home-alarm-card', 'liquid-home-tile', 'liquid-home-badge', 'liquid-home-room'];
 const LC_TAGS = ['liquid-climate-card', 'liquid-climate-tile', 'liquid-climate-badge', 'liquid-climate-cluster'];
 
 interface Entry {
@@ -52,9 +52,9 @@ for (const order of ['lc-first', 'lh-first', 'parallel'] as const) {
       for (const tag of [...LH_TAGS, ...LC_TAGS]) expect(names, tag).toContain(tag);
     });
 
-    test('every Liquid Home tag of the 0.5 list (cards, editors, sheet) is defined exactly once', async () => {
+    test('every Liquid Home tag of the 0.6 list (cards, tiles, badges, lock and alarm cards and editors, sheet) is defined exactly once', async () => {
       const names = (await definesOf(page)).map((d) => d.name);
-      for (const tag of Object.values(TAGS)) expect(names.filter((n) => n === tag), tag).toHaveLength(1);
+      for (const tag of Object.values(TAGS) as string[]) expect(names.filter((n) => n === tag), tag).toHaveLength(1);
     });
 
     test('every defined tag belongs to one of the two products', async () => {
@@ -99,12 +99,15 @@ for (const order of ['lc-first', 'lh-first', 'parallel'] as const) {
     for (const [name, selector] of [
       ['sensor', '#lh-sensor'],
       ['device', '#lh-device'],
+      ['lock', '#lh-lock'],
+      ['alarm', '#lh-alarm'],
+      ['compact lock tile', '#lh-lock-tile'],
     ] as const) {
       test(`the Liquid Home ${name} card renders glass with one backdrop-filter and the 40px radius, beside Liquid Climate`, async () => {
         const glass = await glassOf(page, selector);
         expect(glass?.count).toBe(1);
         expect(glass?.backdropFilter).toMatch(/blur\(\d+(\.\d+)?px\)/);
-        expect(glass?.borderRadius).toBe('40px');
+        if (name !== 'compact lock tile') expect(glass?.borderRadius).toBe('40px');
       });
     }
 

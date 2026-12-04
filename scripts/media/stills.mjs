@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { newPage, openScene } from './browser.mjs';
 
 /** Scene names of dev/media.ts. Each renders a -light and a -dark still. */
-export const SCENES = ['light', 'cover', 'fan', 'media', 'sensor', 'device', 'tile', 'badge', 'room'];
+export const SCENES = ['light', 'cover', 'fan', 'media', 'sensor', 'device', 'tile', 'tile-compact', 'lock', 'alarm', 'badge', 'room'];
 
 /** README scenes: rendered into docs/public/media/readme/ as <scene>-light.png and <scene>-dark.png. */
 export const README_SCENES = ['hero', 'modes', 'sheet'];

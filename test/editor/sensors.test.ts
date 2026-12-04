@@ -71,20 +71,28 @@ const options = (s: HTMLSelectElement) => [...s.querySelectorAll('option')].map(
 const rules = (el: AnyEl) => $$(el, '[data-rule]');
 const helpLinks = (el: AnyEl) => $$(el, 'a.help').map((a) => a.getAttribute('href')!);
 
-describe('EntityDomain (D-20)', () => {
-  it('the picker domains: the room four, then sensor and binary_sensor', () => {
-    expect(ENTITY_DOMAINS).toEqual(['light', 'cover', 'fan', 'media_player', 'sensor', 'binary_sensor']);
-    expect(['light.a', 'cover.a', 'fan.a', 'media_player.a', 'sensor.a', 'binary_sensor.a', 'switch.a', 'sensor.a.b', 7].map(entityDomainOf)).toEqual([
+describe('EntityDomain (D-20, 0.6 plan 2.5 to 2.7)', () => {
+  it('the picker domains: the room four, sensor and binary_sensor, the seven toggle domains, lock and alarm panel', () => {
+    expect(ENTITY_DOMAINS).toEqual([
       'light',
       'cover',
       'fan',
       'media_player',
       'sensor',
       'binary_sensor',
-      undefined,
-      undefined,
-      undefined,
+      'switch',
+      'input_boolean',
+      'automation',
+      'script',
+      'button',
+      'input_button',
+      'scene',
+      'lock',
+      'alarm_control_panel',
     ]);
+    const ids = ['light.a', 'cover.a', 'fan.a', 'media_player.a', 'sensor.a', 'binary_sensor.a', 'switch.a', 'input_boolean.a', 'automation.a', 'script.a', 'button.a', 'input_button.a', 'scene.a', 'lock.a', 'alarm_control_panel.a'];
+    expect(ids.map(entityDomainOf)).toEqual(ENTITY_DOMAINS);
+    expect(['sensor.a.b', 'climate.a', 'lock.A', 7, undefined].map(entityDomainOf)).toEqual([undefined, undefined, undefined, undefined, undefined]);
   });
 });
 

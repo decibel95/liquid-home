@@ -3,6 +3,36 @@
 All notable changes to Liquid Home. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 <!-- #region entries -->
+## 0.6.0
+
+### Added
+- **Lock card**: a glass card for one lock with lock, unlock and open buttons. Locks that need a code show a code field. The code is never stored and is cleared after every send.
+- **Alarm card**: a glass card for one alarm panel with the arm modes you pick (home, away, night, vacation, custom) and a keypad for the code. The code is never stored and is cleared after every send.
+- Locks and alarm panels in the tile and the badge, and in the sheet. A room shows a chip when a lock is unlocked or an alarm is triggered.
+- **Compact tile**: `size: compact` makes a tile one grid row (56 px) high. With `controls: slider`, a compact light, cover or media tile has a slider in the tile itself: a thin bar under the text shows the level and you drag it to change it.
+- **Actions** on the tile and the badge: tap, hold and double tap (`tap_action`, `hold_action`, `double_tap_action`), plus `icon_tap_action` for the icon on a tile (`icon_hold_action` and `icon_double_tap_action` work in YAML). Each action can open the sheet or more info, toggle, go to a path, open a URL, call a service or do nothing. Add a confirmation to any of them.
+- Tiles and badges for switches, input booleans, automations, scripts, buttons, input buttons and scenes.
+- A tile can show more: `controls`, `icon` (a Liquid icon name or an `mdi:` icon), `icon_type`, `show_sparkline`, and `primary_info` and `secondary_info`.
+- Editor options for all of this, and a lock card and an alarm card in the card picker.
+- The browser back button closes an open sheet.
+- New documentation pages for the lock card and the alarm card, and a section on moving from `card_mod` overrides to the new tile options.
+- Translations of every new text in English, Dutch, German, French, Spanish and Italian.
+
+### Changed
+- The tile of a light, cover, fan, media player or sensor is now 120 px high (it was 96 px): two grid rows, with its controls on a second row. Add `size: compact` for a tile one grid row (56 px) high.
+- `tap_action`, `hold_action` and `double_tap_action` on a tile or a badge now run any action you set. Before, only `sheet`, `more-info` and `none` worked and every other value was ignored. A 0.5 dashboard that has other values in these keys will start to run them.
+- Liquid Home uses a new version of its shared style library (liquid-core 0.8.0). After updating, reload the browser, or fully close and reopen the Home Assistant app (or clear its frontend cache).
+- A touch tap on a tile that has a hold or double tap action no longer sends a click to the cards around it, as in Home Assistant.
+- A tap on a tile or badge that opens a confirmation, and Back after it, return you to the button you pressed.
+
+### Fixed
+- Empty Source and Sound mode chips on a media player are hidden.
+- A failed command shows the fixed text "Command failed" on the card, never the raw error text.
+- A tile or badge works again after it is removed from the page and added back.
+- Touch taps and long presses no longer fire a stray click into the sheet that opened.
+- Escape closes a menu in a media sheet without closing the sheet.
+- The line of the sensor and device cards now reads its unit to a screen reader, and the room card and the editors have small fixes (for example, the editors no longer break on a malformed `confirmation`).
+
 ## 0.5.0
 
 ### Added

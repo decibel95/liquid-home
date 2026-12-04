@@ -43,6 +43,8 @@ const CELLS: { name: MediaFixtureName; narrow?: boolean }[] = [
   { name: 'grouped' },
   { name: 'living_room', narrow: true },
   { name: 'tv_sources' },
+  { name: 'source_empty' },
+  { name: 'sound_empty' },
   { name: 'shuffle_repeat' },
   { name: 'group' },
 ];

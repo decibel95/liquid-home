@@ -1,0 +1,26 @@
+{
+  "card": {
+    "name": "Carte alarme",
+    "description": "Carte en verre pour une centrale d'alarme : son état, les modes pris en charge et un clavier pour le code.",
+    "loading": "Chargement",
+    "entityNotFound": "Entité introuvable : {entity}"
+  },
+  "aria": "Centrale d'alarme {name}",
+  "modeHome": "Présent",
+  "modeAway": "Absent",
+  "modeNight": "Nuit",
+  "modeVacation": "Congés",
+  "modeCustom": "Bypass",
+  "armHome": "Activer (présence)",
+  "armAway": "Activer (absence)",
+  "armNight": "Activer (nuit)",
+  "armVacation": "Activer (vacances)",
+  "armCustom": "Activer (contournement personnalisé)",
+  "modes": "Modes",
+  "disarm": "Désactiver",
+  "arm": "Armer",
+  "code": "Code",
+  "updated": "Mis à jour {time}",
+  "updatedDate": "Mis à jour {date}, {time}",
+  "stateLive": "État de {name}"
+}

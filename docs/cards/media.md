@@ -79,7 +79,7 @@ After you send a volume, the pill keeps showing the sent value until Home Assist
 
 ### Source and Sound mode {#media-lists}
 
-- The Source chip shows when the player supports selecting a source and reports a non-empty `source_list`. The Sound mode chip shows with `sound_mode_list` the same way. Two chips share one row.
+- The Source chip shows when the player supports selecting a source and reports a non-empty `source_list`. The Sound mode chip shows with `sound_mode_list` the same way. Two chips share one row. A source or sound mode that is empty (no active source, no sound mode set) draws no chip, and when no chip is left the row is gone.
 - Tap a chip to open its list inside the card. The list is part of the same glass, not a popup. Arrow keys, Home and End move through the rows, Enter or Space picks one, Escape closes the list and returns to the chip.
 - Picking a row sends `media_player.select_source` or `media_player.select_sound_mode` once, and shows the choice until Home Assistant reports it. Picking the value that is already shown sends nothing.
 - A value that is not in the list (a source the player does not list) is shown as it is.
