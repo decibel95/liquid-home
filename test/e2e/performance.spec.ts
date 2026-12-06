@@ -912,3 +912,235 @@ test('D-22: 48 tiles with a relative last-changed line share one ticker timer, 6
     await withInfo.close();
   }
 });
+
+/**
+ * Liquid Home 0.7 (plan 2.10), the header page: the light card (the dragged control) and a row of 40 badges of mixed domains
+ * (12 lights, 12 sensors, 4 numbers, 4 selects, 4 persons with a picture, 4 vacuums). The sensors and numbers get a new state
+ * every second. `shouldUpdate` lets a badge draw only for its own entity, so the other 24 never redraw; the frame time is
+ * measured against the Liquid Climate page of the same glass count (41), under the same ratio rule as the pages above.
+ */
+test.describe('header page: 40 badges of mixed domains, 16 of them changing every second', () => {
+  const baselines = new Map<number, Awaited<ReturnType<typeof measure>>>();
+  const query = 'page=header&lc=none&live=1000';
+
+  test('40 badges, one backdrop-filter each plus the light card, and only the changing ones redraw', async ({ browser }) => {
+    const ctx = await openPerfPage(browser, query);
+    try {
+      await ctx.page.waitForTimeout(1500);
+      const counts = await ctx.page.evaluate(() => ({ badges: document.querySelectorAll('liquid-home-badge').length, pictures: [...document.querySelectorAll('liquid-home-badge')].filter((b) => b.shadowRoot?.querySelector('.ic.pic img')).length }));
+      const glass = await glassCount(ctx.page);
+      results['header.layout'] = { ...counts, glass };
+      expect(counts.badges).toBe(40);
+      expect(counts.pictures, 'the four person badges draw their picture').toBe(4);
+      expect(glass, 'the light card and one backdrop-filter per badge').toBe(41);
+      const read = () => ctx.page.evaluate(() => (window as unknown as { __perfHeader: { renders(): Record<string, number>; ticks(): number } }).__perfHeader);
+      const before = await ctx.page.evaluate(() => ({ r: (window as unknown as { __perfHeader: { renders(): Record<string, number>; ticks(): number } }).__perfHeader.renders(), t: (window as unknown as { __perfHeader: { ticks(): number } }).__perfHeader.ticks() }));
+      await ctx.page.waitForTimeout(5500);
+      const after = await ctx.page.evaluate(() => ({ r: (window as unknown as { __perfHeader: { renders(): Record<string, number>; ticks(): number } }).__perfHeader.renders(), t: (window as unknown as { __perfHeader: { ticks(): number } }).__perfHeader.ticks() }));
+      void read;
+      const ticks = after.t - before.t;
+      const diff = Object.fromEntries(Object.keys(after.r).map((k) => [k, after.r[k]! - before.r[k]!]));
+      results['header.renders'] = { ticks, diff };
+      console.log(`[header perf] ${ticks} ticks, badge redraws: ${JSON.stringify(diff)}`);
+      expect(ticks).toBeGreaterThanOrEqual(4);
+      for (const quiet of ['light', 'select', 'person', 'vacuum']) expect(diff[quiet], `${quiet} badges do not redraw when other entities change`).toBe(0);
+      // 12 sensors and 4 numbers change on every tick: one redraw per badge per tick.
+      expect(diff.sensor).toBe(12 * ticks);
+      expect(diff.number).toBe(4 * ticks);
+      expect(ctx.errors).toEqual([]);
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  for (const [rateName, rate] of [
+    ['unthrottled', 1],
+    ['4x CPU throttling', 4],
+  ] as const) {
+    test(`${rateName}${ENFORCE_RATIO ? ': p95 within the allowance of the Liquid Climate p95 (same glass count)' : ' (ratio reported)'}`, async ({ browser }) => {
+      test.setTimeout(300_000);
+      const lhCtx = await openPerfPage(browser, query);
+      let lh: Awaited<ReturnType<typeof measure>>;
+      try {
+        await lhCtx.page.waitForTimeout(1000);
+        lh = await measure(lhCtx.page, lhCtx.cdp, rate, REPEATS);
+        expect(lhCtx.errors).toEqual([]);
+      } finally {
+        await lhCtx.close();
+      }
+      if (!baselines.has(rate)) {
+        const lcCtx = await openPerfPage(browser, 'page=header&product=lc');
+        try {
+          expect(await glassCount(lcCtx.page), 'the baseline has the same glass count').toBe(41);
+          baselines.set(rate, await measure(lcCtx.page, lcCtx.cdp, rate, REPEATS));
+          expect(lcCtx.errors).toEqual([]);
+        } finally {
+          await lcCtx.close();
+        }
+      }
+      const lc = baselines.get(rate)!;
+      const summary = {
+        lh: { frames: lh.drag.frames, p50: lh.drag.p50, p95: lh.drag.p95, max: lh.drag.max, longTasks: lh.drag.longTasks, runs: lh.runs },
+        lc: { frames: lc.drag.frames, p50: lc.drag.p50, p95: lc.drag.p95, max: lc.drag.max, longTasks: lc.drag.longTasks, runs: lc.runs },
+        allowanceP95: Math.round(ratioAllowance(lc.drag.p95) * 100) / 100,
+        withinLimit: lh.drag.p95 <= ratioAllowance(lc.drag.p95),
+        absoluteBudget: rate === 1 ? BUDGET_P95.unthrottled : BUDGET_P95.throttled4x,
+      };
+      results[`header.${rate === 1 ? 'unthrottled' : 'throttled4x'}`] = summary;
+      console.log(`[header perf, ${rateName}] LH p50 ${summary.lh.p50} p95 ${summary.lh.p95} (${summary.lh.frames} frames) | LC p50 ${summary.lc.p50} p95 ${summary.lc.p95} (${summary.lc.frames} frames) | allowance ${summary.allowanceP95} | LH runs p95 ${summary.lh.runs.map((r) => r.p95)} LC runs p95 ${summary.lc.runs.map((r) => r.p95)}`);
+      expect(lh.drag.frames).toBeGreaterThan(5);
+      expect(lc.drag.frames).toBeGreaterThan(5);
+      if (ENFORCE_RATIO) expect(lh.drag.p95).toBeLessThanOrEqual(ratioAllowance(lc.drag.p95));
+      if (GPU) expect(lh.drag.p95).toBeLessThanOrEqual(summary.absoluteBudget);
+    });
+  }
+});
+
+/**
+ * Liquid Home 0.7 (plan 2.10), the choice page: 24 select and input_select tiles. The list opens and closes 50 times: while it
+ * is open it holds one listener set (the same count on every open, none left behind), after the close the document is back at
+ * the count it had, and the time from the click to the first paint of the list is measured (p95 at most one frame, 16.7 ms,
+ * asserted with LH_E2E_GPU=1; otherwise the ratio rule against a bare glass popover, a fixed div with a backdrop-filter and a few
+ * lines of text, opened the same way on the same page: no list can paint faster than that in the same renderer).
+ */
+test.describe('choice page: 24 select tiles, the list opened and closed 50 times', () => {
+  const CYCLES = 50;
+
+  test('one listener set while open and none after close; open to first paint p95', async ({ browser }) => {
+    test.setTimeout(300_000);
+    const ctx = await openPerfPage(browser, 'page=choice&lc=none');
+    try {
+      expect(await ctx.page.evaluate(() => (window as unknown as { __perfChoice: { tiles(): number } }).__perfChoice.tiles())).toBe(24);
+      await startRecording(ctx.page);
+      await ctx.page.waitForTimeout(2000);
+      const idle = stats((await stopRecording(ctx.page)).deltas, []);
+      const listeners = () => ctx.page.evaluate(() => (window as unknown as { __perfChoice: { listeners(): number } }).__perfChoice.listeners());
+      // One warm-up cycle (the list element is defined on the first open), then the baseline count.
+      const cycle = async (i: number) =>
+        ctx.page.evaluate(async (n) => {
+          const tile = document.querySelectorAll('liquid-home-tile')[n % 24] as HTMLElement;
+          const menu = () => tile.shadowRoot!.querySelector('liquid-home-choice')?.shadowRoot?.querySelector('[role="menu"]');
+          const t0 = performance.now();
+          (tile.shadowRoot!.querySelector('button.body') as HTMLElement).click();
+          let paintedAt = 0;
+          await new Promise<void>((resolve) => {
+            const tick = (now: number) => {
+              if (menu()) {
+                if (!paintedAt) paintedAt = now;
+                else return resolve();
+              }
+              requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+          });
+          return paintedAt - t0;
+        }, i);
+      // The reference: a bare glass popover, same measurement (a click's worth of work is the append, then the first frame that shows it).
+      const bare: number[] = [];
+      for (let i = 0; i < CYCLES; i++) {
+        bare.push(
+          await ctx.page.evaluate(async () => {
+            const t0 = performance.now();
+            const el = document.createElement('div');
+            el.style.cssText = 'position:fixed;left:16px;top:142px;width:188px;height:148px;backdrop-filter:blur(30px);background:rgba(255,255,255,.12);border-radius:20px;color:#fff;padding:8px';
+            el.textContent = 'low medium high turbo';
+            document.body.append(el);
+            const at = await new Promise<number>((resolve) => requestAnimationFrame(() => requestAnimationFrame((n) => resolve(n))));
+            el.remove();
+            await new Promise((r) => requestAnimationFrame(() => r(0)));
+            return at - t0;
+          }),
+        );
+      }
+      const bareSorted = [...bare].sort((a, b) => a - b);
+      const bareP95 = percentile(bareSorted, 95);
+      await cycle(0);
+      await ctx.page.keyboard.press('Escape');
+      await ctx.page.waitForTimeout(200);
+      const base = await listeners();
+      const open: number[] = [];
+      const after: number[] = [];
+      const times: number[] = [];
+      for (let i = 0; i < CYCLES; i++) {
+        times.push(await cycle(i));
+        open.push(await listeners());
+        await ctx.page.keyboard.press('Escape');
+        await ctx.page.waitForFunction(() => ![...document.querySelectorAll('liquid-home-tile')].some((t) => t.shadowRoot?.querySelector('liquid-home-choice')), null, { timeout: 5000 });
+        after.push(await listeners());
+      }
+      const sorted = [...times].sort((a, b) => a - b);
+      const p95 = percentile(sorted, 95);
+      results['choice'] = { cycles: CYCLES, listenersBase: base, listenersWhileOpen: [...new Set(open)], listenersAfter: [...new Set(after)], openToPaintMs: { p50: percentile(sorted, 50), p95, max: sorted.at(-1) }, bareGlassPopoverP95: bareP95, idleFrameP95: idle.p95 };
+      console.log(`[choice perf] listeners base ${base}, open ${[...new Set(open)]}, after ${[...new Set(after)]}; open to first paint p50 ${percentile(sorted, 50).toFixed(1)} p95 ${p95.toFixed(1)} max ${sorted.at(-1)!.toFixed(1)} ms; bare glass popover p95 ${bareP95.toFixed(1)} ms; idle frame p95 ${idle.p95}`);
+      expect(new Set(open).size, 'the same listener count on every open: nothing accumulates').toBe(1);
+      expect(open[0]!, 'the open list holds a listener set').toBeGreaterThan(base);
+      expect(new Set(after), 'after every close the count is back where it started').toEqual(new Set([base]));
+      // Open to first paint: the click, the render of the list, the next frame. A software renderer quantizes to its frame time.
+      if (GPU) expect(p95).toBeLessThanOrEqual(FRAME_MS);
+      else expect(p95, `bare glass popover p95 ${bareP95.toFixed(1)} ms`).toBeLessThanOrEqual(ratioAllowance(bareP95));
+      expect(ctx.errors).toEqual([]);
+    } finally {
+      await ctx.close();
+    }
+  });
+});
+
+/**
+ * Liquid Home 0.7 (plan 2.10), the editor render: the tile editor and the badge editor opened 20 times each on a fake hass of
+ * 1,000 entities, with the fallback combobox (no ha-selector): the first render of the editor and of every picker in it, p95 under
+ * 100 ms unthrottled in Chromium (a combobox lists at most 100 rows, D-29). The HA selector loader runs once per document: a
+ * `loadCardHelpers` spy sees one call however many editors and pickers mount, and the fixed notice is logged once.
+ */
+test.describe('editor render with 1,000 entities (fallback combobox)', () => {
+  test('the first render of the tile and badge editors is under 100 ms at p95, and the selector loader runs once', async ({ browser }) => {
+    test.setTimeout(120_000);
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
+    const page = await context.newPage();
+    const errors = watchErrors(page);
+    const warns: string[] = [];
+    page.on('console', (m) => m.type() === 'warning' && warns.push(m.text()));
+    await stubFavicon(page);
+    await page.addInitScript(() => {
+      const w = window as unknown as { __helperCalls: number; loadCardHelpers: () => Promise<unknown> };
+      w.__helperCalls = 0;
+      w.loadCardHelpers = async () => {
+        w.__helperCalls++;
+        return { createCardElement: () => ({ constructor: { getConfigElement: async () => undefined } }) };
+      };
+    });
+    try {
+      await page.goto('/test/e2e/pages/pickers.html?entities=1000');
+      await page.waitForFunction(() => (window as unknown as { __pickers?: { ready: boolean } }).__pickers?.ready === true);
+      type Win = { __pickers: { editorRender(tag: string, config: Record<string, unknown>, n: number): Promise<number[]> } };
+      const measureEditor = (tag: string, config: Record<string, unknown>) => page.evaluate(([t, c]) => (window as unknown as Win).__pickers.editorRender(t as string, c as Record<string, unknown>, 20), [tag, config] as const);
+      // Warm-up (the first editor pays for the lazy picker modules), then the measured ones.
+      await measureEditor('liquid-home-tile-editor', { type: 'custom:liquid-home-tile', entity: 'light.lh_fixture_light_0' });
+      const tile = await measureEditor('liquid-home-tile-editor', { type: 'custom:liquid-home-tile', entity: 'light.lh_fixture_light_0' });
+      const badge = await measureEditor('liquid-home-badge-editor', { type: 'custom:liquid-home-badge', entity: 'sensor.lh_fixture_sensor_2' });
+      const p95 = (xs: number[]) => percentile([...xs].sort((a, b) => a - b), 95);
+      // The measure is of a real editor: it holds its pickers (entity at least) and its entity picker lists the 1,000 entities (capped at 100 rows).
+      const inside = await page.evaluate(async () => {
+        const e = (window as unknown as { __pickers: { editor(t: string, c: unknown): HTMLElement & { updateComplete: Promise<unknown> } } }).__pickers.editor('liquid-home-tile-editor', { type: 'custom:liquid-home-tile', entity: 'light.lh_fixture_light_0' });
+        await e.updateComplete;
+        await new Promise((r) => setTimeout(r, 200));
+        const count = (root: ParentNode): number => [...root.querySelectorAll('*')].reduce((n, el) => n + (/^liquid-home-.*-(picker|field)$/.test(el.localName) ? 1 : 0) + (el.shadowRoot ? count(el.shadowRoot) : 0), 0);
+        const n = count(e.shadowRoot!);
+        e.remove();
+        return n;
+      });
+      expect(inside, 'the tile editor holds pickers').toBeGreaterThanOrEqual(1);
+      const calls = await page.evaluate(() => (window as unknown as { __helperCalls: number }).__helperCalls);
+      results['editor.render'] = { entities: 1000, tileP95: p95(tile), badgeP95: p95(badge), pickersInTileEditor: inside, tileMax: Math.max(...tile), badgeMax: Math.max(...badge), loaderCalls: calls, budget: 100 };
+      console.log(`[editor render] 1,000 entities: tile editor p95 ${p95(tile).toFixed(1)} ms (max ${Math.max(...tile).toFixed(1)}), badge editor p95 ${p95(badge).toFixed(1)} ms (max ${Math.max(...badge).toFixed(1)}); loadCardHelpers calls ${calls}`);
+      expect(p95(tile), 'tile editor first render p95').toBeLessThan(100);
+      expect(p95(badge), 'badge editor first render p95').toBeLessThan(100);
+      expect(calls, 'the HA selector loader runs once per document').toBe(1);
+      await page.waitForTimeout(3300);
+      expect(warns.filter((m) => m.includes('Home Assistant selectors are not available')), 'the fixed notice, once').toHaveLength(1);
+      expect(await page.evaluate(() => (window as unknown as { __helperCalls: number }).__helperCalls)).toBe(1);
+      expect(errors).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+});

@@ -79,14 +79,15 @@ export const PICKER = {
     type: TAGS.tile,
     name: 'Liquid Home tile',
     description:
-      'Glass row for a light, cover, fan, media player or sensor, a switch, helper, script, scene or button, a lock or an alarm panel: icon action, status, a slider, steps or a line of its history, and the actions you choose. Tap to open its card as a sheet.',
+      'Glass row for a light, cover, fan, media player or sensor, a switch, helper, script, scene or button, a lock or an alarm panel, a number or a select: icon action, status, a slider, steps, a choice list or a line of its history, and the actions you choose. Tap to open its card as a sheet or its choice list.',
     preview: true,
     documentationURL: `${DOCS_URL}/cards/tile`,
   },
   badge: {
     type: TAGS.badge,
     name: 'Liquid Home badge',
-    description: 'Glass status pill for a light, cover, fan, media player or sensor, a switch, helper, script, scene or button, a lock or an alarm panel: its state and level.',
+    description:
+      'Glass status pill for a light, cover, fan, media player or sensor, a switch, helper, script, scene or button, a lock or an alarm panel, a person, a vacuum, a number or a select, or any other entity: its state and level, with the name, state, icon, picture and colour you choose.',
     preview: true,
     documentationURL: `${DOCS_URL}/cards/badge`,
   },

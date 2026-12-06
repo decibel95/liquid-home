@@ -3,7 +3,7 @@
  * Prints the raw and gzip size of the bundle and exits 1 above the budget (raw and gzip limits below).
  * Usage: node scripts/size.mjs [file] [--core | --no-core]   (default file dist/liquid-home.js)
  *
- * Also measures the liquid-core share (a fixture bundle of everything Liquid Home imports from core, budget 182,000
+ * Also measures the liquid-core share (a fixture bundle of everything Liquid Home imports from core, budget 299,000
  * bytes raw, scripts/e2e/core-share.mjs). That runs for the default invocation (`npm run size`) and with --core, and
  * is skipped when a file is named or with --no-core.
  *
@@ -37,8 +37,16 @@ import { gzipSync } from 'node:zlib';
 //   2026-12-03: raw 520,000 -> 525,000, gzip 154,000 -> 155,000 (core share unchanged within 182,000), measured 522,117 raw, 154,467 gzip,
 //   core share 181,511. Reason: bug hunt fixes merged (M4: focus return to the pressing element, room chip entity check, ghost click
 //   and keyboard fixes); raw to the next 5,000, gzip to the next 1,000, below the 575,000 / 176,000 ceilings.
-export const MAX_RAW = 525_000;
-export const MAX_GZIP = 155_000;
+//   2026-12-05: 525,000 raw / 155,000 gzip -> 705,000 raw / 211,000 gzip (Liquid Home 0.7, plan 2.11). Reason: core 0.9.0 editor blocks and
+//   popover, the badge overhaul, number and select tiles, editor parity and about 50 new keys in six languages add about 92,500 raw (75,000 to
+//   115,000) on a baseline of 522,469 raw / 154,575 gzip (DEPh); about 10 % over the high estimate (701,250 / 210,980), rounded up to the next
+//   5,000 raw and 1,000 gzip. H10x sets the final constants from the M3 build, capped at these ceilings.
+//   2026-12-06: 705,000 raw / 211,000 gzip -> 640,000 raw / 188,000 gzip (H10x). Reason: final constants after M3 (plan 2.11); measured 636,918 raw,
+//   187,820 gzip, core share 294,503 (raw rounded up to the next 5,000, gzip to the next 1,000; both below the 705,000 / 211,000 ceilings).
+//   2026-12-06: gzip 188,000 -> 189,000 (raw stays 640,000), measured 637,893 raw, 188,180 gzip, core share 294,503. Reason: FX-H2 widest-readout
+//   steps fit and aria-expanded fixes in the tile; gzip raised to the next 1,000 (plan 2.11), below the 211,000 ceiling.
+export const MAX_RAW = 640_000;
+export const MAX_GZIP = 189_000;
 
 const args = process.argv.slice(2);
 const positional = args.filter((a) => !a.startsWith('--'));

@@ -7,6 +7,8 @@ import { lightSheet, openEntitySheet } from '../../../src/cards/sheet/open';
 import { TAGS } from '../../../src/const';
 import { settle } from '../tile/helpers';
 import { defineStubLightCard, StubLightCard } from './stub-light-card';
+import { FakeHistory, installFakeHistory, tasks } from './fake-history';
+import { resetSheetHistory } from '../../../src/cards/sheet/history';
 
 defineStubLightCard();
 
@@ -55,11 +57,22 @@ describe('events of a hosted card reach Home Assistant (BH-D 1)', () => {
     expect(sheet.isOpen).toBe(true);
   });
 
-  it('hass-more-info closes the sheet first, then reaches <home-assistant>', async () => {
-    const { sheet, card, seen } = await open();
-    card.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: 'light.a' }, bubbles: true, composed: true }));
-    expect(seen).toEqual([{ type: 'hass-more-info', detail: { entityId: 'light.a' }, sheetOpen: false }]);
-    expect(sheet.isOpen).toBe(false);
+  it("hass-more-info closes the sheet first, then reaches <home-assistant> once the sheet's history entry is popped", async () => {
+    resetSheetHistory();
+    const fake = new FakeHistory();
+    const undo = installFakeHistory(fake);
+    try {
+      const { sheet, card, seen } = await open();
+      card.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: 'light.a' }, bubbles: true, composed: true }));
+      expect(sheet.isOpen).toBe(false);
+      expect(seen).toEqual([]);
+      await tasks();
+      expect(fake.log).toEqual(['push same', 'go -1']);
+      expect(seen).toEqual([{ type: 'hass-more-info', detail: { entityId: 'light.a' }, sheetOpen: false }]);
+    } finally {
+      undo();
+      resetSheetHistory();
+    }
   });
 
   it('without a <home-assistant> the event is left alone', async () => {

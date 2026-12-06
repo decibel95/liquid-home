@@ -76,6 +76,8 @@ A binary sensor shows the state word of Home Assistant (`Detected`, `Clear`, `Op
 
 ## Editor groups {#sensor-editor}
 
+Every option of this card has a field in the visual editor, and each group below names its YAML option. The entity field shows Home Assistant's own picker when Home Assistant has loaded it, otherwise Liquid's own search field.
+
 ### Entity {#sensor-entity}
 
 Pick the sensor or binary sensor. Option: `entity`. The name field below it is optional and uses the entity name when empty. Option: `name`.

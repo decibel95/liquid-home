@@ -17,7 +17,7 @@ import { t } from '../../i18n';
 import { defaultLook } from '../../config';
 import type { LightCardConfig, LightMode } from '../light/config';
 import { MEDIA_FEATURE, mediaView, mediaWriters, type MediaViewOptions, type MediaWriter } from '../../media';
-import { enterSheetHistory, leaveSheetHistory, type SheetEntry } from './history';
+import { afterSheetHistory, enterSheetHistory, leaveSheetHistory, type SheetEntry } from './history';
 
 /** What the light card must offer the sheet: Lovelace's setConfig, a hass property and the pill mode to open in. */
 type LightCardElement = HTMLElement & {
@@ -104,6 +104,8 @@ export class LiquidHomeSheet extends LiquidSheetBase<LightCardConfig & SheetConf
   private _entry?: SheetEntry;
   /** The confirm shown, while the sheet is in confirm mode. */
   private _ask?: Ask;
+  /** A confirm answered whose promise waits for the sheet's history step: a new confirm waits until its action has run. */
+  private _answering?: Ask;
   /** True while the content swaps between a card and a confirm: that close is not the sheet closing. */
   private _swap = false;
   /** The shared media writer behind Shuffle and Repeat (acquired while a media sheet is open, released on close). */
@@ -117,13 +119,21 @@ export class LiquidHomeSheet extends LiquidSheetBase<LightCardConfig & SheetConf
     this.addEventListener('hass-notification', this._forward);
   }
 
-  /** Re-dispatch a hosted card's HA request on <home-assistant>; more-info closes the sheet first (HA's dialog would open behind the modal). */
+  /**
+   * Re-dispatch a hosted card's HA request on <home-assistant>. More-info closes the sheet first (HA's dialog would
+   * open behind the modal) and goes to HA only once the sheet's own history entry is popped, so HA's dialog opens over
+   * the page's entry and not over our marker (0.6 V9 finding 1, history.ts afterSheetHistory).
+   */
   private readonly _forward = (e: Event): void => {
     const ha = document.querySelector('home-assistant');
     if (!ha || e.target === ha) return;
     e.stopPropagation();
-    if (e.type === 'hass-more-info' && this.isOpen) this.close();
-    ha.dispatchEvent(new CustomEvent(e.type, { detail: (e as CustomEvent).detail, bubbles: true, composed: true }));
+    const send = (): void => {
+      ha.dispatchEvent(new CustomEvent(e.type, { detail: (e as CustomEvent).detail, bubbles: true, composed: true }));
+    };
+    if (e.type !== 'hass-more-info') return send();
+    if (this.isOpen) this.close();
+    afterSheetHistory(send);
   };
 
   protected override createContent(): HTMLElement {
@@ -231,20 +241,31 @@ export class LiquidHomeSheet extends LiquidSheetBase<LightCardConfig & SheetConf
     }
   }
 
-  /** The answer to `ask` (once): resolve it, then close the sheet, or bring back the card it replaced. */
+  /**
+   * The answer to `ask` (once): close the sheet, or bring back the card it replaced, then resolve it once the sheet's
+   * history step has landed (BH-S 1, 2). The confirmed action runs from the tile or badge in HA's DOM, not through
+   * _forward: a more-info opened before our pop lands would have HA mark our entry, and a navigation_replace would
+   * replace it, instead of the page's entry.
+   */
   private _answer(ask: Ask, ok: boolean, byBack = false): void {
     if (this._ask !== ask) return;
     this._ask = undefined;
-    ask.resolve(ok);
+    this._answering = ask;
+    const done = (): void => {
+      if (this._answering === ask) this._answering = undefined;
+      ask.resolve(ok);
+    };
     const card = ask.card;
     if (!card) {
       if (this.isOpen) this.close();
+      afterSheetHistory(done);
       return;
     }
     if (ask.entry && !byBack) leaveSheetHistory(ask.entry);
     if (this.isOpen) this._swapOut();
     if (this.isConnected && card.owner.isConnected) void this._openCard(card.owner, card.config, card.returnTo, undefined, false);
     if (!this.isOpen) this._end();
+    afterSheetHistory(done);
   }
 
   /** Product strings (core, product and card layers), so Close is in the user's language like the cards. */
@@ -292,9 +313,26 @@ export class LiquidHomeSheet extends LiquidSheetBase<LightCardConfig & SheetConf
    * closes when the owner leaves). Resolves true on OK; false on Cancel, the panel's close button, Escape, the
    * backdrop, browser back and owner removal. Focus starts on Cancel and returns to `returnTo` (the element that
    * started the action). A confirm while a card is open replaces the card view and restores it on the answer (back
-   * answers the confirm and keeps the card); a confirm while another is open resolves false at once.
+   * answers the confirm and keeps the card); a confirm while another is open resolves false at once. OK and Cancel
+   * resolve once the sheet's history step has landed; Escape, the backdrop and owner removal resolve without waiting
+   * for their own step. A confirm that comes while an earlier answer still waits for its step opens a task after that
+   * answer, so the earlier action runs first (on the page's entry, or the card's for a stacked confirm); it resolves
+   * false instead when the sheet or `owner` left the page during that wait.
    */
   confirm(owner: SheetOwner, opts: ConfirmOptions, returnTo: HTMLElement | null = owner, look?: SheetConfig['look']): Promise<boolean> {
+    if (this._ask) return Promise.resolve(false);
+    if (this._answering) {
+      return new Promise<boolean>((resolve) =>
+        afterSheetHistory(() =>
+          setTimeout(() => resolve(this.isConnected && owner.isConnected ? this._confirmNow(owner, opts, returnTo, look) : false), 0),
+        ),
+      );
+    }
+    return this._confirmNow(owner, opts, returnTo, look);
+  }
+
+  /** confirm() once no earlier answer waits for its history step. */
+  private _confirmNow(owner: SheetOwner, opts: ConfirmOptions, returnTo: HTMLElement | null, look: SheetConfig['look'] | undefined): Promise<boolean> {
     if (this._ask) return Promise.resolve(false);
     return new Promise<boolean>((resolve) => {
       const ask: Ask = { owner, opts, resolve, returnTo };

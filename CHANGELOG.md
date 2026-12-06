@@ -3,6 +3,31 @@
 All notable changes to Liquid Home. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 <!-- #region entries -->
+## 0.7.0
+
+### Added
+- **Badges for more entities**: people, vacuums, number helpers, select helpers, and any other entity. A person shows its picture and zone, a vacuum its state, a number its value and a select its chosen option. Every other entity shows its state.
+- Badge options to hide the name, the state or the icon, to show the entity picture, to pick an icon and to pick a colour.
+- **Number tile**: plus and minus buttons, or a slider. With `size: compact` it is a thin bar: drag it sideways to change the value, and a swipe up or down scrolls the page without writing.
+- **Select tile**: tap it to open a list of choices. The list opens above the tile when there is no room below. Number and select also work as badges, and a select badge opens the same list.
+- **Badges in the header**: a person badge, state-only badges and a name-only navigation badge sit in a header row that scrolls sideways on a phone. A swipe scrolls it and a tap still runs the action.
+- Every option of every card is now in the visual editor, with searchable pickers for entities, areas, devices, labels and icons. They use Home Assistant's own pickers when Home Assistant has loaded them, and Liquid's own search field otherwise.
+- Write hold and blur take any value in the editor, not only the presets.
+- Translations of every new text in English, Dutch, German, French, Spanish and Italian.
+
+### Changed
+- Liquid Home uses a new version of its shared style library (liquid-core 0.9.0). After updating, reload the browser, or fully close and reopen the Home Assistant app (or clear its frontend cache).
+- The editor now writes a tile's options to `card_controls` when you edit the tile. Existing `controls` maps keep working until then. The tile editor's Controls setting is now called Row control and sits on the new Display tab.
+- The `icon_only` badge option still works, but the editor now writes separate switches for the name, state and icon.
+
+### Fixed
+- A confirmation before "Show more" or a history link no longer drops you on the dashboard. A history link opened from a Liquid panel opens the history page and stays there.
+- After a failed write, a cover shows the position Home Assistant really has, even after several quick changes.
+- Text you are typing in the editor is no longer reset when Home Assistant sends an update.
+- Choosing a control on the tile no longer wipes the card options.
+- The hint in the room card editor now says which options a tile in the room does not pass on.
+- Error logs no longer contain raw error data.
+
 ## 0.6.0
 
 ### Added

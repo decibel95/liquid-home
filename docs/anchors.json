@@ -10,9 +10,13 @@
     "tile.look": "/cards/tile#tile-look",
     "tile.tap_action": "/cards/tile#tile-tap-action",
     "tile.write_hold": "/cards/tile#tile-write-hold",
+    "tile.card_controls": "/cards/tile#tile-card-controls",
     "badge.entity": "/cards/badge#badge-entity",
     "badge.look": "/cards/badge#badge-look",
     "badge.tap_action": "/cards/badge#badge-tap-action",
+    "badge.show": "/cards/badge#badge-show",
+    "badge.icon": "/cards/badge#badge-icon",
+    "badge.color": "/cards/badge#badge-color",
     "room.source": "/cards/room#room-source",
     "room.power_entity": "/cards/room#room-power-entity",
     "room.look": "/cards/room#room-look",
@@ -47,6 +51,8 @@
     "lock.look": "/cards/lock#lock-look",
     "alarm.entity": "/cards/alarm#alarm-entity",
     "alarm.modes": "/cards/alarm#alarm-modes",
-    "alarm.look": "/cards/alarm#alarm-look"
+    "alarm.look": "/cards/alarm#alarm-look",
+    "badge.header": "/cards/badge#badge-header",
+    "room.opens": "/cards/room#room-opens"
   }
 }

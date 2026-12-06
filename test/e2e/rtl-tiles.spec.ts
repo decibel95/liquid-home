@@ -115,3 +115,50 @@ test.describe('alarm keypad in RTL', () => {
     expect(errors.filter((e) => !/Lit is in dev mode/.test(e))).toEqual([]);
   });
 });
+
+/** Liquid Home 0.7 (plan 2.8): the number slider and the choice list on a right-to-left page. */
+test.describe('number and select tiles in RTL', () => {
+  test('the number slider fills from the right and ArrowLeft raises, ArrowRight lowers', async ({ page }) => {
+    const errors = await openTiles(page, 'dir=rtl');
+    await addTile(page, { id: 't', entity: 'input_number.lh_fixture_comfort', width: 300, config: { controls: 'slider' } });
+    const slider = page.locator('#t [role="slider"]');
+    const geo = await slider.evaluate((el) => {
+      const b = el.getBoundingClientRect();
+      const f = el.querySelector('.lc-slider-fill')!.getBoundingClientRect();
+      return { barRight: b.right, fillRight: f.right };
+    });
+    expect(Math.abs(geo.fillRight - geo.barRight), 'fill ends at the right edge').toBeLessThanOrEqual(2);
+    await slider.focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(slider).toHaveAttribute('aria-valuenow', '20');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await expect(slider).toHaveAttribute('aria-valuenow', '19');
+    expect(errors).toEqual([]);
+  });
+
+  test('the choice list keeps the option order top to bottom and stays inside the page', async ({ page }) => {
+    const errors = await openTiles(page, 'dir=rtl');
+    await addTile(page, { id: 't', entity: 'select.speed', width: 300 });
+    await page.locator('#t button.chip').click();
+    const rows = page.locator('#t [role="menuitemradio"]');
+    await expect(rows).toHaveCount(3);
+    expect(await rows.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.value))).toEqual(['light_speed', 'ridiculous_speed', 'ludicrous_speed']);
+    const ys = await rows.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
+    expect(ys).toEqual([...ys].sort((a, b) => a - b));
+    const b = (await page.locator('#t [role="menu"]').boundingBox())!;
+    expect(b.x).toBeGreaterThanOrEqual(-0.5);
+    expect(b.x + b.width).toBeLessThanOrEqual(page.viewportSize()!.width + 0.5);
+    await rows.nth(0).click();
+    expect((await tileCalls(page, 'select.select_option')).map((c) => c.data.option)).toEqual(['light_speed']);
+    expect(errors).toEqual([]);
+  });
+
+  test('the steps keep Decrease first in the DOM, drawn on the reading side', async ({ page }) => {
+    const errors = await openTiles(page, 'dir=rtl');
+    await addTile(page, { id: 't', entity: 'number.temperature_setting', width: 300 });
+    const xs = await page.locator('#t .step').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().left));
+    expect(xs[0], 'Decrease (first in the DOM) is to the right of Increase').toBeGreaterThan(xs[1]!);
+    expect(errors).toEqual([]);
+  });
+});

@@ -1,16 +1,14 @@
 import { html, nothing, type TemplateResult } from 'lit';
+import { keyed } from 'lit/directives/keyed.js';
 import { state } from 'lit/decorators.js';
 import type { CardKey } from '../const';
 import type { RawConfig } from '../config';
-import { isGroup } from '../lights';
 import { DEFAULT_DOMAINS, ROOM_DOMAINS, normalizeConfig, pruneConfig, roomDomains, type RoomConfig, type RoomDomain, type RoomSource } from '../cards/room/config';
 import { domainOf, firstAreaWithLights, roomMembers, roomTitle } from '../cards/room/members';
 import { LiquidHomeEditor } from './base';
 
 /** The domain labels of the multi-select, in display order. */
 const DOMAIN_LABELS: Record<RoomDomain, string> = { light: 'editor.lights', cover: 'editor.covers', fan: 'editor.fans', media_player: 'editor.mediaPlayers' };
-/** The add input's example id per first domain. */
-const EXAMPLE: Record<RoomDomain, string> = { light: 'light.kitchen', cover: 'cover.living_room_window', fan: 'fan.living_room_fan', media_player: 'media_player.kitchen' };
 
 /**
  * Room editor, as the Liquid Climate cluster editor: title, the domains the room shows (lights, covers, fans, media
@@ -24,6 +22,8 @@ export class LiquidHomeRoomEditor extends LiquidHomeEditor<RoomConfig> {
   /** The lights left out of that area, restored with it. */
   private _lastExclude?: string[];
   @state() private _powerInvalid = false;
+  /** Re-creates the add-entity picker after each pick. */
+  private _addKey = 0;
 
   override setConfig(raw: RawConfig): void {
     super.setConfig(raw);
@@ -128,8 +128,6 @@ export class LiquidHomeRoomEditor extends LiquidHomeEditor<RoomConfig> {
     if (!cfg || !this.hass) return html``;
     const areas = Object.values(this.hass.areas ?? {}).sort((a, b) => a.name.localeCompare(b.name));
     const domains = this._domains(cfg);
-    const ids = this._ids(domains);
-    const lights = this._lights();
     const members = this._t(this._k(cfg, 'lights', 'entities'));
     return html`<div class="body">
       <label class="field">
@@ -177,41 +175,28 @@ export class LiquidHomeRoomEditor extends LiquidHomeEditor<RoomConfig> {
               ${this._areaLights(cfg)}
               <span class="hint">${this._t(this._k(cfg, 'noteArea'))}</span>
             </div>`
-          : this._listLights(cfg, ids, members)
+          : this._listLights(cfg, members)
       }
       ${cfg.source === 'area' ? this._switch(this._t('editor.showSensors'), cfg.show_sensors !== false, () => this._fire({ show_sensors: cfg.show_sensors === false ? undefined : false })) : nothing}
-      ${domains.includes('light') ? this._power(cfg, lights) : nothing}
+      ${domains.includes('light') ? this._power(cfg) : nothing}
       ${this._head('look', 'editor.tabLook')} ${this._look(cfg.look)}
       <span class="hint">${this._t('editor.yamlHint')}</span>
     </div>`;
   }
 
-  /** The header power entity: a light id input with the light groups first in its suggestions. Lights only. */
-  private _power(cfg: RoomConfig, lights: string[]): TemplateResult {
+  /** The header power entity: the light picker (HA's selector or the core combobox). Lights only. */
+  private _power(cfg: RoomConfig): TemplateResult {
     return html`<div class="field">
-        <div class="lblrow">
-          <span class="lbl" id="lh-power-label">${this._t('editor.powerEntity')}</span>${this._help('power-entity', 'editor.powerEntity')}
-        </div>
-        <input
-          type="text"
-          aria-labelledby="lh-power-label"
-          list="lh-power-ids"
-          .value=${cfg.power_entity ?? ''}
-          placeholder="light.living_room_lights"
-          @change=${(e: Event) => {
-            const input = e.target as HTMLInputElement;
-            const id = input.value.trim();
+        ${this._picker('entity', cfg.power_entity, {
+          label: this._t('editor.powerEntity'),
+          domains: ['light'],
+          onChange: (id) => {
             this._powerInvalid = !!id && !this._isKnown(id, ['light']);
-            if (this._powerInvalid) input.value = cfg.power_entity ?? '';
+            if (this._powerInvalid) this.requestUpdate();
             else this._fire({ power_entity: id || undefined });
-          }}
-        />
-        <datalist id="lh-power-ids">
-          ${[...lights.filter((id) => isGroup(this.hass!.states[id])), ...lights.filter((id) => !isGroup(this.hass!.states[id]))].map(
-            (id) => html`<option value=${id}>${this._friendly(id)}</option>`,
-          )}
-        </datalist>
-        <span class="hint">${this._t('editor.powerHint')}</span>
+          },
+        })}
+        <div class="lblrow"><span class="hint">${this._t('editor.powerHint')}</span>${this._help('power-entity', 'editor.powerEntity')}</div>
         ${this._powerInvalid ? html`<span class="hint" role="alert">${this._t('editor.powerInvalid')}</span>` : nothing}
       </div>`;
   }
@@ -247,7 +232,7 @@ export class LiquidHomeRoomEditor extends LiquidHomeEditor<RoomConfig> {
    * segmented control. Below them the input that adds one of the room's domains, with every such entity not listed yet
    * as a suggestion.
    */
-  private _listLights(cfg: RoomConfig, ids: string[], label: string): TemplateResult {
+  private _listLights(cfg: RoomConfig, label: string): TemplateResult {
     const domains = this._domains(cfg);
     const raw: unknown[] = Array.isArray(cfg.entities) ? cfg.entities : [];
     // The rows are the items that name a light; the raw items (unknown keys, odd entries) are what gets saved.
@@ -295,24 +280,23 @@ export class LiquidHomeRoomEditor extends LiquidHomeEditor<RoomConfig> {
     return html`<div class="look">
       <span class="lbl">${label}</span>
       ${lines}
-      <label class="field">
-        <span class="lbl">${this._t(this._k(cfg, 'addLight', 'addEntity'))}</span>
-        <input
-          type="text"
-          list="lh-room-ids"
-          placeholder=${EXAMPLE[domains[0]]}
-          @change=${(ev: Event) => {
-            const input = ev.target as HTMLInputElement;
-            const id = input.value.trim();
-            input.value = '';
-            if (this._isKnown(id, domains) && !rows.some((r) => r.entity === id)) save([...raw, id]);
-          }}
-        />
-        <datalist id="lh-room-ids">
-          ${ids.filter((id) => !rows.some((r) => r.entity === id)).map((id) => html`<option value=${id}>${this._friendly(id)}</option>`)}
-        </datalist>
+      <div class="field">
+        ${keyed(
+          this._addKey,
+          this._picker('entity', undefined, {
+            label: this._t(this._k(cfg, 'addLight', 'addEntity')),
+            domains,
+            exclude: rows.map((r) => r.entity),
+            onChange: (id) => {
+              if (id && this._isKnown(id, domains) && !rows.some((r) => r.entity === id)) save([...raw, id]);
+              // A fresh picker after every pick: it holds the picked id itself.
+              this._addKey++;
+              this.requestUpdate();
+            },
+          }),
+        )}
         <span class="hint">${this._t(this._k(cfg, 'noteList'))}</span>
-      </label>
+      </div>
     </div>`;
   }
 }

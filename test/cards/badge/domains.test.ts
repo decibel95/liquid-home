@@ -189,12 +189,13 @@ describe('cover and fan badge tap (Q9 a)', () => {
     expect(sheetConfig(normalizeConfig({ entity: 'light.a' })).type).toBe('custom:liquid-home-light-card');
   });
 
-  it('accepts light, cover and fan entities, rejects any other', () => {
+  it('accepts light, cover and fan entities; 0.7 draws any other domain as the generic badge and refuses only an empty entity', () => {
     const badge = document.createElement('liquid-home-badge') as AnyEl;
     expect(() => badge.setConfig({ entity: 'cover.x' })).not.toThrow();
     expect(() => badge.setConfig({ entity: 'fan.x' })).not.toThrow();
-    // 0.6: the toggle domains, locks and alarms joined (plan 2.5 to 2.7); any other domain is still refused.
-    expect(() => badge.setConfig({ entity: 'climate.x' })).toThrow('Choose a light entity (light.*), a cover (cover.*), a fan (fan.*), a media player (media_player.*), a sensor (sensor.*) or a binary sensor (binary_sensor.*)');
+    // 0.6: the toggle domains, locks and alarms joined (plan 2.5 to 2.7). 0.7 (D-15): every other domain is the generic state badge; an empty entity keeps the error.
+    expect(() => badge.setConfig({ entity: 'climate.x' })).not.toThrow();
+    expect(() => badge.setConfig({ entity: '' })).toThrow('Choose a light entity (light.*), a cover (cover.*), a fan (fan.*), a media player (media_player.*), a sensor (sensor.*), a binary sensor (binary_sensor.*), a switch, an input boolean, an automation, a script, a button, an input button, a scene, a lock (lock.*), an alarm control panel (alarm_control_panel.*), a number (number.* or input_number.*) or a select (select.* or input_select.*)');
   });
 });
 
@@ -204,6 +205,8 @@ describe('badge name (gate 3 fix)', () => {
     const local = cssRules(sheets[sheets.length - 1].cssText);
     expect(local).toEqual({
       '.pill': { display: 'grid', 'grid-template-columns': 'auto minmax(0, max-content)' },
+      // 0.7 (P6-TOK-1): the no-icon pill has the text as its only column.
+      '.pill.noicon': { 'grid-template-columns': 'minmax(0, max-content)' },
       '.v': { 'min-width': '0', overflow: 'hidden', 'text-overflow': 'ellipsis' },
     });
     const core = cssRules(sheets[2].cssText);

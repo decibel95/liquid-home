@@ -26,6 +26,7 @@ export interface TilesWindow {
   add(spec: TileSpec): void;
   width(id: string, px: number): void;
   publish(): void;
+  failNext(n?: number): void;
   update(id: string, patch: { state?: string; attributes?: Record<string, unknown> }): void;
   ready: boolean;
 }

@@ -7,7 +7,7 @@ import { defineConfig } from 'playwright/test';
  * (dist/liquid-home.js, built when missing, and the Liquid Climate v0.13.2 asset from the cache directory).
  */
 /**
- * Browsers (D-10). Chromium runs the full suite. Firefox and WebKit run only the smoke subset (smoke.spec.ts). They are
+ * Browsers (D-10). Chromium runs the full suite. Firefox and WebKit run only the smoke subset (smoke.spec.ts) and editor-pickers.spec.ts. They are
  * off by default because they need their browsers and system libraries (`npx playwright install --with-deps firefox webkit`,
  * as CI does; on a host without those libraries use the official image, see scripts/e2e/browsers-docker.sh):
  *   LH_E2E_BROWSERS=chromium,firefox,webkit npm run e2e      (everything)
@@ -21,10 +21,12 @@ import { defineConfig } from 'playwright/test';
  */
 const IGNORED = (process.env.LH_E2E_IGNORE || '').split(',').map((n) => n.trim()).filter(Boolean).map((n) => `**/${n}`);
 const BROWSERS = (process.env.LH_E2E_BROWSERS || 'chromium').split(',').map((b) => b.trim()).filter(Boolean);
+/** The specs that also run in Firefox and WebKit: the smoke subset, and the pickers (Escape and `cancel` handling of a modal dialog differ per engine, plan 2.8). */
+const CROSS = ['**/smoke.spec.ts', '**/editor-pickers.spec.ts'];
 const PROJECTS = {
   chromium: { name: 'chromium', use: { browserName: 'chromium' as const, launchOptions: { args: ['--force-color-profile=srgb', '--font-render-hinting=none'] } } },
-  firefox: { name: 'firefox', testMatch: '**/smoke.spec.ts', use: { browserName: 'firefox' as const } },
-  webkit: { name: 'webkit', testMatch: '**/smoke.spec.ts', use: { browserName: 'webkit' as const } },
+  firefox: { name: 'firefox', testMatch: CROSS, use: { browserName: 'firefox' as const } },
+  webkit: { name: 'webkit', testMatch: CROSS, use: { browserName: 'webkit' as const } },
 };
 for (const b of BROWSERS) if (!(b in PROJECTS)) throw new Error(`LH_E2E_BROWSERS: unknown browser "${b}" (chromium, firefox, webkit)`);
 

@@ -30,5 +30,11 @@
   "ariaLock": "Verrou {name}",
   "ariaAlarm": "Centrale d'alarme {name}",
   "sliderLabel": "Niveau de {name}",
-  "iconShow": "Afficher {name}"
+  "iconShow": "Afficher {name}",
+  "ariaNumber": "Nombre {name}",
+  "ariaSelect": "Sélection {name}",
+  "stepDecrease": "Diminuer {name}",
+  "stepIncrease": "Augmenter {name}",
+  "optionsLabel": "Options de {name}",
+  "chooseOption": "Choisir {name}"
 }

@@ -30,5 +30,11 @@
   "ariaLock": "Serratura {name}",
   "ariaAlarm": "Pannello allarme {name}",
   "sliderLabel": "Livello di {name}",
-  "iconShow": "Mostra {name}"
+  "iconShow": "Mostra {name}",
+  "ariaNumber": "Numero {name}",
+  "ariaSelect": "Selezione {name}",
+  "stepDecrease": "Diminuisci {name}",
+  "stepIncrease": "Aumenta {name}",
+  "optionsLabel": "Opzioni per {name}",
+  "chooseOption": "Scegli {name}"
 }

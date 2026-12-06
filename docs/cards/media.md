@@ -119,6 +119,8 @@ look:
 
 ## Editor groups {#media-editor-groups}
 
+Every option of this card has a field in the visual editor, and each group below names its YAML option. The entity field shows Home Assistant's own picker when Home Assistant has loaded it, otherwise Liquid's own search field.
+
 The visual editor has three tabs: Setup, Controls and Look. The (?) link beside each opens the matching section here.
 
 ### Entity {#media-entity}

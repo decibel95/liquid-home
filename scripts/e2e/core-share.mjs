@@ -19,7 +19,10 @@ import { build } from 'vite';
 // 2026-12-03: raised from 142,000 to 208,000 for Liquid Home 0.6: the core 0.8.0 action handler, gestures, keypad, confirm content, tokens, mdi table, icons, fixes and strings add about 38,000 (30,000 to 47,000) on a share measured at 141,735 raw; about 10 % over the high estimate of 189,000, rounded up to the next 1,000, plan 2.18.
 // 2026-12-03: 0.6 final constants from the M3 build (H10x): old 208,000, new 181,000, measured 180,153 (next 1,000; below the 208,000 ceiling).
 // 2026-12-03: raised from 181,000 to 182,000, measured 181,511. Reason: core 0.8.0-dev.3 bug hunt fixes (touch ghost click guard, gesture rebind, navigate rule, confirm label fallbacks); next 1,000, below the 208,000 ceiling.
-export const MAX_CORE_RAW = 182_000;
+// 2026-12-05: raised from 182,000 to 297,000 for Liquid Home 0.7 (plan 2.11): the core 0.9.0 pickers, action editor, YAML, fields, number and select, popover, badge rules, icons and strings add about 71,000 (55,000 to 88,000) on a share measured at 181,577 raw (DEPh); about 10 % over the high estimate of 269,500, rounded up to the next 1,000.
+// 2026-12-06: lowered from 297,000 to 295,000 (H10x). Reason: final constants after M3 (plan 2.11); measured 294,503 (next 1,000; below the 297,000 ceiling).
+// 2026-12-06: raised from 295,000 to 299,000 (M4b). Reason: vendoring liquid-core 0.9.0-dev.8 (dev.7 and dev.8 add core code: rollback by flush id with noteFlush, popover focus return and PageUp/PageDown, combobox empty commit, action editor text, actionLabel choice, modeChips minOne) measures 298,283 raw (next 1,000; above the 297,000 plan 2.11 cap, new cap 299,000).
+export const MAX_CORE_RAW = 299_000;
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CORE = '@decibel95/liquid-core';
 const VIRTUAL = 'lh-core-fixture.virtual.js';

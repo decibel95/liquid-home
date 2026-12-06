@@ -68,6 +68,13 @@ const field = (el: AnyEl, label: string, at = 0) => {
   return hits[at].querySelector('input, select') as HTMLInputElement & HTMLSelectElement;
 };
 const options = (s: HTMLSelectElement) => [...s.querySelectorAll('option')].map((o) => o.value);
+/** The core entity picker of the editor, the ids it offers (its fallback option list) and a pick as the element reports it. */
+const pickerOf = (el: AnyEl) => $$(el, 'liquid-home-entity-picker').find((x) => (x as AnyEl).label === 'Entity') as AnyEl;
+const offered = (p: AnyEl): string[] => (p.options() as { value: string }[]).map((o) => o.value);
+async function pick(el: AnyEl, p: AnyEl, id: string | undefined) {
+  p.dispatchEvent(new CustomEvent('value-changed', { detail: { value: id }, bubbles: true, composed: true }));
+  await el.updateComplete;
+}
 const rules = (el: AnyEl) => $$(el, '[data-rule]');
 const helpLinks = (el: AnyEl) => $$(el, 'a.help').map((a) => a.getAttribute('href')!);
 
@@ -89,8 +96,12 @@ describe('EntityDomain (D-20, 0.6 plan 2.5 to 2.7)', () => {
       'scene',
       'lock',
       'alarm_control_panel',
+      'number',
+      'input_number',
+      'select',
+      'input_select',
     ]);
-    const ids = ['light.a', 'cover.a', 'fan.a', 'media_player.a', 'sensor.a', 'binary_sensor.a', 'switch.a', 'input_boolean.a', 'automation.a', 'script.a', 'button.a', 'input_button.a', 'scene.a', 'lock.a', 'alarm_control_panel.a'];
+    const ids = ['light.a', 'cover.a', 'fan.a', 'media_player.a', 'sensor.a', 'binary_sensor.a', 'switch.a', 'input_boolean.a', 'automation.a', 'script.a', 'button.a', 'input_button.a', 'scene.a', 'lock.a', 'alarm_control_panel.a', 'number.a', 'input_number.a', 'select.a', 'input_select.a'];
     expect(ids.map(entityDomainOf)).toEqual(ENTITY_DOMAINS);
     expect(['sensor.a.b', 'climate.a', 'lock.A', 7, undefined].map(entityDomainOf)).toEqual([undefined, undefined, undefined, undefined, undefined]);
   });
@@ -108,17 +119,17 @@ describe('sensor card editor', () => {
     expect($$(el, '.seg button').map(text)).toContain('Dark');
   });
 
-  it('entity: a select over sensors and binary sensors only; an empty config asks for a sensor', async () => {
-    const { el, last } = await mount(TAGS.sensorEditor, { type: CARD_TYPES.sensor });
-    const select = field(el, 'Entity');
-    expect(select.querySelector('option')!.textContent).toBe('Choose a sensor');
-    const values = options(select).slice(1);
+  it('entity: a picker over sensors and binary sensors only; an empty config starts empty', async () => {
+    const { el, fired, last } = await mount(TAGS.sensorEditor, { type: CARD_TYPES.sensor });
+    const picker = pickerOf(el);
+    expect(picker.value).toBeUndefined();
+    expect(fired).toEqual([]);
+    const values = offered(picker);
     expect(values.length).toBeGreaterThan(10);
     expect(values.every((v) => /^(binary_)?sensor\./.test(v))).toBe(true);
-    // Grouped: sensors first, then binary sensors.
-    const domains = values.map((v) => v.split('.')[0]);
-    expect(domains.indexOf('binary_sensor')).toBeGreaterThan(domains.lastIndexOf('sensor'));
-    await change(el, select, 'sensor.outside_temperature');
+    // Sensors first, then binary sensors, in the picker's domains.
+    expect(picker.domains).toEqual(['sensor', 'binary_sensor']);
+    await pick(el, picker, 'sensor.outside_temperature');
     expect(last()).toEqual({ type: CARD_TYPES.sensor, entity: 'sensor.outside_temperature', config_version: 1 });
   });
 
@@ -282,6 +293,8 @@ describe('sensor card editor', () => {
     expect(rules(el)).toHaveLength(2);
     expect(field(el, 'Hours to show').value).toBe('72');
     await click(el, button(el, 'Look'));
+    // Picking the selected value again writes nothing (RH7b): change it away and back.
+    await click(el, button(el, 'Dark'));
     await click(el, button(el, 'Light'));
     expect(last()).toEqual(yaml);
   });
@@ -359,35 +372,57 @@ describe('device card editor (P4-CHO-30)', () => {
     };
     const { el, last } = await mount(TAGS.deviceEditor, yaml);
     await click(el, button(el, 'Look'));
+    // Picking the selected value again writes nothing (RH7b): change it away and back.
+    await click(el, button(el, 'Dark'));
     await click(el, button(el, 'Light'));
     expect(last()).toEqual(yaml);
   });
 });
 
 describe('tile and badge editors: sensors and binary sensors', () => {
-  it.each([TAGS.tileEditor, TAGS.badgeEditor])('%s lists sensors, then binary sensors, after the media players', async (tag) => {
-    const { el } = await mount(tag, { type: tag === TAGS.tileEditor ? CARD_TYPES.tile : CARD_TYPES.badge, entity: 'light.ceiling_lights' });
-    const domains = options(field(el, 'Entity')).map((v) => v.split('.')[0]);
-    expect(domains).toContain('sensor');
-    expect(domains.indexOf('sensor')).toBeGreaterThan(domains.lastIndexOf('light'));
-    expect(domains.indexOf('binary_sensor')).toBeGreaterThan(domains.lastIndexOf('sensor'));
+  it('the tile offers sensors, then binary sensors, after the media players in its domains', async () => {
+    const { el } = await mount(TAGS.tileEditor, { type: CARD_TYPES.tile, entity: 'light.ceiling_lights' });
+    const picker = pickerOf(el);
+    const ids = offered(picker).map((v) => v.split('.')[0]);
+    expect(ids).toContain('sensor');
+    expect(ids).toContain('binary_sensor');
+    const domains = picker.domains as string[];
+    expect(domains.indexOf('sensor')).toBeGreaterThan(domains.indexOf('media_player'));
+    expect(domains.indexOf('binary_sensor')).toBeGreaterThan(domains.indexOf('sensor'));
+  });
+
+  it('the badge offers every domain (plan 2.4): sensors and binary sensors, and domains outside the tile list', async () => {
+    const hass = sensorHass();
+    const extra = (entity_id: string, state: string) => ({ entity_id, state, attributes: { friendly_name: entity_id }, last_changed: '', last_updated: '', context: { id: '', parent_id: null, user_id: null } });
+    const states = hass.states as Record<string, unknown>;
+    for (const s of [extra('person.resident', 'home'), extra('weather.home', 'sunny')]) states[s.entity_id] = s;
+    const { el } = await mount(TAGS.badgeEditor, { type: CARD_TYPES.badge, entity: 'light.ceiling_lights' }, hass);
+    const picker = pickerOf(el);
+    expect(picker.domains).toEqual([]);
+    const ids = offered(picker).map((v) => v.split('.')[0]);
+    for (const d of ['sensor', 'binary_sensor', 'person', 'weather']) expect(ids, d).toContain(d);
   });
 
   it('a sensor tile offers hours to show and thresholds instead of the write hold; a binary sensor tile neither', async () => {
     const { el, last } = await mount(TAGS.tileEditor, { type: CARD_TYPES.tile, entity: 'sensor.multisensor_temperature' });
+    await click(el, button(el, 'Look'));
     expect($$(el, '.lbl').map(text)).not.toContain('Show sent value for');
+    await click(el, button(el, 'Display'));
     await change(el, field(el, 'Hours to show'), '6');
     await click(el, button(el, 'Add rule'));
     expect(last()).toEqual({ type: CARD_TYPES.tile, entity: 'sensor.multisensor_temperature', hours_to_show: 6, thresholds: [{ above: 21, colour: 'warn' }], config_version: 1 });
     const { el: bin } = await mount(TAGS.tileEditor, { type: CARD_TYPES.tile, entity: 'binary_sensor.multisensor_door' });
+    await click(bin, button(bin, 'Display'));
     expect($$(bin, '.lbl').map(text)).not.toContain('Hours to show');
     expect($$(bin, '.lbl').map(text)).not.toContain('Show sent value for');
     expect($$(bin, '[data-add-rule]')).toHaveLength(0);
   });
 
-  it('the tile hint names the sensor options', async () => {
+  it('the sensor options sit on the Display tab (0.7: the tile hint is gone)', async () => {
     const { el } = await mount(TAGS.tileEditor, { type: CARD_TYPES.tile, entity: 'sensor.multisensor_temperature' });
-    expect(text(el.shadowRoot!.querySelector('.body > .hint:last-child')!)).toContain('thresholds and hours to show for a sensor');
+    expect($$(el, '.lbl').map(text)).not.toContain('Hours to show');
+    await click(el, button(el, 'Display'));
+    expect($$(el, '.lbl').map(text)).toContain('Hours to show');
   });
 
   it('a sensor tile round-trips its options and its tap', async () => {
@@ -402,6 +437,9 @@ describe('tile and badge editors: sensors and binary sensors', () => {
       config_version: 1,
     };
     const { el, last } = await mount(TAGS.tileEditor, yaml);
+    await click(el, button(el, 'Look'));
+    // Picking the selected value again writes nothing (RH7b): change it away and back.
+    await click(el, button(el, 'Light'));
     await click(el, button(el, 'Dark'));
     expect(last()).toEqual(yaml);
   });
@@ -463,18 +501,18 @@ describe('typed numbers and domain switches (bug hunt FX-D)', () => {
 
   it('tile: a sensor to a light drops thresholds and hours; a light to a sensor drops write_hold and controls', async () => {
     const { el, last } = await mount(TAGS.tileEditor, { type: CARD_TYPES.tile, entity: 'sensor.multisensor_temperature', hours_to_show: 12, thresholds: [{ above: 5, colour: 'warn' }] });
-    await change(el, field(el, 'Entity'), 'light.ceiling_lights');
+    await pick(el, pickerOf(el), 'light.ceiling_lights');
     expect(last().thresholds).toBeUndefined();
     expect(last().hours_to_show).toBeUndefined();
     const lt = await mount(TAGS.tileEditor, { type: CARD_TYPES.tile, entity: 'light.ceiling_lights', write_hold: 30, controls: { effects: false } });
-    await change(lt.el, field(lt.el, 'Entity'), 'sensor.multisensor_temperature');
+    await pick(lt.el, pickerOf(lt.el), 'sensor.multisensor_temperature');
     expect(lt.last().write_hold).toBeUndefined();
     expect(lt.last().controls).toBeUndefined();
   });
 
   it('badge: a sensor to a light drops thresholds', async () => {
     const { el, last } = await mount(TAGS.badgeEditor, { type: CARD_TYPES.badge, entity: 'sensor.multisensor_temperature', thresholds: [{ above: 5, colour: 'warn' }] });
-    await change(el, field(el, 'Entity'), 'light.ceiling_lights');
+    await pick(el, pickerOf(el), 'light.ceiling_lights');
     expect(last().thresholds).toBeUndefined();
   });
 

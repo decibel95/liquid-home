@@ -30,5 +30,11 @@
   "ariaLock": "Cerradura {name}",
   "ariaAlarm": "Panel de alarma {name}",
   "sliderLabel": "Nivel de {name}",
-  "iconShow": "Mostrar {name}"
+  "iconShow": "Mostrar {name}",
+  "ariaNumber": "Número {name}",
+  "ariaSelect": "Selección {name}",
+  "stepDecrease": "Disminuir {name}",
+  "stepIncrease": "Aumentar {name}",
+  "optionsLabel": "Opciones de {name}",
+  "chooseOption": "Elegir {name}"
 }

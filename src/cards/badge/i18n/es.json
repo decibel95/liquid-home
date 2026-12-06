@@ -2,5 +2,8 @@
   "card": {
     "name": "Insignia"
   },
-  "label": "{name}: {value}"
+  "label": "{name}: {value}",
+  "labelName": "{name}",
+  "labelValue": "{value}",
+  "optionsLabel": "Opciones de {name}"
 }

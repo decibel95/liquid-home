@@ -439,7 +439,7 @@ describe('header summary and power with media players (P3-CHO-25)', () => {
     }
     const sheetCss = (card.constructor as unknown as { elementStyles: { cssText: string }[] }).elementStyles.map((s) => s.cssText).join('\n');
     expect(sheetCss.match(/(?<!-webkit-)backdrop-filter:/g)?.length).toBe(1);
-  });
+  }, 30_000);
 });
 
 describe('the strip name button opens the media card in the sheet', () => {

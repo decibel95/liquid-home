@@ -2,11 +2,14 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CSSResult } from 'lit';
 import { DISABLED_OPACITY, ICONS, parseColor, PILL_MODES, rgba, thresholdColour, type HassEntity, type HomeAssistant } from '@decibel95/liquid-core';
 import { CARD_TYPES, TAGS } from '../../../src/const';
 import '../../../src/cards/lock';
 import { CONFIRM_MS, DONE_MS, type LiquidHomeLockCard } from '../../../src/cards/lock/card';
 import { clearCodeCache } from '../../../src/locks';
+import { lockCardStyles } from '../../../src/cards/lock/styles';
+import { cssRules } from '../tile/helpers';
 import { CODE_FORMAT, FIXTURE_NOW, lockCells, lockEntity, randomDigits } from './fixtures';
 
 /**
@@ -801,5 +804,29 @@ describe('no console in the lock card code path (plan 2.15)', () => {
   it('src/cards/lock has no console.', () => {
     const hits = files(dir).filter((f) => /\bconsole\./.test(readFileSync(f, 'utf8')));
     expect(hits).toEqual([]);
+  });
+});
+
+describe('lock card: the state word line height (P5-TOK-11)', () => {
+  /** Every stylesheet of the lock card as one text, in cascade order. */
+  const lockSheet = () => ((customElements.get(TAGS.lock) as unknown as { styles: CSSResult[] }).styles).map((s) => s.cssText).join('\n');
+
+  it('a state word keeps its descenders: .big:not(.s) has line-height 1.15 in the lock card styles', () => {
+    expect(cssRules(lockCardStyles.cssText)['.big:not(.s)']).toEqual({ 'line-height': '1.15' });
+  });
+
+  it('the 24 px two-line step keeps its own 1.2: .big.s has line-height 1.2 in the sheet the lock card ships', () => {
+    expect(cssRules(lockSheet())['.big.s']['line-height']).toBe('1.2');
+  });
+
+  it('the lock card ships the word rule, so the Unlocking word computes a line-height of 1.15', async () => {
+    const s = cell('unlocking');
+    const ha = fakeHa([s]);
+    const el = await ha.mount(s.entity_id, { look: { glass: 'dark' } });
+    const big = $(el, '.big')!;
+    expect(text(big)).toBe('Unlocking');
+    expect(big.classList.contains('s')).toBe(false);
+    const cs = getComputedStyle(big);
+    expect(cs.lineHeight).toBe('1.15');
   });
 });

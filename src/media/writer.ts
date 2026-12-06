@@ -1,4 +1,4 @@
-import { EntityWriter, WriterRegistry, throttleWrites, type HassEntity, type HomeAssistant, type WriteCall } from '@decibel95/liquid-core';
+import { EntityWriter, errorCode, WriterRegistry, throttleWrites, type HassEntity, type HomeAssistant, type WriteCall } from '@decibel95/liquid-core';
 import { t } from '../i18n';
 import { mediaView, repeatOf } from './model';
 import { MEDIA_FEATURE, type MediaPending, type MediaRepeat, type MediaStepDirection, type MediaView, type MediaWriter } from './types';
@@ -210,7 +210,7 @@ export class MediaPlayerWriter extends EntityWriter<MediaPatch, MediaCall> imple
       p = Promise.reject(err);
     }
     return p.then(noop, (err: unknown) => {
-      console.error('liquid-home: service call failed', err);
+      console.error(`liquid-home: service call failed (${errorCode(err)})`);
       if (!this.gone) {
         this.error = t(hass, MEDIA_ERROR_KEY);
         this.changed();

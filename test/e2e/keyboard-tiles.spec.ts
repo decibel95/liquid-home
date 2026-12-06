@@ -70,12 +70,30 @@ test('action editors: Tab and arrow keys pick an action, fill its field and swit
   await stubFavicon(page);
   await page.goto('/dev/');
   const editor = page.locator('#slot-editors [data-editor="liquid-home-tile-editor"]').nth(1);
+  // The Tap control is core's action block (D-9): a native select labelled "Tap", on the Actions tab (P6-CHO-21 A).
   await expect(editor.locator('select[aria-label="Tap"]')).toBeAttached();
   const yaml = editor.locator('pre');
-  // Entry point: the first control of this editor. From here only keys.
-  await editor.locator('a.help').first().focus();
-  const stops = await tabTo(page, (f) => f.tag === 'select' && f.label === 'Tap', 80);
-  expect(stops.length, 'the Tap select is reached by Tab alone').toBeGreaterThan(5);
+  const focusedTab = () =>
+    page.evaluate(() => {
+      let el = document.activeElement as HTMLElement | null;
+      while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement as HTMLElement;
+      return el?.getAttribute('role') === 'tab' ? el.textContent!.trim() : null;
+    });
+  // Entry point: the first control of this editor, its first tab (Setup). From here only keys.
+  await editor.locator('[role="tab"]').first().focus();
+  expect(await focusedTab()).toBe('Setup');
+  // The tab list: every tab is a native button and a Tab stop, Enter opens the focused one (the keys the tablist implements).
+  const walked = ['Setup'];
+  while (walked.length < 6 && walked[walked.length - 1] !== 'Actions') {
+    await page.keyboard.press('Tab');
+    walked.push((await focusedTab()) ?? '(not a tab)');
+  }
+  expect(walked, 'Tab walks the tab list to Actions').toEqual(['Setup', 'Display', 'Controls', 'Actions']);
+  expect((await outline(page)).style, 'visible focus on the Actions tab').not.toBe('none');
+  await page.keyboard.press('Enter');
+  await expect(editor.locator('[role="tab"][aria-selected="true"]')).toHaveText('Actions');
+  const stops = await tabTo(page, (f) => f.tag === 'select' && f.label === 'Tap', 20);
+  expect(stops, 'the stops between the Actions tab and the Tap select').toEqual(['button', 'a:Help: Actions', 'a:Help: Tap', 'select:Tap']);
   expect((await outline(page)).style).not.toBe('none');
   // Native select: arrow keys change the value (sheet -> more-info -> toggle -> navigate -> url).
   await page.keyboard.press('ArrowDown');
@@ -174,4 +192,47 @@ test('lock open flow: Tab to "Open door", Enter asks "Really open?", Enter again
   await expect.poll(() => logCalls(page, 'lock.open').then((l) => l.length)).toBe(1);
   await expect.poll(() => label()).toBe('Done');
   expect(errors.filter((e) => !/Lit is in dev mode/.test(e))).toEqual([]);
+});
+
+/**
+ * Liquid Home 0.7 (plan 2.8): a keyboard-only run over a steps tile, a slider tile and a choice list. The entry point is the
+ * first control of the first tile; from there only keys.
+ */
+test('number and select tiles, keyboard only: one stop per control, steps by Enter and Space, the slider by arrows, the choice list by Enter, arrows and Escape', async ({ page }) => {
+  const errors = await openTiles(page);
+  await addTile(page, { id: 'steps', entity: 'number.temperature_setting', width: 300 });
+  await addTile(page, { id: 'slide', entity: 'input_number.lh_fixture_comfort', width: 300, config: { controls: 'slider' } });
+  await addTile(page, { id: 'sel', entity: 'select.speed', width: 300 });
+  await page.locator('#steps button.body').focus();
+  // The exact Tab path: the steps tile has its body and two steps, the slider tile its body and the slider, the select tile its body and its chip.
+  const path: string[] = [];
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('Tab');
+    const f = await focusedElement(page);
+    path.push(`${f?.tag}:${f?.role ?? ''}:${f?.label ?? ''}`);
+  }
+  expect(path).toEqual([
+    'button::Decrease Temperature setting',
+    'button::Increase Temperature setting',
+    'button::Comfort temperature, 19.5 °C',
+    'div:slider:Comfort temperature',
+    'button::Speed, Ridiculous speed',
+    'button::Choose Speed, Ridiculous speed',
+  ]);
+  expect((await outline(page)).style, 'a visible focus ring on the chip').not.toBe('none');
+  // The chip opens the list; arrows move, Escape closes and the focus is back on the chip.
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#sel [role="menu"]')).toBeVisible();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#sel [role="menu"]')).toHaveCount(0);
+  expect((await focusedElement(page))?.label).toBe('Choose Speed, Ridiculous speed');
+  // Back to the slider: a key moves it by one step and writes once.
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
+  expect((await focusedElement(page))?.role).toBe('slider');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#slide [role="slider"]')).toHaveAttribute('aria-valuenow', '20');
+  await expect.poll(async () => (await tileCalls(page, 'input_number.set_value')).length, { timeout: 3000 }).toBe(1);
+  expect(errors).toEqual([]);
 });

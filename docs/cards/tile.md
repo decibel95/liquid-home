@@ -1,6 +1,6 @@
 # Tile {#tile}
 
-A glass row for one light, cover, fan, media player, sensor, binary sensor, switch, helper, script, scene, button, lock or alarm panel: an icon button, name and status, and a slider, steppers or a small line of history. It comes in two sizes, `compact` (one grid row) and `default` (two rows). A sensor tile shows its value and a small line. Type: `custom:liquid-home-tile`. In the card picker it is called "Liquid Home tile".
+A glass row for one light, cover, fan, media player, sensor, binary sensor, switch, helper, script, scene, button, lock, alarm panel, number or select: an icon button, name and status, and a slider, steppers or a small line of history. It comes in two sizes, `compact` (one grid row) and `default` (two rows). A sensor tile shows its value and a small line. Type: `custom:liquid-home-tile`. In the card picker it is called "Liquid Home tile".
 
 <img class="light-only" src="/media/tile-compact-light.png" alt="Compact tiles in light glass: sliders, a switch, a script, a scene, locks, alarm panels and a sensor" loading="lazy">
 <img class="dark-only" src="/media/tile-compact-dark.png" alt="Compact tiles in dark glass: sliders, a switch, a script, a scene, locks, alarm panels and a sensor" loading="lazy">
@@ -14,6 +14,11 @@ The tiles above are `size: compact`.
 type: custom:liquid-home-tile
 entity: light.ceiling_lights
 ```
+
+A number and a select tile, at the default size (left) and `compact` (right):
+
+<img class="light-only" src="/media/tile-number-select-light.png" alt="Number and select tiles in light glass: steps, a slider and a choice chip at the default size, and the compact rows" loading="lazy">
+<img class="dark-only" src="/media/tile-number-select-dark.png" alt="Number and select tiles in dark glass: steps, a slider and a choice chip at the default size, and the compact rows" loading="lazy">
 
 The same tile works for a cover, a fan, a media player or a sensor, only the `entity` changes:
 
@@ -67,6 +72,36 @@ entity: cover.living_room_window
 - The status line is the state as Home Assistant words it, for example `On` or `Off`. A button, input button and scene show when they were last used, for example `3 minutes ago`, and `Unknown` before the first press.
 - The icon is tinted while the entity is on, plain while off and grey while unavailable. The tap on the name opens the more-info dialog: these domains have no card of their own.
 
+### Numbers {#tile-numbers}
+
+- Domains: `number` and `input_number`. They are `default` by default. The icon is a gauge, or the icon of the device class, for example a thermometer for a temperature.
+- The row below shows the steps (minus, the value with its unit and plus). The value uses the decimals of the step and the unit of the entity. Five quick taps are one write, sent 500 ms after the last tap. `controls: slider` (Row control: Slider) draws a slider and `controls: none` nothing. A range of more than 10,000 steps keeps the steps.
+- A `compact` tile shows the steps from 300 px wide and the value on the right from 250 px. The tap on the name opens the more-info dialog; the icon has no action of its own: a tap on the icon does what a tap on the name does.
+- Below 250 px the unit moves into the state line and the readout shows the number alone.
+
+```yaml
+type: custom:liquid-home-tile
+entity: input_number.comfort_temperature
+controls: slider
+```
+
+GUI: Display tab, Row control. A range of more than 10,000 steps hides the slider in the editor.
+
+### Selects {#tile-selects}
+
+- Domains: `select` and `input_select`. They are `default` by default. The option is shown as Home Assistant words it.
+- A `default` tile has a chip below the name with the chosen option. A tap on the chip, or on the name of a compact tile, opens the list of options as a popover. Pick one to send it; Escape closes the list. A press and hold opens more-info. The icon has no action of its own: a tap on the icon does what a tap on the chip does.
+- The tap is the `choice` action, see [Actions](#tile-actions). The list is at most 264 px high and scrolls past that, with the chosen option scrolled into view.
+- A select has no Row control: its second row is the chip.
+
+```yaml
+type: custom:liquid-home-tile
+entity: input_select.heating_program
+tap_action: choice
+```
+
+GUI: Actions tab, Tap, Choice list.
+
 ### Locks {#tile-locks}
 
 - The tile is always compact. The icon shows a closed lock while locked, locking or jammed, and an open lock while unlocked, unlocking, open or opening. The icon is tinted `warn` while the lock is unlocked or open, `alert` while it is jammed, and the neutral otherwise.
@@ -87,33 +122,34 @@ entity: cover.living_room_window
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `entity` | required | A `light`, `cover`, `fan`, `media_player`, `sensor`, `binary_sensor`, `switch`, `input_boolean`, `automation`, `script`, `scene`, `button`, `input_button`, `lock` or `alarm_control_panel` entity |
+| `entity` | required | A `light`, `cover`, `fan`, `media_player`, `sensor`, `binary_sensor`, `switch`, `input_boolean`, `automation`, `script`, `scene`, `button`, `input_button`, `lock`, `alarm_control_panel`, `number`, `input_number`, `select` or `input_select` entity |
 | `name` | entity name | Name on the tile |
-| `size` | per domain | `compact` (one grid row, 56 px) or `default` (two rows, 120 px), see [Size](#tile-size) |
-| `controls` | per size | The control of the tile: `slider`, `steps` or `none`, see [Controls](#tile-controls). An object keeps its 0.5 meaning (the options below) |
+| `size` | per domain (`default` for a number and a select) | `compact` (one grid row, 56 px) or `default` (two rows, 120 px), see [Size](#tile-size) |
+| `controls` | per size | The control of the row (editor: Row control): `slider`, `steps` or `none`, see [Row control](#tile-controls). An object is still read as `card_controls` |
+| `card_controls` | | Options passed on to the card in the sheet (a map), see [Card options](#tile-card-controls). Wins over an object `controls` |
 | `icon` | domain icon | A Liquid icon name or an `mdi:` name from the [table](#tile-icon) |
 | `icon_type` | `icon` | `icon`, `entity-picture` or `none` |
 | `primary_info` | `name` | First line: `name`, `state`, `last-changed`, `last-updated` or `none` (media players also `title` and `artist`) |
 | `secondary_info` | `state` | Second line, the same values |
 | `show_sparkline` | automatic | Numeric sensors: `true` forces the line on a compact tile, `false` hides it, see [Show sparkline](#tile-show-sparkline) |
-| `tap_action` | `sheet` | Tap on the name: `sheet` (the card of the entity), `more-info` or `none`, or any other action, see [Actions](#tile-actions) |
-| `hold_action` | `none` | Press and hold on the name, see [Actions](#tile-actions) |
+| `tap_action` | `sheet` | Tap on the name: `sheet` (the card of the entity), `more-info`, `none` or, for a select, `choice` (the list of options, the default for a select), or any other action, see [Actions](#tile-actions) |
+| `hold_action` | `none` | Press and hold on the name, see [Actions](#tile-actions). A select holds into `more-info` |
 | `double_tap_action` | `none` | Double tap on the name, see [Actions](#tile-actions) |
 | `icon_tap_action` | per domain | Tap on the icon, see [Actions](#tile-actions) |
 | `icon_hold_action` | `none` | Press and hold on the icon. YAML only |
 | `icon_double_tap_action` | `none` | Double tap on the icon. YAML only |
-| `write_hold` | `10` | Seconds a sent value stays on screen while Home Assistant has not reported it back. Passed on to the card in the sheet. At most 3600 |
-| `controls.modes` | what the light supports | Passed on to the light card sheet: `brightness`, `white`, `colour` |
-| `controls.effects` | `true` | Passed on to the light card sheet: the effect chip |
-| `controls.presets` | `true` | Passed on to the fan card sheet: the preset chip |
-| `controls.sources` | `true` | Passed on to the media card sheet: the Source chip |
-| `controls.sound_modes` | `true` | Passed on to the media card sheet: the Sound mode chip |
+| `write_hold` | `10` | Seconds a sent value stays on screen while Home Assistant has not reported it back. Passed on to the card in the sheet. Whole seconds, 0 to 3600 |
+| `card_controls.modes` | what the light supports | Passed on to the light card sheet: `brightness`, `white`, `colour` |
+| `controls.effects` | `true` | Passed on to the light card sheet: the effect chip. Written as `card_controls.effects` by the editor |
+| `card_controls.presets` | `true` | Passed on to the fan card sheet: the preset chip |
+| `card_controls.sources` | `true` | Passed on to the media card sheet: the Source chip |
+| `card_controls.sound_modes` | `true` | Passed on to the media card sheet: the Sound mode chip |
 | `thresholds` | | Sensors only: rules for the colour, as on the [sensor card](/cards/sensor#sensor-thresholds). Passed on to the sheet |
 | `hours_to_show` | `24` | Sensors only: hours of the small line, 1 to 168. Passed on to the sheet |
-| `look` | | `glass`, `blur` and `motion`, see [Theming](/theming) |
+| `look` | | `glass`, `blur` (any whole number, 0 or more) and `motion`, see [Theming](/theming) |
 | `config_version` | `1` | Written by the editor |
 
-Card options can sit in the tile config too and are passed on to the sheet it opens: `controls.modes` and `controls.effects` for a light, `controls.presets` for a fan, `controls.sources` and `controls.sound_modes` for a media player. They change only the sheet, not the tile. The tile itself reads `name`, `size`, `controls` (as a string), `icon`, `icon_type`, `primary_info`, `secondary_info`, `show_sparkline`, the six action keys, `write_hold` and `look`, and for a sensor `thresholds` and `hours_to_show`.
+Card options can sit in the tile config too and are passed on to the sheet it opens, in `card_controls` (or in the older object `controls`): `modes` and `effects` for a light, `presets` for a fan, `sources` and `sound_modes` for a media player. They change only the sheet, not the tile. The tile itself reads `name`, `size`, `controls` (as a string), `icon`, `icon_type`, `primary_info`, `secondary_info`, `show_sparkline`, the six action keys, `write_hold` and `look`, and for a sensor `thresholds` and `hours_to_show`.
 
 A sensor tile with colours for its value:
 
@@ -131,31 +167,41 @@ entity: light.living_room_rgbww_lights
 name: Sofa
 tap_action: sheet
 write_hold: 30
-controls:
+card_controls:
   modes: [brightness, white]
 ```
 
 ## Editor groups {#tile-editor}
 
+Every option of this card has a field in the visual editor, and each group below names its YAML option. The entity field and the target fields of an action (entity, area, device and label) show Home Assistant's own pickers when Home Assistant has loaded them, otherwise Liquid's own search field. The icon field always uses the Liquid icon panel.
+
+The tile editor has five tabs: Setup (entity, name, icon, icon type, size), Display (primary and secondary info, Row control, and for a sensor the line and thresholds), Controls (the options of the card the tile opens, see [Card options](#tile-card-controls)), Actions (the six actions) and Look (glass, blur and the write hold). The Controls tab exists only for a light, a fan, a media player and an alarm panel.
+
 ### Entity {#tile-entity}
 
-Pick the light, cover, fan, media player, sensor or binary sensor. Option: `entity`. The name field below it is optional and uses the entity name when empty. Option: `name`.
+Pick the light, cover, fan, media player, sensor, binary sensor, switch, helper, script, scene, button, lock, alarm panel, number or select. Option: `entity`. The name field below it is optional and uses the entity name when empty. Option: `name`.
 
 For a sensor, the editor also shows Hours to show (option `hours_to_show`) and the list of Thresholds (option `thresholds`), as on the sensor card.
 
 ### Tap on the name {#tile-tap-action}
 
-Choices: Open card (`sheet`), More info (`more-info`) and Nothing (`none`), plus the other actions, see [Actions](#tile-actions). Default: `sheet` where the domain has a card, `more-info` for switches, helpers, scripts, scenes and buttons. Option: `tap_action`.
+Choices: Open card (`sheet`), More info (`more-info`) and Nothing (`none`), for a select Choice list (`choice`), plus the other actions, see [Actions](#tile-actions). Default: `sheet` where the domain has a card, `more-info` for switches, helpers, scripts, scenes, buttons and numbers, `choice` for a select. Option: `tap_action`.
 
 With `more-info` the tap opens the standard Home Assistant dialog for the entity. With `none` the name is not a button.
 
 ### Show sent value for {#tile-write-hold}
 
-Seconds a sent value stays on screen while the entity has not reported it back, for slow devices. Choices: 10 s, 30 s, 60 s. Option: `write_hold`, in seconds (at most 3600, one hour).
+Seconds a sent value stays on screen while the entity has not reported it back, for slow devices. Choices: 10 s, 30 s, 60 s, and a text field for any whole number of seconds from 0 to 3600 (one hour). A comma or a point both work as a decimal mark, a value out of range is clamped when you leave the field, and an empty field is the default of 10 and is not written. Option: `write_hold`. The field is on the Look tab, and only for a light, a cover, a fan and a media player.
+
+```yaml
+type: custom:liquid-home-tile
+entity: cover.living_room_window
+write_hold: 45
+```
 
 ### Look {#tile-look}
 
-Glass, blur and motion. Options: `look.glass`, `look.blur`, `look.motion`. See [Theming](/theming).
+Glass, blur and motion. Options: `look.glass`, `look.blur`, `look.motion`. Blur has the choices 8, 30 and 60 and a text field for any whole number, 0 or more. See [Theming](/theming).
 
 ### Size {#tile-size}
 
@@ -175,11 +221,13 @@ In a sections view the tile tells the grid how big it wants to be. You can still
 | `default` | 12 | 2 | 6 |
 | `compact`: light, fan, cover, media player, sensor, lock | 6 | 1 | 6 |
 | `compact`: alarm panel | 8 | 1 | 8 |
+| `compact`: number | 12 | 1 | 6 |
+| `compact`: select | 6 | 1 | 6 |
 | `compact`: every other domain | 6 | 1 | 4 |
 
-### Controls {#tile-controls}
+### Row control {#tile-controls}
 
-Choices: Slider (`slider`), Steps (`steps`) and None (`none`). Option: `controls`. It applies to lights (brightness), covers (position) and media players (volume). A fan has steps or none, no slider.
+The Display tab calls it Row control (it was Controls before 0.7, and the Controls tab now holds the card options). Choices: Slider (`slider`), Steps (`steps`) and None (`none`). Option: `controls`. It applies to lights (brightness), covers (position), media players (volume) and numbers (the value). A fan has steps or none, no slider. A select has no row control.
 
 - `steps`: the lower and raise buttons with the value between them. This is the default of a `default` tile.
 - `slider`: a thin bar on a `compact` tile, a horizontal slider in the second row of a `default` tile. Drag it to set the value. The writes go out as on the cards: at most one every 300 ms while you drag, and one when you let go. On a compact tile the whole tile is the drag area: a horizontal drag of 8 px starts it, a vertical move still scrolls the page. The slider is also keyboard operable: arrows move 1 %, Page Up and Page Down 10 %, Home and End go to the ends. A light at 0 % is switched off.
@@ -187,7 +235,33 @@ Choices: Slider (`slider`), Steps (`steps`) and None (`none`). Option: `controls
 
 Only a `compact` tile with `steps` falls back to `none` below 300 px wide. A `default` tile keeps its steps and its slider at every width, and the thin slider of a compact tile is never hidden.
 
-The older object form (`controls: { modes: [...], effects: false }`) still works and is passed on to the card in the sheet, see [Options](#tile-options). A tile with such an object uses the default control of its size.
+The older object form (`controls: { modes: [...], effects: false }`) still works and is passed on to the card in the sheet, see [Card options](#tile-card-controls). A tile with such an object uses the default control of its size.
+
+### Card options {#tile-card-controls}
+
+Option: `card_controls`, a map passed on to the card the tile opens: `modes` and `effects` for a light, `presets` for a fan, `sources` and `sound_modes` for a media player. The editor shows them on the Controls tab: mode chips and an Effects switch for a light, a Presets switch for a fan, and Sources and Sound mode switches for a media player. For an alarm panel the Controls tab shows the arm mode chips and writes `modes` at the top level of the tile, as on the [alarm card](/cards/alarm#alarm-modes).
+
+The move rule: since 0.7 the tile's own row control is the string `controls` and the card options live in the map `card_controls`. A map found under `controls` (the 0.5 form) is read as before. On the first change you make in the editor, on any tab, the map moves to `card_controls` before your change is applied, and the editor shows "Moved from controls". When both exist, `card_controls` wins. Nothing changes when you only open the editor.
+
+The Controls tab exists only for a light, a fan, a media player and an alarm panel. Every other domain has none.
+
+```yaml
+type: custom:liquid-home-tile
+entity: light.ceiling_lights
+card_controls:
+  modes: [brightness, white]
+  effects: false
+```
+
+The same tile in the form before 0.7, which still works and moves when you edit it:
+
+```yaml
+type: custom:liquid-home-tile
+entity: light.ceiling_lights
+controls:
+  modes: [brightness, white]
+  effects: false
+```
 
 ### Icon {#tile-icon}
 
@@ -276,6 +350,7 @@ An action is a name or, for the actions that need more, an object as Home Assist
 
 | Action | Does | Extra keys |
 |--------|------|------------|
+| `choice` | Opens the list of options of a select or input select (select only, the default tap of a select) | |
 | `sheet` | Opens the card of the entity in a sheet. A switch, helper, script, scene or button opens more-info | |
 | `more-info` | Opens the Home Assistant dialog | `entity`: another entity |
 | `toggle` | Toggles the entity (a lock locks or unlocks, a button presses, a scene activates) | |
@@ -284,15 +359,16 @@ An action is a name or, for the actions that need more, an object as Home Assist
 | `perform-action` | Calls a Home Assistant action (`call-service` also works) | `perform_action` as `domain.service`, `data`, `target` |
 | `none` | Nothing | |
 
-`sheet`, `more-info` and `none` are written as plain words. Every other action is written as an object. A navigation path must stay on your own Home Assistant. Any other address is refused.
+`choice`, `sheet`, `more-info` and `none` are written as plain words. Every other action is written as an object. A navigation path must stay on your own Home Assistant. Any other address is refused.
 
 Defaults:
 
 | Key | Default |
 |-----|---------|
-| `tap_action` | `sheet` for lights, covers, fans, media players, sensors, binary sensors, locks and alarm panels. `more-info` for switches, helpers, scripts, scenes and buttons |
-| `icon_tap_action` | Toggle for lights, fans, switches, input booleans and automations. Press for buttons. Activate for scenes. Run (and stop while running) for scripts. Cover and media player keep their icon actions. A lock and an alarm panel as described above. A sensor has none: the tap goes to `tap_action` |
-| `hold_action`, `double_tap_action`, `icon_hold_action`, `icon_double_tap_action` | `none` |
+| `tap_action` | `sheet` for lights, covers, fans, media players, sensors, binary sensors, locks and alarm panels. `more-info` for switches, helpers, scripts, scenes, buttons and numbers. `choice` for a select |
+| `icon_tap_action` | None for a number and a select: the icon has no action of its own, a tap on it does what a tap on the body does. Toggle for lights, fans, switches, input booleans and automations. Press for buttons. Activate for scenes. Run (and stop while running) for scripts. Cover and media player keep their icon actions. A lock and an alarm panel as described above. A sensor has none: the tap goes to `tap_action` |
+| `hold_action` | `none`, and `more-info` for a select |
+| `double_tap_action`, `icon_hold_action`, `icon_double_tap_action` | `none` |
 
 An icon tap set to `none` passes the tap on to `tap_action`.
 
@@ -320,12 +396,12 @@ Any action except `none` can ask first. Write `confirmation: true`, or an object
 | Key | Description |
 |-----|-------------|
 | `text` | The question. Empty uses the question of Home Assistant |
-| `title` | The title of the panel |
-| `confirm_text` | The label of the OK button |
-| `dismiss_text` | The label of the cancel button |
+| `title` | The title of the panel, shown by the Liquid confirm panel |
+| `confirm_text` | The label of the OK button, shown by the Liquid confirm panel |
+| `dismiss_text` | The label of the cancel button, shown by the Liquid confirm panel |
 | `exemptions` | A list of `user: <user id>`. These users are not asked |
 
-The question opens in the sheet with Cancel and OK. Cancel, Escape, the close button and a tap outside run nothing. In the editor, the Confirmation switch under an action has the text field and a Not asked list of users.
+The question opens in the sheet with Cancel and OK. Cancel, Escape, the close button and a tap outside run nothing. In the editor, the Confirmation switch under an action has the text, title, confirm and dismiss fields on every Home Assistant version, and a Not asked list of users.
 
 ```yaml
 type: custom:liquid-home-tile

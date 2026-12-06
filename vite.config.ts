@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { defineConfig, transformWithEsbuild, type Plugin } from 'vite';
+import { transformWithEsbuild, type Plugin } from 'vite';
+import { defineConfig } from 'vitest/config';
 import pkg from './package.json';
 
 const require = createRequire(import.meta.url);

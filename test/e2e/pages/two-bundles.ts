@@ -25,6 +25,13 @@ const secure = {
   [LOCK_ID]: extra(LOCK_ID, 'locked', { friendly_name: 'Front Door', supported_features: 1 }),
   [ALARM_ID]: extra(ALARM_ID, 'disarmed', { friendly_name: 'Security', supported_features: 63, code_format: 'number', code_arm_required: true }),
 };
+// 0.7: a number and a select for the number and select tiles (neutral names).
+const NUMBER_ID = 'number.lh_fixture_setpoint';
+const SELECT_ID = 'select.lh_fixture_speed';
+Object.assign(secure, {
+  [NUMBER_ID]: extra(NUMBER_ID, '21.5', { friendly_name: 'Setpoint', min: 5, max: 30, step: 0.5, unit_of_measurement: '°C', mode: 'box' }),
+  [SELECT_ID]: extra(SELECT_ID, 'medium', { friendly_name: 'Speed', options: ['low', 'medium', 'high'] }),
+});
 const decorated = new WeakMap<object, HomeAssistant>();
 const withSensors = (h: HomeAssistant): HomeAssistant => {
   let out = decorated.get(h);
@@ -79,10 +86,13 @@ try {
   els.push(mount('liquid-home-lock-card', { entity: LOCK_ID }, root, 'lh-lock'));
   els.push(mount('liquid-home-alarm-card', { entity: ALARM_ID }, root, 'lh-alarm'));
   els.push(mount('liquid-home-tile', { entity: LOCK_ID, size: 'compact' }, root, 'lh-lock-tile'));
+  els.push(mount('liquid-home-tile', { entity: NUMBER_ID }, root, 'lh-number-tile'));
+  els.push(mount('liquid-home-tile', { entity: SELECT_ID }, root, 'lh-select-tile'));
   const badges = document.createElement('div');
   badges.id = 'badges';
   root.append(badges);
   els.push(mount('liquid-home-badge', { entity: hassBox.ids.dimmed }, badges, 'lh-badge'));
+  els.push(mount('liquid-home-badge', { entity: SELECT_ID }, badges, 'lh-select-badge'));
   els.push(mount('liquid-climate-badge', { entity: hassBox.climateIds[0] }, badges, 'lc-badge'));
   hassBox.subscribe((h) => els.forEach((e) => (e.hass = withSensors(h))));
   await Promise.all(els.map((e) => (e as unknown as { updateComplete?: Promise<unknown> }).updateComplete));

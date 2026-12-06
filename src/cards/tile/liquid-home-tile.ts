@@ -3,10 +3,12 @@ import { property, state } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
   ArtworkController,
+  CHOICE,
   DISABLED_OPACITY,
   GestureController,
   HISTORY_HOURS,
   ICONS,
+  NUMBER,
   PALETTE,
   SPARKLINE,
   SliderController,
@@ -20,11 +22,14 @@ import {
   bandMotion,
   classIcon,
   focusRing,
+  formatNumber,
   glassTokens,
   handleAction,
   hasAction,
   hassNeedsRender,
   iconFor,
+  isHugeRange,
+  numberRange,
   renderArtwork,
   renderSlider,
   renderSparkline,
@@ -32,6 +37,7 @@ import {
   resolveGlass,
   rgba,
   sliderStyles,
+  snapClamp,
   sparklineStyles,
   tileChrome,
   throttleWrites,
@@ -42,27 +48,34 @@ import {
   type ActionKeys,
   type HassEntity,
   type HomeAssistant,
+  type NumberWriter,
+  type SelectWriter,
   type SliderView,
 } from '@decibel95/liquid-core';
+import { writeHold } from '../../config';
 import { TAGS } from '../../const';
 import { t, tileIconLabel } from '../../i18n';
 import { openEntitySheet, reconfigureLightSheet } from '../sheet/open';
 import type { LightCardConfig } from '../light/config';
-import { hasSheetCard, normalizeConfig, sheetConfig, tileControls, tileSize, type InfoValue, type NormalizedTileConfig, type TileSize } from './config';
+import { TILE_CONTROLS, hasSheetCard, normalizeConfig, sheetConfig, tileControls, tileSize, type InfoValue, type NormalizedTileConfig, type TileControls, type TileSize } from './config';
 import { LIGHT_THROTTLE_MS, brightnessPatch, colourOf, groupMembers, lightView, lightWriters, powerPatch, stepLevel, type LightWriter } from '../../lights';
 import { coverColour, coverGlyph, coverTileSub, coverWriters, iconAction, isCoverActive, isCoverUnavailable, stepState as coverStepState, type CoverWriter } from '../../covers';
 import { fanColour, fanIconAction, fanSub, fanView, fanWriters, powerPatch as fanPowerPatch, stepFan, stepState as fanStepState, type FanWriter } from '../../fans';
 import { isMediaLit, mediaTileSub, mediaView, mediaWriters, type MediaState, type MediaView, type MediaWriter } from '../../media';
 import { hasSparkline, isUnusable, relativeTime, sensorBand, sensorDp, sensorKind, type SensorHass } from '../../sensors';
-import { isTimestampDomain, pressedAt, toggleDomain, toggleTileParts, type TileParts } from '../../toggles';
+import { isTimestampDomain, pressedAt, stateWord, toggleDomain, toggleTileParts, type TileParts } from '../../toggles';
 import { lockState, lockTileParts, needsCode } from '../../locks';
 import { alarmTileParts } from '../../alarms';
+import { numberParts, numberTileParts, stateNumber, type NumberParts } from '../../numbers';
+import { closeChoice, openChoice, selectParts, selectTileParts } from '../../selects';
 import { ENTITY_ERROR, percentText, statusText, tileDomain, type TileDomain } from './text';
 import { bandTint, RelativeTicker, sensorValueText, shownTimestamp, tileSparkLabel } from './sensor';
 import { actionHost, moreInfo } from './host';
+import { numberKey } from './number-select';
+import { numberWriters, selectWriters } from './writers';
 
 type Glass = 'dark' | 'light';
-type AnyWriter = LightWriter | CoverWriter | FanWriter | MediaWriter;
+type AnyWriter = LightWriter | CoverWriter | FanWriter | MediaWriter | NumberWriter | SelectWriter;
 type Target = 'body' | 'icon';
 type Gesture = 'tap' | 'hold' | 'double_tap';
 
@@ -72,6 +85,10 @@ const MEDIA_POWER_OFF: readonly MediaState[] = ['off', 'standby', 'unknown'];
 const ERROR_CLEAR_MS = 6000;
 /** The gap of core .steps (liquid-core chrome.js, the `.steps` rule), in px: the tile's steps row fit adds it twice. */
 const STEPS_GAP = 2;
+/** The widest average advance of a readout character (digit, point, sign) in em at the core 24 / 300 readout, tracking included. */
+const READOUT_EM = 0.55;
+/** The tile's border, in px (the glass edge both sides of the content box add up to this; the layout widths below count it). */
+const TILE_BORDER = 2;
 
 /** What the media tile's icon does (P3-CHO-14): play or pause, power, or nothing (disabled, still a button, D-15). */
 export interface MediaIconAction {
@@ -109,6 +126,8 @@ export function mediaIconAction(v: MediaView): MediaIconAction {
 
 /** The tile's aria label per domain ("Kitchen Lights light", "Hall Window cover", "Front Door lock"). */
 const ARIA: Record<Exclude<TileDomain, 'toggle'>, string> = {
+  number: 'tile.ariaNumber',
+  select: 'tile.ariaSelect',
   light: 'tile.ariaTile',
   cover: 'tile.ariaCover',
   fan: 'tile.ariaFan',
@@ -130,8 +149,8 @@ const TOGGLE_ARIA: Record<string, string> = {
 /** The domains whose icon has its own built-in tap (0.5 writers, the lock rule of P5-CHO-26); an explicit key overrides it. */
 const BUILTIN_ICON: readonly TileDomain[] = ['light', 'cover', 'fan', 'media', 'lock'];
 
-/** The thin bar or the row 2 slider of a domain (P5-CHO-9): brightness, position and volume only. */
-type SliderKind = 'light' | 'cover' | 'media';
+/** The thin bar or the row 2 slider of a domain (P5-CHO-9, P6-TOK-7): brightness, position, volume and a number's range. */
+type SliderKind = 'light' | 'cover' | 'media' | 'number';
 
 /** The value a compact tile shows to the right from 250 px, or folds into the subline below it (P5-TOK-3). */
 interface Value {
@@ -194,6 +213,20 @@ export class LiquidHomeTile extends LitElement {
   /** Compact slider tile: no hold and no double tap are set, so the plain click drives the tap and Enter or Space here. */
   private _plainSlider = true;
 
+  /**
+   * A number slider gesture is running on the shared NumberWriter (throttle 300 ms plus the final write, GD5). Counted
+   * once per tile: every `gestureStart()` needs its `gestureEnd()`, also for a cancelled gesture or a tile that leaves.
+   */
+  private _numberGesture = false;
+  /** The value text of a compact number tile's right side, or null (read by `_value`). */
+  private _nvRight: string | null = null;
+  /** The number text of a default number tile's steps readout, or null (read by `_stepsFit`: a long number needs a wider row). */
+  private _nvReadout: string | null = null;
+  /** The unit a steps readout announces when the unit sits in the subline (GD7-4), else ''. */
+  private _nvUnitSr = '';
+  /** The body button's accessible name of a number or select tile: "name, value" (the value is not in its text at every width). */
+  private _bodyLabel?: string;
+
   /** A keyboard burst on the slider: the value shown until the burst ends, then written once (GD5, prototype section 2). */
   private _keyValue?: number;
   private _keyTimer?: ReturnType<typeof setTimeout>;
@@ -205,6 +238,11 @@ export class LiquidHomeTile extends LitElement {
    */
   readonly slider = new SliderController(this, {
     onStart: (source) => {
+      // A number: the shared NumberWriter owns the gesture switch and the coalescing (plan 2.1.4); keys are steps.
+      if (this._domain === 'number') {
+        if (source === 'pointer') this._numberGestureStart();
+        return;
+      }
       if (source === 'key') {
         clearTimeout(this._keyTimer);
         if (this._keyTimer !== undefined) return;
@@ -220,12 +258,21 @@ export class LiquidHomeTile extends LitElement {
       this._lease.hold();
     },
     onPreview: (value, source) => {
+      if (this._domain === 'number') {
+        this._setNumber(value);
+        return;
+      }
       if (source === 'key') {
         this._keyValue = value;
         this.requestUpdate();
       } else this._setLevel(value);
     },
     onEnd: (value, source) => {
+      if (this._domain === 'number') {
+        // The final write goes out at once on release; a cancelled gesture ends too and writes nothing more.
+        if (source === 'pointer') this._numberGestureEnd();
+        return;
+      }
       if (source === 'key') {
         clearTimeout(this._keyTimer);
         this._keyTimer = setTimeout(() => this._endKeys(), LIGHT_THROTTLE_MS);
@@ -258,6 +305,32 @@ export class LiquidHomeTile extends LitElement {
     this._restoreCover();
   }
 
+  /** The writer a running number gesture started on, so its end reaches it even after the entity changed. */
+  private _numberGestureWriter?: NumberWriter;
+
+  /** A number slider drag starts: throttle 300 ms with a leading write until the gesture ends (GD5, plan 2.1.4). */
+  private _numberGestureStart(): void {
+    if (this._numberGesture) return;
+    const w = this._interacting() as NumberWriter | undefined;
+    if (!w) return;
+    this._numberGesture = true;
+    this._numberGestureWriter = w;
+    w.gestureStart();
+  }
+
+  /** The drag ends, was cancelled, or the tile leaves: the final value goes out at once and the debounce comes back. */
+  private _numberGestureEnd(): void {
+    if (!this._numberGesture) return;
+    this._numberGesture = false;
+    this._numberGestureWriter?.gestureEnd();
+    this._numberGestureWriter = undefined;
+  }
+
+  /** A slider value of a number tile: snapped and clamped by the writer, the readout moves at once. */
+  private _setNumber(value: number): void {
+    (this._interacting() as NumberWriter | undefined)?.setValue(value);
+  }
+
   /** The cover writer's own schedule (debounce 500, Q2 a) while a tile slider gesture runs on throttle (GD5). */
   private _coverSchedule?: CoverWriter['schedule'];
 
@@ -282,15 +355,17 @@ export class LiquidHomeTile extends LitElement {
 
   private _leaseFor(domain: TileDomain): WriterLease<AnyWriter> {
     const onChange = () => this.requestUpdate();
+    if (domain === 'number') return new WriterLease<NumberWriter>(numberWriters, onChange) as unknown as WriterLease<AnyWriter>;
+    if (domain === 'select') return new WriterLease<SelectWriter>(selectWriters, onChange) as unknown as WriterLease<AnyWriter>;
     if (domain === 'media') return new WriterLease<MediaWriter>(mediaWriters, onChange) as unknown as WriterLease<AnyWriter>;
     if (domain === 'cover') return new WriterLease<CoverWriter>(coverWriters, onChange) as unknown as WriterLease<AnyWriter>;
     if (domain === 'fan') return new WriterLease<FanWriter>(fanWriters, onChange) as unknown as WriterLease<AnyWriter>;
     return new WriterLease<LightWriter>(lightWriters, onChange) as unknown as WriterLease<AnyWriter>;
   }
 
-  /** Whether the domain writes through a shared writer (light, cover, fan, media). */
+  /** Whether the domain writes through a shared writer (light, cover, fan, media, number, select). */
   private _writes(): boolean {
-    return this._domain === 'light' || this._domain === 'cover' || this._domain === 'fan' || this._domain === 'media';
+    return this._domain === 'light' || this._domain === 'cover' || this._domain === 'fan' || this._domain === 'media' || this._domain === 'number' || this._domain === 'select';
   }
 
   /**
@@ -309,7 +384,8 @@ export class LiquidHomeTile extends LitElement {
   /** The writer for an interaction, with this tile's hold time (the card that interacts sets it, as Liquid Climate). */
   private _interacting(): AnyWriter | undefined {
     const w = this._writer();
-    if (w && this._config) w.hold = this._config.write_hold;
+    // Number and select configs pass through without the card defaults: no `write_hold` leaves the writer's own (10 s); 0 is kept (GD7-15).
+    if (w && typeof this._config?.write_hold === 'number') w.hold = writeHold(this._config.write_hold, w.hold);
     // A media call reads the writer's hass (H1 writer notes): always the latest.
     if (w && this._domain === 'media' && this.hass) w.hass = this.hass;
     return w;
@@ -323,6 +399,9 @@ export class LiquidHomeTile extends LitElement {
     const next = normalizeConfig(raw);
     // Pending writes belong to the old entity: releasing its writer sends them.
     if (this._config && this._config.entity !== next.entity) {
+      // An open choice list writes the entity it was opened for: it never outlives a change of entity.
+      closeChoice(this);
+      this._numberGestureEnd();
       // A key burst waiting for its write and a cover's own schedule belong to the old entity (BH-C 4).
       clearTimeout(this._keyTimer);
       this._keyTimer = undefined;
@@ -332,6 +411,7 @@ export class LiquidHomeTile extends LitElement {
       this._watched = [];
     }
     if (domain !== this._domain) {
+      this._numberGestureEnd();
       this._lease.release();
       this._lease = this._leaseFor(domain);
       this._domain = domain;
@@ -403,6 +483,7 @@ export class LiquidHomeTile extends LitElement {
       this._endKeys();
     }
     this._restoreCover();
+    this._numberGestureEnd();
     // Do not lose a change the user already made: releasing the writer sends it.
     this._lease.release();
     // An open sheet closes itself when this tile leaves the page (core openFor), and stays on a synchronous move.
@@ -483,7 +564,7 @@ export class LiquidHomeTile extends LitElement {
     // 2 border + 24 padding + 36 slot + 12 gap + 8 gap (12 less the 4 the sparkline gives back) + 64 sparkline = 146;
     // without the icon (icon_type none) the slot and its gap are not there (BH-C 8).
     const icon = this._config?.icon_type === 'none' ? 0 : TILE.compact.slot + TILE.compact.gap;
-    const col = width - (2 + padX(TILE.compact.padding) + icon + (TILE.compact.gap - TILE.compact.touchInset) + SPARKLINE.row.width);
+    const col = width - (TILE_BORDER + padX(TILE.compact.padding) + icon + (TILE.compact.gap - TILE.compact.touchInset) + SPARKLINE.row.width);
     return width >= TILE.sparkForced && col >= TILE.sparkNameMin && valueWidth <= col;
   }
 
@@ -494,15 +575,26 @@ export class LiquidHomeTile extends LitElement {
     return cfg ? this.hass?.states[cfg.entity] : undefined;
   }
 
+  /** The tile's own control: a number takes it from the number model (a huge range keeps its steps, GD7-5), the other domains from `tileControls`. */
+  private _controlsOf(cfg: NormalizedTileConfig): TileControls {
+    const s = this._entity();
+    return this._domain === 'number' && s ? this._numberView(s).controls : tileControls(cfg);
+  }
+
   private _sliderTile(): boolean {
     const cfg = this._config;
-    return !!cfg && tileSize(cfg) === 'compact' && tileControls(cfg) === 'slider' && this._sliderKind() !== undefined;
+    return !!cfg && tileSize(cfg) === 'compact' && this._controlsOf(cfg) === 'slider' && this._sliderKind() !== undefined;
   }
 
   /** The action of `key`, with the body tap default of P5-CHO-17; every other key defaults to none (GD14). */
   private _action(key: ActionKey): ActionConfig {
     const cfg = this._config!;
     const defaults: Partial<Record<ActionKey, ActionConfig>> = { tap_action: { action: hasSheetCard(this._domain) ? 'sheet' : 'more-info' } };
+    // P6-CHO-11 A: a select's body tap opens its choice list and its hold is more-info; the icon tap stays none.
+    if (this._domain === 'select') {
+      defaults.tap_action = { action: 'choice' };
+      defaults.hold_action = { action: 'more-info' };
+    }
     if (this._domain === 'toggle') defaults.icon_tap_action = { action: 'toggle' };
     if (this._domain === 'alarm') defaults.icon_tap_action = { action: 'sheet' };
     return resolveAction(cfg as unknown as ActionKeys, key, defaults);
@@ -524,7 +616,7 @@ export class LiquidHomeTile extends LitElement {
 
   /** The host core handleAction() uses: Home's sheet (or more-info, D-13), the confirm seam and HA's toast. */
   private _host() {
-    return actionHost(this, (_entityId, returnTo) => this._openSheet(returnTo), this._config?.look);
+    return actionHost(this, (_entityId, returnTo) => this._openSheet(returnTo), this._config?.look, () => this._config?.name || undefined);
   }
 
   private _openSheet(returnTo?: HTMLElement): void {
@@ -709,7 +801,10 @@ export class LiquidHomeTile extends LitElement {
   private _step(dir: 1 | -1) {
     const s = this._entity();
     if (!s || !this._writes()) return;
-    if (this._domain === 'media') {
+    if (this._domain === 'number') {
+      // GD7-1: the readout moves at once, one set_value 500 ms after the last tap; the edge ends are no-ops.
+      (this._interacting() as NumberWriter | undefined)?.step(dir);
+    } else if (this._domain === 'media') {
       (this._interacting() as MediaWriter | undefined)?.step(dir);
     } else if (this._domain === 'cover') {
       (this._interacting() as CoverWriter | undefined)?.step(dir);
@@ -746,6 +841,7 @@ export class LiquidHomeTile extends LitElement {
     if (this._domain === 'light') return lightView(s).onoff || lightView(s).group ? undefined : 'light';
     if (this._domain === 'cover') return coverStepState(s).show ? 'cover' : undefined;
     if (this._domain === 'media') return this._mediaView(s).kind === 'volume' ? 'media' : undefined;
+    if (this._domain === 'number') return 'number';
     return undefined;
   }
 
@@ -761,6 +857,27 @@ export class LiquidHomeTile extends LitElement {
     if (kind === 'cover') {
       const st = coverStepState(s, (this._writer() as CoverWriter | undefined)?.queue.pending);
       return { ...base, kind: 'position', value: this._keyValue ?? st.value ?? 0, on: true, available: !isCoverUnavailable(s), color: coverColour(glass), valueText: (p) => percentText(this.hass, p) };
+    }
+    if (kind === 'number') {
+      // P6-TOK-12: a position slider over the entity's own range, snap and keys by its step, valueText with the unit.
+      const range = numberRange(s);
+      const fromState = stateNumber(s);
+      const shown = fromState === null ? null : ((this._writer() as NumberWriter | undefined)?.value ?? fromState);
+      const usable = shown !== null && Number.isFinite(shown);
+      return {
+        ...base,
+        label: name,
+        kind: 'position',
+        min: range.min,
+        max: range.max,
+        value: usable ? shown! : range.min,
+        on: true,
+        available: usable,
+        color: tone(PALETTE.neutral, glass),
+        snap: (v) => snapClamp(v, range),
+        keyStep: (cur, key) => numberKey(range, cur, key),
+        valueText: (v) => formatNumber(this.hass, s, v),
+      };
     }
     const v = this._view ?? this._mediaView(s);
     // Volume as a position (0 % reads "0%", not "Off"): the level rules (never 0 while on) are brightness rules.
@@ -940,10 +1057,17 @@ export class LiquidHomeTile extends LitElement {
 
   /**
    * The narrowest default tile whose steps row fits: border, the default padding, two steps, the readout and the two
-   * 2 px gaps of core .steps, less the 4 px each side the row takes back below 282 px.
+   * 2 px gaps of core .steps, less the 4 px each side the row takes back below 282 px. The readout is the core 64 px
+   * box or, when the number text is wider (".target" grows past it), the estimated text width.
    */
-  private _stepsFitWidth(): number {
-    return 2 + padX(TILE.default.padding) + 2 * TILE.step + TILE.target + 2 * STEPS_GAP - 2 * TILE.compact.touchInset;
+  private _stepsFitWidth(readout: string | null): number {
+    const text = readout ? Math.ceil(readout.length * TILE.value.size * READOUT_EM) : 0;
+    return TILE_BORDER + padX(TILE.default.padding) + 2 * TILE.step + Math.max(TILE.target, text) + 2 * STEPS_GAP - 2 * TILE.compact.touchInset;
+  }
+
+  /** Whether the default tile is wide enough for its steps row with this readout (an unmeasured tile counts as wide). */
+  private _stepsFit(readout: string | null): boolean {
+    return this._width === 0 || this._width >= this._stepsFitWidth(readout);
   }
 
   /** The default tile's row 2 width: the tile width minus its border and padding (wide padding from 282 px, P5-TOK-2). */
@@ -955,7 +1079,16 @@ export class LiquidHomeTile extends LitElement {
 
   /** Toggle, lock and alarm parts through the H2 producers (H0 signature), with this tile's glass and name. */
   private _producedParts(hass: HomeAssistant, s: HassEntity | undefined, name: string, glass: Glass): TileParts {
-    const producer = this._domain === 'lock' ? lockTileParts : this._domain === 'alarm' ? alarmTileParts : toggleTileParts;
+    const producer =
+      this._domain === 'lock'
+        ? lockTileParts
+        : this._domain === 'alarm'
+          ? alarmTileParts
+          : this._domain === 'number'
+            ? numberTileParts
+            : this._domain === 'select'
+              ? selectTileParts
+              : toggleTileParts;
     if (!s) {
       const parts = producer(hass as SensorHass, { entity_id: this._config!.entity, state: 'unavailable', attributes: {} } as unknown as HassEntity, new Date(), { glass, name });
       return { ...parts, sub: this._missing(hass), unavailable: true, tint: null, icon: { ...parts.icon, disabled: true } };
@@ -965,9 +1098,71 @@ export class LiquidHomeTile extends LitElement {
 
   /** The value of a compact tile (P5-TOK-3): brightness, position or fan speed (folds), media volume (from 250 px only). */
   private _value(p: TileParts): Value | null {
+    // A number tile without steps or bar: the value on the right from 250 px (P6-CHO-18 A); below it the subline has it.
+    if (this._domain === 'number') return this._nvRight ? { text: this._nvRight, fold: false } : null;
     if (this._domain !== 'light' && this._domain !== 'cover' && this._domain !== 'fan' && this._domain !== 'media') return null;
     const text = p.steps && p.steps.readout !== 'none' ? p.steps.value : null;
     return text ? { text, fold: this._domain !== 'media' } : null;
+  }
+
+  /**
+   * What the number model (H2, `numberParts`) says for this tile: the tile's own controls option, its size, its measured
+   * width and the shown value, which is the writer's (a pending or held step moves the readout at once, GD7-1 and
+   * GD7-3), else HA's.
+   */
+  private _numberView(s: HassEntity, name?: string, shownOverride?: number): NumberParts {
+    const cfg = this._config!;
+    const wanted = TILE_CONTROLS.includes(cfg.controls as TileControls) ? (cfg.controls as TileControls) : 'steps';
+    const shown = shownOverride ?? (this._writer() as NumberWriter | undefined)?.value;
+    return numberParts(this.hass as unknown as SensorHass, s, tileSize(cfg), this._width, { controls: wanted, name, shown });
+  }
+
+  /**
+   * The longest steps readout the entity can show: the range ends through the same formatting as `steps.value`, so
+   * stepping across a length change (99.9 to 100.0, -9 to -10) never flips the layout. A huge or unusable range falls
+   * back to the current readout.
+   */
+  private _widestReadout(s: HassEntity, name: string, current: string | null): string | null {
+    const range = numberRange(s);
+    if (isHugeRange(range) || !Number.isFinite(range.min) || !Number.isFinite(range.max)) return current;
+    const ends = [range.min, range.max].map((v) => this._numberView(s, name, v).steps?.value ?? null);
+    return [current, ...ends].reduce<string | null>((a, b) => ((b?.length ?? 0) > (a?.length ?? 0) ? b : a), null);
+  }
+
+  /**
+   * A number or input_number (P6-TOK-7, P6-CHO-9 to 18): the producer's glyph, tint and icon (H2, P6-COL-3) with the
+   * subline, the value and the steps of the number model. Below the width the default steps row fits in (about 174 px)
+   * the tile draws no steps and the subline carries the value. Steps are `aria-disabled` at the edges.
+   */
+  private _numberParts(p: TileParts, hass: HomeAssistant, s: HassEntity | undefined, name: string): TileParts {
+    if (!s) return p;
+    const np = this._numberView(s, name);
+    const widest = np.steps && !np.unavailable ? this._widestReadout(s, name, np.steps.value) : (np.steps?.value ?? null);
+    const noRoom = np.steps !== null && !this._stepsFit(widest) && tileSize(this._config!) === 'default';
+    const steps = noRoom ? null : np.steps;
+    this._nvRight = np.side;
+    this._nvReadout = widest;
+    this._nvUnitSr = steps ? np.hiddenUnit : '';
+    this._bodyLabel = `${name}, ${np.unavailable ? stateWord(hass as SensorHass, s) : np.text}`;
+    return { ...p, unavailable: np.unavailable, sub: noRoom && !np.unavailable ? np.text : np.sub, steps };
+  }
+
+  /**
+   * A select or input_select (P6-TOK-10, 11, 19): the producer's glyph, tint and icon, the option label of the shown
+   * option (the writer's pick shows at once, GD7-9) as the compact subline; the default tile draws the chip in row 2.
+   */
+  private _selectParts(p: TileParts, hass: HomeAssistant, s: HassEntity | undefined, name: string): TileParts {
+    if (!s) return p;
+    const sp = this._selectView(s);
+    this._bodyLabel = `${name}, ${sp.label}`;
+    // An unknown option shows HA's state word in the chip already: the subline stays empty then (BH-D 6).
+    return { ...p, unavailable: sp.unavailable, sub: sp.chip !== null && sp.chip === sp.sub ? '' : sp.sub };
+  }
+
+  /** The select model (H2, `selectParts`) with the writer's optimistic pick. */
+  private _selectView(s: HassEntity) {
+    const shown = (this._writer() as SelectWriter | undefined)?.option;
+    return selectParts(this.hass as unknown as SensorHass, s, tileSize(this._config!), this._width, { shown });
   }
 
   /** The glyph: the card `icon`, then a registry or attribute `mdi:` icon in the table (D-21), then the domain or class icon. */
@@ -991,7 +1186,8 @@ export class LiquidHomeTile extends LitElement {
       case 'name':
         return name;
       case 'state':
-        return stateText;
+        // A number or select tile whose value sits in its controls has no subline (the name centres, P6-CHO-17, 18).
+        return stateText === '' && (this._domain === 'number' || this._domain === 'select') ? null : stateText;
       case 'last-changed':
       case 'last-updated': {
         const at = dateOf(kind === 'last-changed' ? s?.last_changed : s?.last_updated);
@@ -1016,6 +1212,10 @@ export class LiquidHomeTile extends LitElement {
   }
 
   private _parts(hass: HomeAssistant, s: HassEntity | undefined, name: string, glass: Glass): TileParts {
+    this._nvRight = null;
+    this._nvReadout = null;
+    this._nvUnitSr = '';
+    this._bodyLabel = undefined;
     switch (this._domain) {
       case 'sensor':
         return this._sensorParts(hass, s, name, glass);
@@ -1027,6 +1227,10 @@ export class LiquidHomeTile extends LitElement {
         return this._fanParts(hass, s, name, glass);
       case 'light':
         return this._lightParts(hass, s, name, glass);
+      case 'number':
+        return this._numberParts(this._producedParts(hass, s, name, glass), hass, s, name);
+      case 'select':
+        return this._selectParts(this._producedParts(hass, s, name, glass), hass, s, name);
       default:
         return this._producedParts(hass, s, name, glass);
     }
@@ -1044,13 +1248,14 @@ export class LiquidHomeTile extends LitElement {
     const compact = size === 'compact';
     const p = this._parts(hass, s, name, glass);
     const err = this._writer()?.error ?? this._actionError;
-    const controls = tileControls(cfg);
+    // A number: steps at every size unless the config says otherwise (P6-CHO-9 A); a select has no tile control (its chip is row 2).
+    const controls = this._domain === 'number' ? (s ? this._numberView(s, name).controls : 'none') : this._domain === 'select' ? 'none' : tileControls(cfg);
     const sliderKind = controls === 'slider' ? this._sliderKind(s) : undefined;
     const thin = compact && !!sliderKind && !!s;
     // The default tile's row 2 (decision 17): the row 2 slider, the steps, or the sensor sparkline; empty otherwise.
     const rowSlider = !compact && !!sliderKind && !!s;
     // Default size: below the width the steps row fits in, the tile has no controls row (head centred, BH-C 10 / BH-F 3).
-    const stepsFit = compact || this._width === 0 || this._width >= this._stepsFitWidth();
+    const stepsFit = compact || this._stepsFit(this._nvReadout);
     const steps = controls === 'none' || rowSlider || thin || !stepsFit ? null : p.steps;
     const value = compact && !thin ? this._value(p) : null;
     const iconType = cfg.icon_type ?? 'icon';
@@ -1062,6 +1267,7 @@ export class LiquidHomeTile extends LitElement {
     if (thin && (sliderKind !== 'media' || this.slider.dragging) && s && !p.unavailable) {
       const shown = this.slider.shown(this._sliderView(sliderKind!, s, name, glass, true));
       if (sliderKind === 'light') stateText = !shown.on || shown.value < 0.5 ? t(hass, 'core.off') : percentText(hass, Math.max(1, Math.round(shown.value)));
+      else if (sliderKind === 'number') stateText = formatNumber(hass, s, snapClamp(shown.value, numberRange(s)));
       else stateText = percentText(hass, Math.round(shown.value));
     }
     if (thin) fold = null;
@@ -1111,7 +1317,7 @@ export class LiquidHomeTile extends LitElement {
     const picture = iconType === 'entity-picture' ? this._picture(s) : undefined;
     const glyph =
       picture && picture !== this._brokenPicture
-        ? html`<img class="pic" src=${picture} alt="" @error=${() => (this._brokenPicture = picture)} />`
+        ? html`<img class="pic" src=${picture} alt="" draggable="false" @error=${() => (this._brokenPicture = picture)} />`
         : compact
           ? this._svg(glyphPath, TILE.compact.glyph.size, TILE.compact.glyph.stroke)
           : this._svg(glyphPath, 22, 1.9);
@@ -1142,10 +1348,12 @@ export class LiquidHomeTile extends LitElement {
     }
     const bodyActive = ['tap', 'hold', 'double_tap'].some((g) => hasAction(this._action(this._keyOf('body', g as Gesture))));
     const tapsSheet = this._action('tap_action').action === 'sheet' && hasSheetCard(this._domain);
+    // A select's body tap opens the choice list (P6-CHO-11 A): a menu button. `aria-expanded` starts as a constant "false" here (Lit never re-commits an unchanged binding) and the list glue (openChoice) sets it on its anchor.
+    const tapsChoice = this._domain === 'select' && this._action('tap_action').action === 'choice' && this._entity()?.state !== 'unavailable';
     const body = thin
       ? html`<span class="body" aria-hidden="true">${titles}</span>`
       : bodyActive
-        ? html`<button class="body" aria-haspopup=${tapsSheet ? 'dialog' : nothing}>${titles}</button>`
+        ? html`<button class="body" aria-label=${this._bodyLabel ?? nothing} aria-haspopup=${tapsSheet ? 'dialog' : tapsChoice ? 'menu' : nothing} aria-expanded=${tapsChoice ? 'false' : nothing}>${titles}</button>`
         : html`<div class="body">${titles}</div>`;
     const sparkMode = cfg.show_sparkline;
     const cspark =
@@ -1157,12 +1365,22 @@ export class LiquidHomeTile extends LitElement {
           : html`<span class="cspark auto">${p.aside}</span>`
         : nothing;
     const stepsTpl = steps ? this._steps(hass, steps) : nothing;
-    const row2Content = rowSlider ? renderSlider(this.slider, this._sliderView(sliderKind!, s!, name, glass, false)) : steps ? stepsTpl : p.aside && p.aside !== nothing && sparkMode !== false ? p.aside : nothing;
+    const chip = this._domain === 'select' && !compact && s ? this._chip(hass, s, name) : nothing;
+    const chevron = this._domain === 'select' && compact && s && this._selectView(s).chevron ? html`<span class="chv" aria-hidden="true">${this._svg(ICONS.chevronDown, CHOICE.chip.chevron.size, CHOICE.chip.chevron.stroke)}</span>` : nothing;
+    const row2Content = rowSlider
+      ? renderSlider(this.slider, this._sliderView(sliderKind!, s!, name, glass, false))
+      : steps
+        ? stepsTpl
+        : chip !== nothing
+          ? chip
+          : p.aside && p.aside !== nothing && sparkMode !== false
+            ? p.aside
+            : nothing;
     // A default tile with nothing for row 2 (the toggle domains, a binary sensor) draws its head centred (TilesDark dH).
     const single = !compact && row2Content === nothing;
     const row2 = compact || single ? nothing : html`<div class="r2">${row2Content}</div>`;
     const ariaKey = this._domain === 'toggle' ? TOGGLE_ARIA[cfg.entity.split('.')[0]] : ARIA[this._domain];
-    const cls = `tile rim g-${glass} ${size}${single ? ' single' : ''}${motion}${thin ? ' slider' : ''}${compact && steps ? ' has-steps' : ''}${iconType === 'none' ? ' no-icon' : ''}`;
+    const cls = `tile rim g-${glass} ${size}${single ? ' single' : ''}${motion}${thin ? ' slider' : ''}${compact && steps ? ' has-steps' : ''}${!compact && steps && this._domain === 'number' ? ' nsteps' : ''}${iconType === 'none' ? ' no-icon' : ''}`;
 
     return html`
       <article
@@ -1175,7 +1393,7 @@ export class LiquidHomeTile extends LitElement {
       >
         ${this._art && this._domain === 'media' ? renderArtwork(this._art, { motion: cfg.look.motion }) : nothing}
         <div class="hd">
-          ${slot}${body}${value ? html`<span class="val" aria-hidden="true">${value.text}</span>` : nothing}${compact ? stepsTpl : nothing}${cspark}
+          ${slot}${body}${value ? html`<span class="val" aria-hidden="true">${value.text}</span>` : nothing}${compact ? stepsTpl : nothing}${cspark}${chevron}
         </div>
         ${row2}${thin ? renderSlider(this.slider, this._sliderView(sliderKind!, s!, name, glass, true)) : nothing}
       </article>
@@ -1207,21 +1425,57 @@ export class LiquidHomeTile extends LitElement {
   }
 
   private _steps(hass: HomeAssistant, steps: NonNullable<TileParts['steps']>): TemplateResult {
-    return html`<div class="steps">
-      <button class="press step" aria-label=${steps.minus.label} ?disabled=${steps.minus.disabled} @click=${() => this._step(-1)}>
-        ${this._svg(ICONS.minus, 16, 2.2)}
-      </button>
-      ${steps.readout === 'none'
+    // A number's steps stay focusable at their ends: `aria-disabled` at DISABLED_OPACITY instead of `disabled` (GD7-4).
+    const aria = this._domain === 'number';
+    const button = (part: NonNullable<TileParts['steps']>['minus'], dir: 1 | -1, glyph: string) =>
+      html`<button
+        class="press step"
+        aria-label=${part.label}
+        ?disabled=${!aria && part.disabled}
+        aria-disabled=${aria && part.disabled ? 'true' : nothing}
+        @click=${() => (aria && part.disabled ? undefined : this._step(dir))}
+      >
+        ${this._svg(glyph, 16, 2.2)}
+      </button>`;
+    const readout =
+      steps.readout === 'none'
         ? nothing
-        : html`<span class="target ${steps.readout === 'muted' ? 'muted' : ''}" aria-live="polite"
-            >${steps.readout === 'muted' && steps.value !== null
-              ? html`<span class="sr">${t(hass, 'media.aria.volumeMuted', { value: steps.value })}</span><span aria-hidden="true">${steps.value}</span>`
-              : (steps.value ?? html`<span aria-hidden="true">--</span>`)}</span
-          >`}
-      <button class="press step" aria-label=${steps.plus.label} ?disabled=${steps.plus.disabled} @click=${() => this._step(1)}>
-        ${this._svg(ICONS.plus, 16, 2.2)}
-      </button>
-    </div>`;
+        : aria
+          ? // The polite live region: the unit rides hidden when it sits in the subline (GD7-4).
+            html`<span class="target ${steps.readout === 'muted' ? 'muted' : ''}" role="status" aria-live="polite" aria-atomic="true"
+              >${steps.value === null ? html`<span aria-hidden="true">--</span>` : html`<span>${steps.value}</span>${this._nvUnitSr ? html`<span class="sr">${this._nvUnitSr}</span>` : nothing}`}</span
+            >`
+          : html`<span class="target ${steps.readout === 'muted' ? 'muted' : ''}" aria-live="polite"
+              >${steps.readout === 'muted' && steps.value !== null
+                ? html`<span class="sr">${t(hass, 'media.aria.volumeMuted', { value: steps.value })}</span><span aria-hidden="true">${steps.value}</span>`
+                : (steps.value ?? html`<span aria-hidden="true">--</span>`)}</span
+            >`;
+    return html`<div class="steps">${button(steps.minus, -1, ICONS.minus)}${readout}${button(steps.plus, 1, ICONS.plus)}</div>`;
+  }
+
+  /**
+   * The select tile's row 2 chip (P6-TOK-10, P6-CHO-14 A): one 44 px button with the shown option (a pick shows at once,
+   * GD7-9) and the chevron; the whole chip opens the choice list. Unavailable: "--", disabled.
+   */
+  private _chip(hass: HomeAssistant, s: HassEntity, name: string): TemplateResult {
+    const sp = this._selectView(s);
+    return html`<button
+      class="press chip"
+      type="button"
+      aria-haspopup="menu"
+      aria-expanded="false"
+      aria-label=${sp.disabled ? `${name}, ${sp.label}` : `${t(hass, 'tile.chooseOption', { name })}, ${sp.label}`}
+      ?disabled=${sp.disabled}
+      @click=${(e: Event) => this._openList(e.currentTarget as HTMLElement)}
+    >
+      <span class="cv">${sp.chip}</span>${this._svg(ICONS.chevronDown, CHOICE.chip.chevron.size, CHOICE.chip.chevron.stroke)}
+    </button>`;
+  }
+
+  /** The choice list under the tile, from the chip (P6-CHO-13 A); focus returns to the chip. */
+  private _openList(returnTo: HTMLElement): void {
+    const cfg = this._config;
+    if (cfg && this._entity()?.state !== 'unavailable') openChoice(this, cfg.entity, returnTo, cfg.name || undefined);
   }
 
   /**
@@ -1258,12 +1512,63 @@ export class LiquidHomeTile extends LitElement {
         object-fit: cover;
         border-radius: inherit;
         display: block;
+        /* A press on the picture must reach the tile button: no native image drag (a small wobble lost the tap), no long-press menu. No visual change. */
+        pointer-events: none;
+        -webkit-user-drag: none;
+        -webkit-touch-callout: none;
       }
       .power.has-pic {
         overflow: hidden;
       }
       .target.muted {
         color: var(--lc-fg2);
+      }
+      /*
+       * a number's steps stay focusable at their ends: aria-disabled at the 0.3 of a disabled step (GD7-4).
+       * It keeps the press class, so its spring transition runs when a held step reaches the end and lets go; the
+       * core press transform is set back to none at the same specificity (no rule on :active here).
+       */
+      .step[aria-disabled='true'] {
+        opacity: ${DISABLED_OPACITY};
+        cursor: default;
+      }
+      .press.step[aria-disabled='true'] {
+        transform: none;
+      }
+      /* the select tile's row 2 chip (P6-TOK-10): CHOICE.chip, one button, the media chip look at the 44 px of row 2 */
+      .chip {
+        box-sizing: border-box;
+        flex: 1 1 auto;
+        min-width: 0;
+        height: ${unsafeCSS(CHOICE.chip.height + 'px')};
+        border-radius: ${unsafeCSS(CHOICE.chip.radius + 'px')};
+        padding: ${unsafeCSS(CHOICE.chip.padding)};
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: ${unsafeCSS(CHOICE.chip.gap + 'px')};
+        text-align: start;
+      }
+      .chip .cv {
+        min-width: 0;
+        font-size: ${unsafeCSS(CHOICE.chip.size + 'px')};
+        font-weight: ${CHOICE.chip.weight};
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .chip svg {
+        flex: none;
+        opacity: ${CHOICE.chip.chevron.opacity};
+      }
+      .chip:disabled {
+        opacity: ${UNAVAILABLE_POWER_OPACITY};
+      }
+      /* the compact select's trailing chevron (P6-TOK-11), from 250 px, in fg3 */
+      .chv {
+        flex: none;
+        display: flex;
+        color: var(--lc-fg3);
       }
       /*
        * The readout grows past the core tileChrome .target width (64px, reused here, not a new visual value) when
@@ -1409,6 +1714,23 @@ export class LiquidHomeTile extends LitElement {
       .r2 .target {
         flex: 1 1 auto;
       }
+      /* a number's steps are one centred group of at most NUMBER.stepsMaxWidth (NumberSelect board, .td .stp) */
+      .nsteps .r2 .steps {
+        max-width: ${NUMBER.stepsMaxWidth}px;
+        margin: 0 auto;
+      }
+      /*
+       * Up to NUMBER.stepsNarrowMax of content (the board's .tile.td .stp) the group bleeds out by NUMBER.stepsNarrowBleed,
+       * centred. The container query reads the outer width, so the content width is that plus the wide padding and the border.
+       */
+      @container (width <= ${NUMBER.stepsNarrowMax + padX(TILE.default.paddingWide) + TILE_BORDER}px) {
+        .nsteps .r2 .steps {
+          flex: none;
+          width: calc(100% + ${NUMBER.stepsNarrowBleed}px);
+          max-width: none;
+          margin: 0 -${NUMBER.stepsNarrowBleed / 2}px;
+        }
+      }
       .r2 .lc-slider-h {
         flex: 1 1 auto;
       }
@@ -1482,6 +1804,15 @@ export class LiquidHomeTile extends LitElement {
         }
         .default .r2 {
           margin: 0 -${TILE.compact.touchInset}px;
+        }
+        /*
+         * The row 2 bleeds by the touch inset on each side here and the padding is the narrower one, so the number steps
+         * group only adds what is left to the board edge (NumberSelect board): all of it on the end side, the board pads 14 and 12.
+         */
+        .nsteps .r2 .steps {
+          --_bleed: ${NUMBER.stepsNarrowBleed - 2 * TILE.compact.touchInset - (padX(TILE.default.paddingWide) - padX(TILE.default.padding))}px;
+          width: calc(100% + var(--_bleed));
+          margin: 0 calc(-1 * var(--_bleed)) 0 0;
         }
       }
     `,

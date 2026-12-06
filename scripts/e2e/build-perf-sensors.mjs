@@ -33,7 +33,8 @@ const { build } = createRequire(createRequire(import.meta.url).resolve('vite'))(
 //   Raised to the next 5,000 above the measure; the orchestrator records it (size budgets are no gate).
 //   2026-12-01: 0.5 bug hunt fixes: old 185,000, new 190,000, measured 185,918 (next 5,000).
 //   2026-12-03, Liquid Home 0.6 D1: 190,000 to 200,000 (plan 2.18); measured 194,618 with liquid-core 0.8.0-dev.1 (core i18n, tokens, fixes reach the page).
-export const MAX_TOTAL_BYTES = 200_000;
+//   2026-12-05, Liquid Home 0.7 H0: 200,000 to 225,000 (plan 2.11); core strings, tokens and badge rules reach the page (about 206,500, 202,000 to 211,000); about 5 % over the high estimate, next 5,000. Baseline 197,468.
+export const MAX_TOTAL_BYTES = 225_000;
 export const PLAN_TOTAL_BYTES = 150_000;
 export const MAX_LINE = 400;
 

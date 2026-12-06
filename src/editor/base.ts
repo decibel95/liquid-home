@@ -1,9 +1,9 @@
 import { LitElement, html, nothing, svg, type TemplateResult } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
-import { editorStyles, helpLink, ICONS, lookFields, segField, type HomeAssistant, type LookValues } from '@decibel95/liquid-core';
+import { editorStyles, helpLink, ICONS, lookFields, presetNumberField, segField, type HomeAssistant, type LookValues } from '@decibel95/liquid-core';
 import { DOCS_URL, type CardKey } from '../const';
-import { withLook, type LookConfig, type RawConfig } from '../config';
+import { MAX_WRITE_HOLD, withLook, type LookConfig, type RawConfig } from '../config';
 import { domainOf } from '../cards/room/members';
 import { ROOM_DOMAINS } from '../cards/room/config';
 import { hoursToShow } from '../cards/sensor/config';
@@ -12,12 +12,13 @@ import { TOGGLE_DOMAINS, toggleDomain } from '../toggles';
 import { isLockEntity } from '../locks';
 import { isAlarmEntity } from '../alarms';
 import { t } from '../i18n';
+import { renderPicker, type PickerKind, type PickerOptions } from './pickers';
 
 /**
  * The entity domains the editor pickers offer (D-20, 0.6 plan 2.5 to 2.7), in picker order: the room's four, sensors
- * and binary sensors, the seven toggle domains, locks and alarm control panels. `RoomDomain` stays the room's four.
+ * and binary sensors, the seven toggle domains, locks, alarm control panels, and the number and select domains of the tile (0.7). `RoomDomain` stays the room's four.
  */
-export const ENTITY_DOMAINS = [...ROOM_DOMAINS, 'sensor', 'binary_sensor', ...TOGGLE_DOMAINS, 'lock', 'alarm_control_panel'] as const;
+export const ENTITY_DOMAINS = [...ROOM_DOMAINS, 'sensor', 'binary_sensor', ...TOGGLE_DOMAINS, 'lock', 'alarm_control_panel', 'number', 'input_number', 'select', 'input_select'] as const;
 export type EntityDomain = (typeof ENTITY_DOMAINS)[number];
 
 /** The picker domain of an entity id, or undefined for any other entity. */
@@ -27,10 +28,14 @@ export function entityDomainOf(id: unknown): EntityDomain | undefined {
   if (isSensorEntity(id)) return id.startsWith('binary_sensor.') ? 'binary_sensor' : 'sensor';
   if (isLockEntity(id)) return 'lock';
   if (isAlarmEntity(id)) return 'alarm_control_panel';
-  return toggleDomain(id);
+  const toggle = toggleDomain(id);
+  if (toggle) return toggle;
+  const own = typeof id === 'string' && /^(number|input_number|select|input_select)\.[a-z0-9_]+$/.exec(id);
+  return own ? (id as string).split('.')[0] as EntityDomain : undefined;
 }
 
-const SENSOR_DOMAINS: readonly EntityDomain[] = ['sensor', 'binary_sensor'];
+/** The write hold every card defaults to, in seconds. */
+const WRITE_HOLD_DEFAULT = 10;
 
 /** The threshold colours in the editor's order, with their labels (P4-COL-2, P4-CHO-7 option 1: no heat). */
 const COLOURS: readonly (readonly [ThresholdColour, string])[] = [
@@ -104,10 +109,13 @@ export abstract class LiquidHomeEditor<C extends RawConfig> extends LitElement {
   protected _fire(patch: Partial<C> | ((c: C) => C)): void {
     if (!this._config) return;
     const next = typeof patch === 'function' ? patch(this._config) : { ...this._config, ...patch };
+    const config = this._prune(next);
+    // A write that saves what is already saved (the selected value picked again) is no write (RH7b): nothing is sent.
+    if (JSON.stringify(config) === JSON.stringify(this._prune(this._config))) return;
     this._config = next;
     this.dispatchEvent(
       new CustomEvent('config-changed', {
-        detail: { config: this._prune(next) },
+        detail: { config },
         bubbles: true,
         composed: true,
       }),
@@ -181,39 +189,61 @@ export abstract class LiquidHomeEditor<C extends RawConfig> extends LitElement {
   protected _dropForeign(raw: RawConfig, oldEntity: string): RawConfig {
     const was = isSensorEntity(oldEntity);
     const now = isSensorEntity(raw.entity);
-    if (was === now) return raw;
-    const drop = now ? ['write_hold', 'controls'] : ['thresholds', 'hours_to_show'];
-    return Object.fromEntries(Object.entries(raw).filter(([k]) => !drop.includes(k)));
+    const drop: string[] = [];
+    // A new entity kind has no use for the old kind's card_controls (0.7).
+    if (entityDomainOf(oldEntity) !== entityDomainOf(raw.entity)) drop.push('card_controls');
+    if (was !== now) drop.push(...(now ? ['write_hold', 'controls'] : ['thresholds', 'hours_to_show']));
+    return drop.length ? Object.fromEntries(Object.entries(raw).filter(([k]) => !drop.includes(k))) : raw;
   }
 
   /**
-   * The entity picker: a native select over the entities of `domains` (lights only by default), as the Liquid Climate
-   * entity field. A new entity is saved through the card's own normalizer, so the options of the old entity's domain
-   * that are defaults there (a light tile's effects switch) are not carried over as explicit values to a fan.
+   * The entity picker: HA's entity selector when it is defined, else the core combobox, filtered to the card's
+   * `domains` (lights only by default). A new entity is saved through the card's own normalizer, so the options of the
+   * old entity's domain that are defaults there (a light tile's effects switch) are not carried over as explicit
+   * values to a fan. Clearing the field writes nothing: a card always has an entity.
    */
-  protected _entity(entity: string, domains: readonly EntityDomain[] = ['light']): TemplateResult {
-    const ids = this._ids(domains);
-    const placeholder = domains.every((d) => SENSOR_DOMAINS.includes(d))
-      ? 'editor.chooseSensor'
-      : domains.length === 1 && domains[0] === 'lock'
-        ? 'editor.chooseLock'
-        : domains.length === 1 && domains[0] === 'alarm_control_panel'
-          ? 'editor.chooseAlarm'
-          : domains.length > 1 || domains[0] !== 'light'
-            ? 'editor.chooseEntity'
-            : 'editor.chooseLight';
-    return html`<label class="field">
-      <span class="lbl">${this._t('editor.entity')}</span>
-      <select
-        @change=${(e: Event) => {
-          const id = (e.target as HTMLSelectElement).value;
-          this._fire((c) => this._normalize(this._dropForeign({ ...this._prune(c), entity: id }, c.entity)));
-        }}
-      >
-        ${ids.includes(entity) ? nothing : html`<option value="" disabled selected>${entity || this._t(placeholder)}</option>`}
-        ${ids.map((id) => html`<option value=${id} ?selected=${id === entity}>${this._friendly(id)} (${id})</option>`)}
-      </select>
-    </label>`;
+  protected _entity(entity: string, domains: readonly EntityDomain[] = ['light']): TemplateResult | typeof nothing {
+    return this._picker('entity', entity || undefined, {
+      label: this._t('editor.entity'),
+      domains,
+      onChange: (id) => {
+        if (id) this._fire((c) => this._normalize(this._dropForeign({ ...this._prune(c), entity: id }, c.entity)));
+        else this.requestUpdate();
+      },
+    });
+  }
+
+  /** A hybrid picker (entity, area, device, label or icon) for `value` (plan 2.4), with this editor's translate function. */
+  protected _picker(kind: PickerKind, value: string | undefined, options: PickerOptions): TemplateResult | typeof nothing {
+    return renderPicker(this.hass, kind, value, { t: this._t, ...options });
+  }
+
+  /**
+   * A preset number field: preset buttons plus one free whole-number field (P6-CHO-23 A), for `write_hold`: whole
+   * seconds, 0 to 3600, 0 written and meaning no hold (GD7-15). An empty field is `emptyMeans` (the default, 10), which
+   * the card's own prune does not write. `limits` overrides the range for another use.
+   */
+  protected _preset(
+    label: string,
+    value: number | undefined,
+    presets: readonly number[],
+    onChange: (value: number | undefined) => void,
+    limits: { min?: number; max?: number; unit?: string; emptyMeans?: number; hint?: string } = {},
+  ): TemplateResult {
+    return presetNumberField({
+      label,
+      value,
+      presets,
+      min: limits.min ?? 0,
+      max: limits.max ?? MAX_WRITE_HOLD,
+      integer: true,
+      unit: limits.unit ?? 's',
+      emptyMeans: limits.emptyMeans ?? WRITE_HOLD_DEFAULT,
+      hint: limits.hint,
+      lang: this._lang,
+      onCommit: onChange,
+      t: this._t,
+    });
   }
 
   /**
@@ -233,15 +263,10 @@ export abstract class LiquidHomeEditor<C extends RawConfig> extends LitElement {
     </label>`;
   }
 
-  /** How long a sent value is shown while HA has not reported it back (Liquid Climate's choices). */
+  /** How long a sent value is shown while HA has not reported it back: presets 10, 30, 60 plus free whole seconds, 0 to 3600. */
   protected _hold(value: number): TemplateResult {
-    return this._seg<string>(
-      this._t('editor.writeHold'),
-      String(value),
-      ['10', '30', '60'].map((n) => [n, this._t('editor.seconds', { n })] as const),
-      (v) => this._fire({ write_hold: Number(v) } as RawConfig as Partial<C>),
-      this._help('write-hold', 'editor.writeHold'),
-    );
+    return html`${this._preset(this._t('editor.writeHold'), value, [10, 30, 60], (n) => this._fire({ write_hold: n ?? WRITE_HOLD_DEFAULT } as RawConfig as Partial<C>))}
+    <div class="lblrow"><span class="hint">${this._t('editor.writeHoldHint')}</span>${this._help('write-hold', 'editor.writeHold')}</div>`;
   }
 
   /** The core look section, without tint (Liquid Home has no look.tint). */
@@ -251,6 +276,7 @@ export abstract class LiquidHomeEditor<C extends RawConfig> extends LitElement {
         ...c,
         look: { ...withLook(c.look as LookConfig | undefined), ...patch },
       })),
+      { lang: this._lang },
     );
   }
 
@@ -266,18 +292,20 @@ export abstract class LiquidHomeEditor<C extends RawConfig> extends LitElement {
       <input
         type="text"
         inputmode="numeric"
-        .value=${live(shown)}
+        .value=${shown}
         placeholder=${String(hoursToShow(undefined))}
         @change=${(e: Event) => {
-          const raw = (e.target as HTMLInputElement).value.trim();
+          const input = e.target as HTMLInputElement;
+          const raw = input.value.trim();
           const n = typedNumber(raw, this._lang);
+          // Typed text is not live()-bound (a hass push re-renders mid-typing): reset the field by hand.
           if (raw && !Number.isFinite(n)) {
-            this.requestUpdate();
+            input.value = shown;
             return;
           }
           this._fire({ hours_to_show: raw ? hoursToShow(n) : undefined } as RawConfig as Partial<C>);
           // A clamped or rounded value equal to the saved one changes no state: show it anyway.
-          this.requestUpdate();
+          input.value = String(raw ? hoursToShow(n) : hoursToShow(undefined));
         }}
       />
       <span class="hint">${this._t('editor.hoursHint')}</span>
@@ -330,11 +358,12 @@ export abstract class LiquidHomeEditor<C extends RawConfig> extends LitElement {
             <input
               data-value
               type="text"
-              .value=${live(String(limitOf(r)))}
+              .value=${String(limitOf(r))}
               @change=${(e: Event) => {
-                const n = typedNumber((e.target as HTMLInputElement).value, this._lang);
+                const input = e.target as HTMLInputElement;
+                const n = typedNumber(input.value, this._lang);
                 if (Number.isFinite(n)) edit(i, ruleOf(side, n, r.colour));
-                else this.requestUpdate();
+                else input.value = String(limitOf(r));
               }}
             />
           </label>

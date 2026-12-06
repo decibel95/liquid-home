@@ -14,6 +14,8 @@ import { card, big, live, mountDevice, mountSensor, openSensors, spark, sparkAt,
  * keyboard and the device card fold.
  * 0.6 (H10): the tile sizes and the 250 px fold, the thin slider by mouse and key burst, the hold and double-tap gestures, the url scheme refusal,
  * the lock open flow and the alarm keypad (digits, Backspace, Escape twice, no code in the DOM after a send).
+ * 0.7 (H10): the number steps (five taps, one write), the number slider by key, the select choice list by key and mouse (one write per pick),
+ * the select badge and the name-only badge label, and the picker pair (a combobox pick, the icon panel Escape).
  * Firefox and WebKit: `LH_E2E_BROWSERS=firefox,webkit npx playwright test -c test/e2e/playwright.config.ts` (see the config).
  */
 const COVER = '#slot-cover liquid-home-cover-card';
@@ -400,5 +402,73 @@ test.describe('smoke: Liquid Home 0.6 tile, actions, lock and alarm', () => {
     await expect.poll(() => logCalls(page, 'alarm_control_panel.alarm_disarm').then((l) => l.length)).toBe(1);
     expect(await codeInDom(page, code)).toBe(false);
     expect(errors.filter((e) => !/Lit is in dev mode/.test(e))).toEqual([]);
+  });
+});
+
+/**
+ * 0.7 (plan 2.12): the number and select tiles and the select badge, on the tiles page of the built bundle, in Chromium, Firefox and WebKit.
+ * Driven by clicks and the keys the control owns (the choice list and the slider keep their own focus), not by Tab: WebKit's Tab order skips buttons.
+ */
+test.describe('smoke: number and select tiles, select badge', () => {
+  test('five clicks on Increase are one set_value, and the readout shows the sum at once', async ({ page }) => {
+    const errors = await openTiles(page);
+    await addTile(page, { id: 't', entity: 'number.temperature_setting', width: 300 });
+    const inc = page.locator('#t').getByRole('button', { name: /^Increase / });
+    for (let i = 0; i < 5; i++) await inc.click();
+    await expect(page.locator('#t [role="status"]')).toHaveText('27 °C');
+    await expect.poll(async () => (await tileCalls(page, 'number.set_value')).map((c) => c.data.value), { timeout: 4000 }).toEqual([27]);
+    await page.waitForTimeout(700);
+    expect((await tileCalls(page, 'number.set_value')).length).toBe(1);
+    expect(errors).toEqual([]);
+  });
+
+  test('the number slider takes ArrowRight and End and writes once', async ({ page }) => {
+    const errors = await openTiles(page);
+    await addTile(page, { id: 't', entity: 'input_number.lh_fixture_comfort', width: 300, config: { controls: 'slider' } });
+    const slider = page.locator('#t [role="slider"]');
+    await slider.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(slider).toHaveAttribute('aria-valuenow', '20');
+    await page.keyboard.press('End');
+    await expect(slider).toHaveAttribute('aria-valuenow', '25');
+    await expect.poll(async () => (await tileCalls(page, 'input_number.set_value')).map((c) => c.data.value), { timeout: 4000 }).toEqual([25]);
+    expect(errors).toEqual([]);
+  });
+
+  test('the choice list opens from the chip, a pick by key writes one select_option and focus returns to the chip', async ({ page }) => {
+    const errors = await openTiles(page);
+    await addTile(page, { id: 't', entity: 'select.speed', width: 300 });
+    await page.locator('#t button.chip').click();
+    const menu = page.locator('#t [role="menu"]');
+    await expect(menu).toBeVisible();
+    await expect(menu).toHaveAttribute('aria-label', 'Speed options');
+    await expect(page.locator('#t [role="menuitemradio"][aria-checked="true"]')).toHaveCount(1);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(menu).toHaveCount(0);
+    expect((await tileCalls(page, 'select.select_option')).map((c) => c.data.option)).toEqual(['ludicrous_speed']);
+    await expect(page.locator('#t button.chip')).toBeFocused();
+    expect(errors).toEqual([]);
+  });
+
+  test('the select badge opens the same list; Escape closes it and a mouse pick writes once', async ({ page }) => {
+    const errors = await openTiles(page);
+    await addTile(page, { id: 'b', entity: 'select.speed', tag: 'liquid-home-badge' });
+    await expect(page.locator('#b button.badge')).toHaveAttribute('aria-haspopup', 'menu');
+    await page.locator('#b button.badge').click();
+    await expect(page.locator('#b [role="menu"]')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#b [role="menu"]')).toHaveCount(0);
+    await page.locator('#b button.badge').click();
+    await page.locator('#b [role="menuitemradio"]').first().click();
+    expect((await tileCalls(page, 'select.select_option')).map((c) => c.data.option)).toEqual(['light_speed']);
+    expect(errors).toEqual([]);
+  });
+
+  test('a name-only badge is labelled with its name alone', async ({ page }) => {
+    const errors = await openTiles(page);
+    await addTile(page, { id: 'b', entity: 'sensor.outside_temperature', tag: 'liquid-home-badge', config: { show_state: false } });
+    await expect(page.locator('#b button.badge')).toHaveAttribute('aria-label', 'Outside Temperature');
+    expect(errors).toEqual([]);
   });
 });

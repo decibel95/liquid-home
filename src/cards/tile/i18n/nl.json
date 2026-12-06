@@ -30,5 +30,11 @@
   "ariaLock": "{name} slot",
   "ariaAlarm": "{name} beveiligingspaneel",
   "sliderLabel": "Niveau van {name}",
-  "iconShow": "{name} tonen"
+  "iconShow": "{name} tonen",
+  "ariaNumber": "{name} getal",
+  "ariaSelect": "{name} keuze",
+  "stepDecrease": "{name} verlagen",
+  "stepIncrease": "{name} verhogen",
+  "optionsLabel": "Opties voor {name}",
+  "chooseOption": "{name} kiezen"
 }

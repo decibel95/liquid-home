@@ -9,6 +9,8 @@ import { tickerTimers } from '../../../src/cards/tile/sensor';
 import { $, $$, FAKE_CLOCK, cssAtRules, cssRules, settle, text, type AnyEl } from './helpers';
 import { BOARD, BOARD_ORDER, boardHass, type BoardHass, type BoardKey } from './board06';
 import { defineStubLightCard } from '../sheet/stub-light-card';
+import { FakeHistory, installFakeHistory, tasks } from '../sheet/fake-history';
+import { resetSheetHistory } from '../../../src/cards/sheet/history';
 
 defineStubLightCard();
 
@@ -680,6 +682,9 @@ describe('actions on the tile (P5-TOK-14, P5-CHO-16 A, P5-CHO-17, P5-CHO-26, GD1
   });
 
   it("confirmation asks in the sheet's confirm mode (H5 confirmInSheet); Cancel runs nothing, OK runs the action", async () => {
+    // The answer comes once the sheet's history step has landed (BH-S 1, 2): happy-dom's history never fires popstate.
+    resetSheetHistory();
+    const undo = installFakeHistory(new FakeHistory());
     const panel = () => lightSheet()?.shadowRoot?.querySelector('div.confirm')?.shadowRoot?.querySelector('.lc-confirm') as HTMLElement | null | undefined;
     const answer = async (t: AnyEl, button: 'ok' | 'cancel') => {
       await settle(t);
@@ -687,18 +692,26 @@ describe('actions on the tile (P5-TOK-14, P5-CHO-16 A, P5-CHO-17, P5-CHO-26, GD1
       await settle(t);
       expect(text(panel()!.querySelector('.lc-confirm-text'))).toBe('Really?');
       (panel()!.querySelector(`button.${button}`) as HTMLButtonElement).click();
+      await tasks();
       await settle(t);
       await settle(t);
     };
     const cfg = { tap_action: { action: 'toggle', confirmation: { text: 'Really?' } } };
-    const { tile, bh } = mount('swon', cfg);
-    await settle(tile);
-    await tapBody(tile);
-    await answer(tile, 'cancel');
-    expect(bh.calls).toHaveLength(0);
-    await tapBody(tile);
-    await answer(tile, 'ok');
-    expect(bh.calls.map((c) => c.service)).toEqual(['turn_off']);
+    try {
+      const { tile, bh } = mount('swon', cfg);
+      await settle(tile);
+      await tapBody(tile);
+      await answer(tile, 'cancel');
+      expect(bh.calls).toHaveLength(0);
+      await tapBody(tile);
+      await answer(tile, 'ok');
+      expect(bh.calls.map((c) => c.service)).toEqual(['turn_off']);
+    } finally {
+      lightSheet()?.close();
+      await tasks();
+      undo();
+      resetSheetHistory();
+    }
   });
 
   it('a single tap waits the 250 ms window only when a double-tap action is set; a double tap runs it instead', async () => {

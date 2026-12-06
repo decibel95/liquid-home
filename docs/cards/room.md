@@ -68,6 +68,8 @@ domains: [light, cover, fan, media_player]
 
 ## Editor groups {#room-editor}
 
+Every option of this card has a field in the visual editor, and each group below names its YAML option. The power entity and the entity you add to a list show Home Assistant's own picker when Home Assistant has loaded it, otherwise Liquid's own search field. The area is a plain list.
+
 ### Domains {#room-domains}
 
 Lights, Covers, Fans and Media players: what the room shows. Lights only by default. At least one stays picked. With `source: list`, switching a domain off removes the listed entities of that domain, since the card would refuse them. Option: `domains`.
@@ -89,6 +91,10 @@ A switch for the sensor line and the binary-sensor alert chips of an area room (
 ### Power entity {#room-power-entity}
 
 Optional light group for the header button. It applies to lights only, so it is ignored in a room without lights and the editor hides it then. With it the button sends one `light.turn_on` or `light.turn_off` to that group. Without it, one call goes to all available lights of the card. A power entity is left out of the tiles of an area card, since the button already stands for it. Option: `power_entity`.
+
+### Cards the room opens {#room-opens}
+
+The editor ends with a hint. A tile in this room opens its card with the tile's name and this look only. Modes, effects, presets, sources and write hold are not passed on: set them on a [tile](/cards/tile#tile-card-controls) card of the same entity instead.
 
 ### Look {#room-look}
 

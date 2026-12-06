@@ -29,6 +29,16 @@ const DOCUMENTED = [
   'liquid-home-sheet',
 ];
 
+/** The picker family the editors define once from core's PICKER_ELEMENTS (plan 2.4): not cards or editors; TAGS lists them (from PICKER_TAGS). */
+const PICKERS = [
+  'liquid-home-entity-picker',
+  'liquid-home-area-picker',
+  'liquid-home-device-picker',
+  'liquid-home-label-picker',
+  'liquid-home-icon-picker',
+  'liquid-home-navigation-field',
+];
+
 // Liquid Climate's entries are on the page first (both bundles on one dashboard).
 window.customCards = [{ type: 'liquid-climate-card', name: 'Liquid Climate', description: 'x' }];
 window.customBadges = [
@@ -46,10 +56,11 @@ afterAll(() => define.mockRestore());
 
 describe('custom elements (plan 2.3, 4.2)', () => {
   it('defines exactly the documented tags, each once, all prefixed liquid-home-', () => {
-    expect([...defined].sort()).toEqual([...DOCUMENTED].sort());
+    expect([...defined].sort()).toEqual([...DOCUMENTED, ...PICKERS].sort());
     expect(new Set(defined).size).toBe(defined.length);
     for (const tag of defined) expect(tag.startsWith('liquid-home-')).toBe(true);
-    expect(Object.values(TAGS).sort()).toEqual([...DOCUMENTED].sort());
+    // TAGS lists every tag the bundle defines at load, the pickers included (round 4, e2e tags.spec).
+    expect(Object.values(TAGS).sort()).toEqual([...DOCUMENTED, ...PICKERS].sort());
   });
 
   it('every card returns its own editor element from getConfigElement', async () => {

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from 'playwright/test';
 import { LC_BYTES, LC_SHA256 } from '../../scripts/e2e/fetch-lc.mjs';
-import { TAGS } from '../../src/const';
+import { PICKER_TAGS, TAGS } from '../../src/const';
 import { definesOf, glassOf, recordDefines, stubFavicon, watchErrors } from './support/helpers';
 
 /**
@@ -116,6 +116,35 @@ for (const order of ['lc-first', 'lh-first', 'parallel'] as const) {
       await expect(page.locator('#lh-sensor .lc-spark-card')).toHaveAttribute('aria-label', /^Ramp, last 24 hours/);
       await expect(page.locator('#lh-device header h2')).toHaveText('Multisensor');
       expect(await page.locator('#lh-device button.mitem').count()).toBeGreaterThan(10);
+    });
+
+    test('the number and select tiles render beside Liquid Climate: one backdrop-filter each, the select badge is a menu button', async () => {
+      for (const selector of ['#lh-number-tile', '#lh-select-tile']) expect((await glassOf(page, selector))?.count, selector).toBe(1);
+      await expect(page.locator('#lh-number-tile [role="status"]')).toHaveText('21.5 °C');
+      await expect(page.locator('#lh-select-badge button.badge')).toHaveAttribute('aria-haspopup', 'menu');
+    });
+
+    test('the choice list, the editors and every picker are defined once, under liquid-home-, with Liquid Climate beside them', async () => {
+      await page.locator('#lh-select-tile button.chip').click();
+      await expect(page.locator('#lh-select-tile [role="menu"]')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await page.evaluate(async () => {
+        const defined = (tag: string) => customElements.get(tag) as unknown as { getConfigElement?: () => Promise<HTMLElement> } | undefined;
+        await Promise.all(['liquid-home-tile', 'liquid-home-badge', 'liquid-climate-card'].map((t) => defined(t)?.getConfigElement?.()));
+        const editor = document.createElement('liquid-home-tile-editor') as HTMLElement & { setConfig(c: unknown): void };
+        editor.setConfig({ type: 'custom:liquid-home-tile', entity: 'light.e2e_light_1' });
+        document.getElementById('root')!.append(editor);
+        await new Promise((r) => setTimeout(r, 300));
+        editor.remove();
+      });
+      const names = (await definesOf(page)).map((d) => d.name);
+      expect(names.filter((n, i) => names.indexOf(n) !== i), 'no tag twice').toEqual([]);
+      expect(names.filter((n) => !n.startsWith('liquid-home-') && !n.startsWith('liquid-climate-'))).toEqual([]);
+      expect(names).toContain('liquid-home-choice');
+      for (const tag of Object.values(TAGS) as string[]) expect(names.filter((n) => n === tag), tag).toHaveLength(1);
+      for (const tag of Object.values(PICKER_TAGS)) expect(names.filter((n) => n === tag), tag).toHaveLength(1);
+      expect((await definesOf(page)).filter((d) => !d.ok)).toEqual([]);
+      expect(errors).toEqual([]);
     });
 
     test('the Liquid Climate dial renders glass with the 40px radius', async () => {

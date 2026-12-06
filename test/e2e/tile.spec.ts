@@ -394,3 +394,82 @@ test.describe('the thin slider by keyboard', () => {
     expect(ring.offset).toBe('3px');
   });
 });
+
+test.describe('no ripple while a hold is pending (GD2)', () => {
+  /**
+   * Presses the part with the mouse and, while the 500 ms hold is still pending, reads what every element of the card
+   * computes at 350 ms and at 450 ms (also ::before and ::after), plus every running animation of the card. The press
+   * stays down for the whole read, so only :active can apply. Returns the card's own :active transform for comparison.
+   */
+  async function holdReads(host: string, part: string) {
+    const target = page.locator(host).locator(part).first();
+    const box = (await target.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    const reads = await page.locator(host).evaluate(async (el, partSel) => {
+      const root = el.shadowRoot!;
+      const props = ['transform', 'animationName', 'animationDuration', 'boxShadow', 'filter', 'opacity', 'backgroundImage', 'backgroundColor', 'outlineStyle', 'borderTopColor'] as const;
+      const read = () => {
+        const out: Record<string, string> = {};
+        const parts = [...root.querySelectorAll<HTMLElement>('*')];
+        parts.forEach((e, i) => {
+          for (const pseudo of [null, '::before', '::after']) {
+            const cs = getComputedStyle(e, pseudo);
+            for (const p of props) out[`${i} ${e.tagName}.${e.className} ${pseudo ?? ''} ${p}`] = String(cs[p]);
+            if (pseudo) out[`${i} ${pseudo} content`] = cs.content;
+          }
+        });
+        return out;
+      };
+      const running = () => (document.getAnimations() as Animation[]).filter((a) => !!a.effect && root.contains((a.effect as KeyframeEffect).target)).map((a) => `${a.constructor.name} ${(a as CSSAnimation).animationName ?? (a as CSSTransition).transitionProperty}`);
+      const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+      const t0 = performance.now();
+      await wait(350 - (performance.now() - t0));
+      const at350 = read();
+      const running350 = running();
+      await wait(450 - (performance.now() - t0));
+      const at450 = read();
+      const running450 = running();
+      const part = root.querySelector<HTMLElement>(partSel)!;
+      // The :active rule of the card's own stylesheets: the transform it declares for a pressed .press part.
+      let activeTransform = '';
+      for (const sheet of root.adoptedStyleSheets) for (const rule of sheet.cssRules) if (rule instanceof CSSStyleRule && /\.press:active/.test(rule.selectorText)) activeTransform = rule.style.transform;
+      return { at350, at450, running350, running450, held: getComputedStyle(part).transform, activeTransform, ms: performance.now() - t0 };
+    }, part);
+    return reads;
+  }
+
+  test('on the tile icon, 450 ms into a press, nothing changes between 350 and 450 ms, no CSS animation runs and the press look is the :active transform only', async () => {
+    await addTile(page, { id: 't', entity: id.lamp!, config: { size: 'default' }, width: 188 });
+    await clearCalls(page);
+    const r = await holdReads('#t', '.power');
+    expect(r.ms).toBeLessThan(500);
+    expect(await sheetOpen(), 'the hold has not fired yet').toBe(false);
+    await page.mouse.up();
+    expect(r.at450).toEqual(r.at350);
+    expect(r.running450.filter((a) => a.startsWith('CSSAnimation'))).toEqual([]);
+    expect(r.running350.filter((a) => a.startsWith('CSSAnimation'))).toEqual([]);
+    // The core press rule is a transform only: the held icon computes exactly that scale.
+    const scale = /scale\(([\d.]+)\)/.exec(r.activeTransform)?.[1];
+    expect(scale).toBeTruthy();
+    expect(r.held).toBe(`matrix(${scale}, 0, 0, ${scale}, 0, 0)`);
+  });
+
+  test('on the tile body, 450 ms into a press, nothing changes between 350 and 450 ms and no CSS animation runs', async () => {
+    await addTile(page, { id: 't', entity: id.lamp!, config: { size: 'default' }, width: 188 });
+    const r = await holdReads('#t', '.body');
+    expect(r.ms).toBeLessThan(500);
+    await page.mouse.up();
+    expect(r.at450).toEqual(r.at350);
+    expect([...r.running350, ...r.running450].filter((a) => a.startsWith('CSSAnimation'))).toEqual([]);
+  });
+
+  test('on the badge, 450 ms into a press, nothing changes between 350 and 450 ms and no CSS animation runs', async () => {
+    await addTile(page, { id: 'b', entity: id.lamp!, tag: 'liquid-home-badge', width: 188 });
+    const r = await holdReads('#b', 'button.badge');
+    expect(r.ms).toBeLessThan(500);
+    await page.mouse.up();
+    expect(r.at450).toEqual(r.at350);
+    expect([...r.running350, ...r.running450].filter((a) => a.startsWith('CSSAnimation'))).toEqual([]);
+  });
+});

@@ -58,7 +58,7 @@ export function parseThresholds(raw: unknown): Threshold[] {
       typeof colour !== 'string' ||
       !COLOURS.includes(colour)
     ) {
-      console.warn(`liquid-home: threshold rule ${i} is invalid and was ignored`, rule);
+      console.warn(`liquid-home: threshold rule ${i} is invalid and was ignored`);
       return;
     }
     out.push(hasBelow ? { below: limit, colour: colour as ThresholdColour } : { above: limit, colour: colour as ThresholdColour });

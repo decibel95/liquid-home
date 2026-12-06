@@ -473,6 +473,6 @@ describe('cover and fan tile config', () => {
     const tile = document.createElement('liquid-home-tile') as AnyEl;
     expect(() => tile.setConfig({ entity: 'cover.x' })).not.toThrow();
     expect(() => tile.setConfig({ entity: 'fan.x' })).not.toThrow();
-    expect(() => tile.setConfig({ entity: 'climate.x' })).toThrow('Choose a light entity (light.*), a cover (cover.*), a fan (fan.*), a media player (media_player.*), a sensor (sensor.*) or a binary sensor (binary_sensor.*)');
+    expect(() => tile.setConfig({ entity: 'climate.x' })).toThrow('Choose a light entity (light.*), a cover (cover.*), a fan (fan.*), a media player (media_player.*), a sensor (sensor.*), a binary sensor (binary_sensor.*), a switch, an input boolean, an automation, a script, a button, an input button, a scene, a lock (lock.*), an alarm control panel (alarm_control_panel.*), a number (number.* or input_number.*) or a select (select.* or input_select.*)');
   });
 });

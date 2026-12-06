@@ -307,7 +307,7 @@ describe('tap and config (P4-CHO-18, D-10, D-15)', () => {
     const tile = document.createElement('liquid-home-tile') as AnyEl;
     expect(() => tile.setConfig({ entity: 'sensor.a' })).not.toThrow();
     expect(() => tile.setConfig({ entity: 'binary_sensor.a' })).not.toThrow();
-    expect(() => tile.setConfig({ entity: 'climate.a' })).toThrow('a sensor (sensor.*) or a binary sensor (binary_sensor.*)');
+    expect(() => tile.setConfig({ entity: 'climate.a' })).toThrow('a sensor (sensor.*), a binary sensor (binary_sensor.*)');
     const n = normalizeConfig({ type: 'custom:liquid-home-tile', entity: 'sensor.a', thresholds: [{ above: 30, colour: 'warn' }, { above: 'x' }], hours_to_show: 500 });
     expect(n).toMatchObject({ entity: 'sensor.a', thresholds: [{ above: 30, colour: 'warn' }], hours_to_show: 168, tap_action: 'sheet' });
     expect(sheetConfig(n)).toMatchObject({ type: 'custom:liquid-home-sensor-card', entity: 'sensor.a', thresholds: [{ above: 30, colour: 'warn' }], hours_to_show: 168 });

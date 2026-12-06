@@ -273,3 +273,51 @@ test.describe('header at the minimum widths (BH-F 1)', () => {
     });
   }
 });
+
+test.describe('the state word line height (P5-TOK-11)', () => {
+  /** font-size and line-height of the readout word as the browser computes them (px), with its text and step class. */
+  const word = (card: Locator) =>
+    card.locator('.big').evaluate((e) => {
+      const cs = getComputedStyle(e);
+      return { text: e.textContent?.trim() ?? '', small: e.classList.contains('s'), size: parseFloat(cs.fontSize), line: parseFloat(cs.lineHeight) };
+    });
+  const alarmCard = async (page: Page, query: string) => {
+    errors = watchErrors(page);
+    await stubFavicon(page);
+    await page.goto(`/dev/?${query}`);
+    const card = page.locator('liquid-home-alarm-card').first();
+    await expect(card.locator('.big')).toBeVisible();
+    await page.waitForTimeout(300);
+    return card;
+  };
+
+  test('the Arming word computes a line height of 1.15 times its font size', async ({ page }) => {
+    const card = await alarmCard(page, 'alarm=arming&glass=dark');
+    const w = await word(card);
+    expect(w.text).toBe('Arming');
+    expect(w.small).toBe(false);
+    expect(w.size).toBeGreaterThan(24);
+    expect(w.line / w.size).toBeCloseTo(1.15, 2);
+  });
+
+  test('the same on light glass', async ({ page }) => {
+    const card = await alarmCard(page, 'alarm=arming&glass=light');
+    const w = await word(card);
+    expect(w.line / w.size).toBeCloseTo(1.15, 2);
+  });
+
+  test('a word that steps down to the 24 px two-line size keeps its own 1.2', async ({ page }) => {
+    const card = await alarmCard(page, 'alarm=armed_custom_bypass&glass=dark');
+    await card.evaluate((el) => {
+      el.style.width = '148px';
+      el.style.minWidth = '148px';
+      el.style.maxWidth = '148px';
+    });
+    await page.waitForTimeout(400);
+    const w = await word(card);
+    expect(w.text).toBe('Armed custom bypass');
+    expect(w.small, 'the narrow card steps the word down to .s').toBe(true);
+    expect(w.size).toBe(24);
+    expect(w.line / w.size).toBeCloseTo(1.2, 2);
+  });
+});

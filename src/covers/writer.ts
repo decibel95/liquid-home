@@ -117,17 +117,15 @@ export class CoverWriter extends EntityWriter<CoverPatch, CoverCall> {
       schedule: debounceWrites(COVER_DEBOUNCE_MS),
     });
     self.w = this;
-    // Replaces the base handler (core writer.ts onFlushed): the same per-key send records, no base hold timer.
+    // Replaces the base handler (core writer.ts onFlushed): the core noteFlush hook writes the per-key send records (with the flush id), no base hold timer.
     this.queue.onFlushed = (sent) => {
       if (this.gone) return;
       const s = this.entity();
       const now = performance.now();
+      this.noteFlush(sent);
       const next = { ...this._inflight, ...sent } as CoverPatch;
       for (const key of KEYS) {
         if (!(key in sent)) continue;
-        const value = sent[key];
-        const rec = key in this._inflight ? this.sent.get(key) : undefined;
-        this.sent.set(key, rec ? { ...rec, values: [...rec.values, value], from: s?.state } : { values: [value], seen: s ? this.stateOf(s, key) : undefined, from: s?.state });
         const old = this.holds.get(key);
         clearTimeout(old?.timer);
         clearTimeout(old?.echoTimer);

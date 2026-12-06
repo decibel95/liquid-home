@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HomeAssistant } from '@decibel95/liquid-core';
 import '../../src/index';
 import anchors from '../../docs/anchors.json';
 import { CARD_TYPES, DOCS_URL, TAGS } from '../../src/const';
+import { LiquidHomeEditor } from '../../src/editor/base';
+import type { PickerOptions } from '../../src/editor/pickers';
 import { AREA, BLIND, GROUP, makeHass, makeMediaHass, makeMixedHass } from '../cards/room/helpers';
 
 type AnyEl = HTMLElement & Record<string, any>;
@@ -54,7 +56,59 @@ const inputByLabel = (el: AnyEl, label: string) => {
   }
   throw new Error(`no field "${label}"`);
 };
+/** The core entity picker of the editor with this label (the editor's entity and room pickers). */
+const pickerOf = (el: AnyEl, label = 'Entity') => {
+  const p = $$(el, 'liquid-home-entity-picker').find((x) => (x as AnyEl).label === label);
+  if (!p) throw new Error(`no picker "${label}"`);
+  return p as AnyEl;
+};
+/** The ids the picker offers (its fallback option list, filtered by its domains). */
+const offered = (p: AnyEl): string[] => (p.options() as { value: string }[]).map((o) => o.value);
+/** Pick (or clear with undefined) the way the core element reports it: value-changed with { value }. */
+async function pick(el: AnyEl, p: AnyEl, id: string | undefined) {
+  p.dispatchEvent(new CustomEvent('value-changed', { detail: { value: id }, bubbles: true, composed: true }));
+  await el.updateComplete;
+}
 const helpLinks = (el: AnyEl) => $$(el, 'a.help').map((a) => a.getAttribute('href')!);
+
+/** Every `_picker` call of the editors (entity and icon fields): kind, value and options, so a test can pick through onChange. */
+const pickerLog: { el: object; kind: string; value?: string; o: PickerOptions }[] = [];
+const basePicker = (LiquidHomeEditor.prototype as unknown as Record<string, (...a: unknown[]) => unknown>)._picker;
+vi.spyOn(LiquidHomeEditor.prototype as unknown as Record<string, (...a: unknown[]) => unknown>, '_picker').mockImplementation(function (this: object, ...a: unknown[]) {
+  pickerLog.push({ el: this, kind: a[0] as string, value: a[1] as string | undefined, o: a[2] as PickerOptions });
+  return basePicker.apply(this, a);
+});
+/** The latest `_picker` call of `kind` the editor made: its value and options. */
+const pickerCall = (el: AnyEl, kind: string) => {
+  const hit = [...pickerLog].reverse().find((p) => p.el === el && p.kind === kind);
+  if (!hit) throw new Error(`no ${kind} picker`);
+  return hit;
+};
+/** The core action block of `key` (D-9), its select and help links. */
+const block = (el: AnyEl, key: string) => el.shadowRoot!.querySelector(`liquid-home-action-editor[data-key="${key}"]`) as AnyEl | null;
+const blockRoot = (el: AnyEl, key: string) => block(el, key)!.shadowRoot!;
+const actionSelect = (el: AnyEl, key: string) => blockRoot(el, key).querySelector('select[name="action"]') as HTMLSelectElement;
+const blockOptions = (el: AnyEl, key: string) => [...actionSelect(el, key).options].map((o) => o.value);
+const shownAction = (el: AnyEl, key: string) => {
+  const s = actionSelect(el, key);
+  return text([...s.options].find((o) => o.hasAttribute('selected')) ?? s.selectedOptions[0]);
+};
+const blockHelp = (el: AnyEl) =>
+  [...el.shadowRoot!.querySelectorAll('liquid-home-action-editor')].flatMap((b) => [...b.shadowRoot!.querySelectorAll('a.help')].map((a) => a.getAttribute('href')!));
+/** Let the editor and its action blocks render. */
+async function settle(el: AnyEl) {
+  for (let i = 0; i < 3; i++) {
+    await new Promise((r) => setTimeout(r, 0));
+    await el.updateComplete;
+    for (const b of el.shadowRoot!.querySelectorAll('liquid-home-action-editor')) await (b as AnyEl).updateComplete;
+  }
+}
+async function pickAction(el: AnyEl, key: string, value: string) {
+  const s = actionSelect(el, key);
+  s.value = value;
+  s.dispatchEvent(new Event('change'));
+  await settle(el);
+}
 
 describe('light card editor', () => {
   // Bed Light: white (color_temp) and colour (hs).
@@ -70,13 +124,14 @@ describe('light card editor', () => {
     expect(helpLinks(el)).toEqual([`${DOCS_URL}/cards/light#light-look`]);
   });
 
-  it('entity: a select over the light entities; type, entity and config_version always kept', async () => {
+  it('entity: a picker over the light entities; type, entity and config_version always kept', async () => {
     const { el, last } = await mount(TAGS.lightEditor, base);
-    const select = inputByLabel(el, 'Entity') as unknown as HTMLSelectElement;
-    const options = [...select.querySelectorAll('option')].map((o) => o.value);
+    const picker = pickerOf(el);
+    const options = offered(picker);
+    expect(picker.domains).toEqual(['light']);
     expect(options.every((v) => v.startsWith('light.'))).toBe(true);
     expect(options).toContain('light.kitchen_lights');
-    await change(el, select, 'light.kitchen_lights');
+    await pick(el, picker, 'light.kitchen_lights');
     expect(last()).toEqual({
       type: CARD_TYPES.light,
       entity: 'light.kitchen_lights',
@@ -84,14 +139,18 @@ describe('light card editor', () => {
     });
   });
 
-  it('entity: an empty config shows "Choose a light" first; an unknown id stays shown', async () => {
-    const { el } = await mount(TAGS.lightEditor, { type: CARD_TYPES.light });
-    expect(text((inputByLabel(el, 'Entity') as unknown as HTMLSelectElement).querySelector('option')!)).toBe('Choose a light');
+  it('entity: an empty config shows an empty picker; an unknown id stays shown', async () => {
+    const { el, fired } = await mount(TAGS.lightEditor, { type: CARD_TYPES.light });
+    expect(pickerOf(el).value).toBeUndefined();
+    expect(fired).toEqual([]);
     const { el: el2 } = await mount(TAGS.lightEditor, {
       ...base,
       entity: 'light.gone',
     });
-    expect(text((inputByLabel(el2, 'Entity') as unknown as HTMLSelectElement).querySelector('option')!)).toBe('light.gone');
+    const p = pickerOf(el2);
+    await p.updateComplete;
+    expect(p.value).toBe('light.gone');
+    expect((p.shadowRoot!.querySelector('input') as HTMLInputElement).value).toBe('light.gone');
   });
 
   it('name: set, then cleared (not written when empty)', async () => {
@@ -129,7 +188,7 @@ describe('light card editor', () => {
     const { hass, ids } = makeHass();
     const { el } = await mount(TAGS.lightEditor, { ...base, entity: ids.brightnessOnly, controls: { modes: ['colour'] } }, hass);
     await click(el, button(el, 'Controls'));
-    const b = $$(el, '.seg[role="group"] button');
+    const b = $$(el, '.seg[aria-label="Modes on the card"] button');
     expect(b.map(text)).toEqual(['Brightness']);
     expect(b[0].getAttribute('aria-pressed')).toBe('true');
   });
@@ -138,7 +197,7 @@ describe('light card editor', () => {
     const { hass, ids } = makeHass();
     const { el } = await mount(TAGS.lightEditor, { ...base, entity: ids.onOffOnly }, hass);
     await click(el, button(el, 'Controls'));
-    expect($$(el, '.seg[role="group"]')).toHaveLength(0);
+    expect($$(el, '.seg[aria-label="Modes on the card"]')).toHaveLength(0);
     expect(text(el.shadowRoot!.querySelector('.body')!)).toContain('only switches on and off');
     const { el: el2 } = await mount(TAGS.lightEditor, { ...base, entity: ids.brightnessOnly }, hass);
     await click(el2, button(el2, 'Controls'));
@@ -168,9 +227,9 @@ describe('light card editor', () => {
     const { el, last } = await mount(TAGS.lightEditor, base);
     await click(el, button(el, 'Controls'));
     expect(helpLinks(el)).toContain(`${DOCS_URL}/cards/light#light-write-hold`);
-    await click(el, button(el, '30 s'));
+    await click(el, button(el, '30'));
     expect(last().write_hold).toBe(30);
-    await click(el, button(el, '10 s'));
+    await click(el, button(el, '10'));
     expect(last()).toEqual({ ...base, config_version: 1 });
   });
 
@@ -178,15 +237,13 @@ describe('light card editor', () => {
     const { el, last } = await mount(TAGS.lightEditor, base);
     await click(el, button(el, 'Look'));
     expect(text(el.shadowRoot!.querySelector('.body')!)).not.toContain('tint');
-    expect($$(el, 'input[type="range"]')).toHaveLength(1);
+    // core 0.9.0 lookFields: blur is presets 8, 30, 60 plus a free number field, no range input (Home's preset field is H7a's).
+    expect($$(el, 'input[type="range"]')).toHaveLength(0);
     await click(el, button(el, 'Dark'));
     expect(last().look).toEqual({ glass: 'dark' });
-    await change(el, $$(el, 'input[type="range"]')[0] as HTMLInputElement, '18', 'input');
-    expect(last().look).toEqual({ glass: 'dark', blur: 18 });
     await click(el, button(el, 'Minimal'));
-    expect(last().look).toEqual({ glass: 'dark', blur: 18, motion: 'minimal' });
+    expect(last().look).toEqual({ glass: 'dark', motion: 'minimal' });
     await click(el, button(el, 'Auto'));
-    await change(el, $$(el, 'input[type="range"]')[0] as HTMLInputElement, '30', 'input');
     await click(el, button(el, 'Rich'));
     expect(last()).toEqual({ ...base, config_version: 1 });
   });
@@ -205,6 +262,8 @@ describe('light card editor', () => {
     const { el, last } = await mount(TAGS.lightEditor, yaml);
     // A no-op edit saves the config unchanged.
     await click(el, button(el, 'Look'));
+    // Picking the selected value again writes nothing (RH7b): change it away and back.
+    await click(el, button(el, 'Dark'));
     await click(el, button(el, 'Light'));
     expect(last()).toEqual(yaml);
   });
@@ -212,47 +271,43 @@ describe('light card editor', () => {
 
 describe('tile editor', () => {
   const base = { type: CARD_TYPES.tile, entity: 'light.ceiling_lights' };
-  const select = (el: AnyEl, label: string) => $$(el, 'select').find((x) => x.getAttribute('aria-label') === label) as HTMLSelectElement;
-  /** The option the editor marks selected (happy-dom does not always move selectedness to a later `selected` option). */
-  const shown = (s: HTMLSelectElement) => text([...s.options].find((o) => o.hasAttribute('selected')) ?? s.selectedOptions[0]);
 
-  it('Setup, the tile options, the write hold, the four actions and Look with docs links, in plan 2.11 order', async () => {
+  it('five tabs (P6-CHO-21 A): Setup, Display, Controls, Actions and Look, each with documented docs links', async () => {
     const { el } = await mount(TAGS.tileEditor, base);
-    expect(helpLinks(el)).toEqual(
-      ['entity', 'size', 'controls', 'icon', 'icon-type', 'primary-info', 'secondary-info', 'write-hold', 'tap-action', 'icon-tap-action', 'hold-action', 'double-tap-action', 'look'].map(
-        (s) => `${DOCS_URL}/cards/tile#tile-${s}`,
-      ),
-    );
-    const tap = select(el, 'Tap');
-    expect([...tap.options].map(text)).toEqual(['Open card', 'More info', 'Toggle', 'Navigate', 'URL', 'Perform action', 'Nothing']);
-    expect(shown(tap)).toBe('Open card');
-    expect(shown(select(el, 'Icon tap'))).toBe('Default');
-    expect(shown(select(el, 'Hold'))).toBe('Nothing');
-    expect(shown(select(el, 'Size'))).toBe('Default');
-    expect(shown(select(el, 'Controls'))).toBe('Steps');
+    expect($$(el, '[role="tab"]').map(text)).toEqual(['Setup', 'Display', 'Controls', 'Actions', 'Look']);
+    const tile = (s: string) => `${DOCS_URL}/cards/tile#tile-${s}`;
+    expect(helpLinks(el)).toEqual(['entity', 'icon-type', 'size'].map(tile));
+    await click(el, button(el, 'Display'));
+    expect(helpLinks(el)).toEqual(['primary-info', 'primary-info', 'secondary-info', 'controls'].map(tile));
+    await click(el, button(el, 'Controls'));
+    expect(helpLinks(el)).toEqual(['card-controls'].map(tile));
+    await click(el, button(el, 'Actions'));
+    await settle(el);
+    expect(blockHelp(el)).toEqual(['tap-action', 'icon-tap-action', 'actions', 'actions', 'hold-action', 'double-tap-action'].map(tile));
+    const documented = new Set(Object.values(anchors.anchors).map((a) => `${DOCS_URL}${a}`));
+    for (const h of [...helpLinks(el), ...blockHelp(el)].filter((h) => !h.endsWith('#tile-actions'))) expect(documented, h).toContain(h);
   });
 
   it('tap_action: sheet is the default; more-info and none are written as bare strings (D-28)', async () => {
     const { el, last } = await mount(TAGS.tileEditor, base);
-    await change(el, select(el, 'Tap'), 'more-info');
-    expect(last()).toEqual({
-      ...base,
-      tap_action: 'more-info',
-      config_version: 1,
-    });
-    await change(el, select(el, 'Tap'), 'none');
+    await settle(el);
+    expect(shownAction(el, 'tap_action')).toBe('Open card');
+    await pickAction(el, 'tap_action', 'more-info');
+    expect(last()).toEqual({ ...base, tap_action: 'more-info', config_version: 1 });
+    await pickAction(el, 'tap_action', 'none');
     expect(last().tap_action).toBe('none');
-    await change(el, select(el, 'Tap'), 'sheet');
+    await pickAction(el, 'tap_action', 'sheet');
     expect(last()).toEqual({ ...base, config_version: 1 });
   });
 
   it('saves type first, whatever the order of the incoming keys', async () => {
     const { el, last } = await mount(TAGS.tileEditor, { entity: 'light.ceiling_lights', type: CARD_TYPES.tile });
-    await change(el, select(el, 'Tap'), 'more-info');
+    await settle(el);
+    await pickAction(el, 'tap_action', 'more-info');
     expect(Object.keys(last())[0]).toBe('type');
   });
 
-  it('round-trips its own options and the light card options it passes to the sheet', async () => {
+  it('round-trips its own options; a 0.5 controls map moves to card_controls in its place on the first write (P6-CHO-22 A)', async () => {
     const yaml = {
       type: CARD_TYPES.tile,
       entity: 'light.ceiling_lights',
@@ -264,50 +319,46 @@ describe('tile editor', () => {
       config_version: 1,
     };
     const { el, last } = await mount(TAGS.tileEditor, yaml);
-    await click(el, button(el, '60 s'));
-    expect(last()).toEqual(yaml);
+    await click(el, button(el, 'Look'));
+    await click(el, button(el, 'Light'));
+    await click(el, button(el, 'Dark'));
+    const { controls, ...rest } = yaml;
+    const moved = Object.fromEntries(Object.entries(rest).flatMap(([k, v]) => (k === 'tap_action' ? [[k, v], ['card_controls', controls]] : [[k, v]])));
+    expect(last()).toEqual(moved);
+    // card_controls takes the place of controls (the light card normalizer orders the keys inside the map).
+    expect(Object.keys(last())).toEqual(Object.keys(moved));
   });
 });
 
 describe('badge editor', () => {
   const base = { type: CARD_TYPES.badge, entity: 'light.ceiling_lights' };
-  const select = (el: AnyEl, label: string) => $$(el, 'select').find((x) => x.getAttribute('aria-label') === label) as HTMLSelectElement;
 
-  it('Setup, icon only, the three actions and Look, tap starting with More info (the badge default, D-29)', async () => {
+  it('one body (P6-CHO-8 A): entity, show switches, colour, the three action blocks and Look, tap starting with More info (D-29)', async () => {
     const { el } = await mount(TAGS.badgeEditor, base);
-    expect(helpLinks(el)).toEqual([
-      `${DOCS_URL}/cards/badge#badge-entity`,
-      `${DOCS_URL}/cards/badge#badge-tap-action`,
-      `${DOCS_URL}/cards/badge#badge-tap-action`,
-      `${DOCS_URL}/cards/badge#badge-tap-action`,
-      `${DOCS_URL}/cards/badge#badge-look`,
-    ]);
-    const tap = select(el, 'Tap');
-    expect([...tap.options].map(text)).toEqual(['More info', 'Open card', 'Toggle', 'Navigate', 'URL', 'Perform action', 'Nothing']);
-    const shown = (x: HTMLSelectElement) => text([...x.options].find((o) => o.hasAttribute('selected'))!);
-    expect(shown(tap)).toBe('More info');
-    expect(shown(select(el, 'Hold'))).toBe('Nothing');
-    expect(shown(select(el, 'Double tap'))).toBe('Nothing');
-    expect(select(el, 'Icon tap')).toBeUndefined();
+    await settle(el);
+    expect($$(el, '[role="tab"]')).toHaveLength(0);
+    expect(helpLinks(el)).toEqual(['entity', 'color', 'look'].map((s) => `${DOCS_URL}/cards/badge#badge-${s}`));
+    expect(blockHelp(el)).toEqual(['tap-action', 'hold-action', 'double-tap-action'].map((s) => `${DOCS_URL}/cards/badge#badge-${s}`));
+    expect(blockOptions(el, 'tap_action')).toEqual(['more-info', 'sheet', 'toggle', 'navigate', 'url', 'perform-action', 'none']);
+    expect(shownAction(el, 'tap_action')).toBe('More info');
+    expect(shownAction(el, 'hold_action')).toBe('Nothing');
+    expect(shownAction(el, 'double_tap_action')).toBe('Nothing');
+    expect(block(el, 'icon_tap_action')).toBeNull();
   });
 
-  it('icon_only and tap_action are written only when not the default', async () => {
+  it('the show switches and tap_action are written only when not the default', async () => {
     const { el, last } = await mount(TAGS.badgeEditor, base);
-    await click(el, switchFor(el, 'Icon only'));
-    expect(last()).toEqual({ ...base, icon_only: true, config_version: 1 });
-    await change(el, select(el, 'Tap'), 'sheet');
-    expect(last()).toEqual({
-      ...base,
-      icon_only: true,
-      tap_action: 'sheet',
-      config_version: 1,
-    });
-    await click(el, switchFor(el, 'Icon only'));
-    await change(el, select(el, 'Tap'), 'more-info');
+    await settle(el);
+    await click(el, switchFor(el, 'Show name'));
+    expect(last()).toEqual({ ...base, show_name: false, config_version: 1 });
+    await pickAction(el, 'tap_action', 'sheet');
+    expect(last()).toEqual({ ...base, show_name: false, tap_action: 'sheet', config_version: 1 });
+    await click(el, switchFor(el, 'Show name'));
+    await pickAction(el, 'tap_action', 'more-info');
     expect(last()).toEqual({ ...base, config_version: 1 });
   });
 
-  it('round-trips every badge option', async () => {
+  it('round-trips every badge option; icon_only is written as the show keys on the first save (P6-CHO-2 A)', async () => {
     const yaml = {
       type: CARD_TYPES.badge,
       entity: 'light.kitchen_lights',
@@ -320,8 +371,11 @@ describe('badge editor', () => {
       config_version: 1,
     };
     const { el, last } = await mount(TAGS.badgeEditor, yaml);
+    await click(el, button(el, 'Light'));
     await click(el, button(el, 'Dark'));
-    expect(last()).toEqual(yaml);
+    const { icon_only: _alias, ...rest } = yaml;
+    const written = Object.fromEntries(Object.entries(rest).flatMap(([k, v]) => (k === 'double_tap_action' ? [[k, v], ['show_name', false], ['show_state', false]] : [[k, v]])));
+    expect(JSON.stringify(last())).toBe(JSON.stringify(written));
   });
 });
 
@@ -409,15 +463,16 @@ describe('room editor', () => {
     const name = $$(el, 'input').find((i) => i.getAttribute('aria-label') === 'Name of Ceiling Lights') as HTMLInputElement;
     await change(el, name, 'Ceiling');
     expect(last().entities).toEqual(['light.kitchen_lights', { entity: 'light.ceiling_lights', name: 'Ceiling' }]);
-    const add = inputByLabel(el, 'Add a light');
-    expect(add.getAttribute('list')).toBe('lh-room-ids');
-    await change(el, add, 'light.bed_light');
+    const add = () => pickerOf(el, 'Add a light');
+    expect(add().domains).toEqual(['light']);
+    expect(add().exclude).toEqual(['light.kitchen_lights', 'light.ceiling_lights']);
+    await pick(el, add(), 'light.bed_light');
     expect(last().entities).toEqual(['light.kitchen_lights', { entity: 'light.ceiling_lights', name: 'Ceiling' }, 'light.bed_light']);
-    expect(add.value).toBe('');
+    expect(add().value).toBeUndefined();
     // Not a light, or already listed: nothing is saved.
     const n = last();
-    await change(el, add, 'switch.x');
-    await change(el, add, 'light.bed_light');
+    await pick(el, add(), 'switch.x');
+    await pick(el, add(), 'light.bed_light');
     expect(last()).toBe(n);
     await click(
       el,
@@ -451,27 +506,29 @@ describe('room editor', () => {
 
   it('add a light: only ids that exist in Home Assistant', async () => {
     const { el, fired } = await mount(TAGS.roomEditor, { type: CARD_TYPES.room, source: 'list', entities: ['light.ceiling_lights'] });
-    await change(el, inputByLabel(el, 'Add a light'), 'light.not_there');
+    expect(fired).toEqual([]);
+    await pick(el, pickerOf(el, 'Add a light'), 'light.not_there');
     expect(fired).toEqual([]);
   });
 
   it('power entity: only an existing light id; anything else warns and is not saved', async () => {
     const { el, fired, last } = await mount(TAGS.roomEditor, { ...area, power_entity: GROUP });
-    const input = inputByLabel(el, 'Power entity');
-    await change(el, input, 'light.not_there');
+    const input = pickerOf(el, 'Power entity');
+    expect(input.domains).toEqual(['light']);
+    await pick(el, input, 'light.not_there');
     expect(fired).toEqual([]);
     expect(text(el.shadowRoot!.querySelector('.hint[role="alert"]')!)).toContain('not saved');
     expect(input.value).toBe(GROUP);
-    await change(el, input, 'switch.x');
+    await pick(el, input, 'switch.x');
     expect(fired).toEqual([]);
-    await change(el, input, '');
+    await pick(el, input, undefined);
     expect(last()).toEqual({ ...area, config_version: 1 });
     expect(el.shadowRoot!.querySelector('.hint[role="alert"]')).toBeNull();
   });
 
   it('power entity: the invalid hint resets on setConfig, on a source switch and on an area change', async () => {
     const trigger = async (el: AnyEl) => {
-      await change(el, inputByLabel(el, 'Power entity'), 'light.not_there');
+      await pick(el, pickerOf(el, 'Power entity'), 'light.not_there');
       expect(el.shadowRoot!.querySelector('.hint[role="alert"]')).not.toBeNull();
     };
     const gone = (el: AnyEl) => expect(el.shadowRoot!.querySelector('.hint[role="alert"]')).toBeNull();
@@ -491,12 +548,13 @@ describe('room editor', () => {
     gone(el);
   });
 
-  it('power entity: a light id input with the groups first in its suggestions', async () => {
+  it('power entity: a light picker that offers the light groups; a pick is written', async () => {
     const { el, last } = await mount(TAGS.roomEditor, area);
-    const input = inputByLabel(el, 'Power entity');
-    expect(input.getAttribute('list')).toBe('lh-power-ids');
-    expect(el.shadowRoot!.querySelector('#lh-power-ids option')!.getAttribute('value')).toBe(makeHass().ids.group);
-    await change(el, input, GROUP);
+    const input = pickerOf(el, 'Power entity');
+    expect(input.domains).toEqual(['light']);
+    expect(offered(input)).toContain(makeHass().ids.group);
+    expect(offered(input).every((id) => id.startsWith('light.'))).toBe(true);
+    await pick(el, input, GROUP);
     expect(last()).toEqual({ ...area, power_entity: GROUP, config_version: 1 });
   });
 
@@ -512,6 +570,8 @@ describe('room editor', () => {
       config_version: 1,
     };
     const { el, last } = await mount(TAGS.roomEditor, a);
+    // Picking the selected value again writes nothing (RH7b): change it away and back.
+    await click(el, button(el, 'Minimal'));
     await click(el, button(el, 'Subtle'));
     expect(last()).toEqual(a);
     const l = {
@@ -523,70 +583,87 @@ describe('room editor', () => {
     };
     const { el: el2, last: last2 } = await mount(TAGS.roomEditor, l);
     await click(el2, button(el2, 'Choose'));
+    // The selected values picked again write nothing (RH7b): the glass goes away and back.
+    await click(el2, button(el2, 'Dark'));
     await click(el2, button(el2, 'Auto'));
     expect(last2()).toEqual(l);
   });
 });
 
 describe('tile and badge editors: lights, covers and fans (plan 2.6)', () => {
-  it.each([TAGS.tileEditor, TAGS.badgeEditor])('%s lists light, cover and fan entities, lights first, with a neutral placeholder', async (tag) => {
-    const { el } = await mount(tag, { type: tag === TAGS.tileEditor ? CARD_TYPES.tile : CARD_TYPES.badge }, makeMixedHass().hass);
-    const select = inputByLabel(el, 'Entity') as unknown as HTMLSelectElement;
-    const options = [...select.querySelectorAll('option')];
-    expect(text(options[0])).toBe('Choose an entity');
-    const values = options.slice(1).map((o) => o.value);
+  it('the tile entity picker offers the tile domains, lights first; the badge picker every domain (plan 2.4)', async () => {
+    const { el: tile } = await mount(TAGS.tileEditor, { type: CARD_TYPES.tile }, makeMixedHass().hass);
+    const domains = pickerCall(tile, 'entity').o.domains!;
+    expect(domains.slice(0, 4)).toEqual(['light', 'cover', 'fan', 'media_player']);
+    for (const d of ['sensor', 'binary_sensor', 'switch', 'lock', 'alarm_control_panel', 'number', 'input_number', 'select', 'input_select']) expect(domains).toContain(d);
+    expect(pickerCall(tile, 'entity').o.placeholder).toBe('Choose an entity');
+    const { el: badge } = await mount(TAGS.badgeEditor, { type: CARD_TYPES.badge }, makeMixedHass().hass);
+    expect(pickerCall(badge, 'entity').o.domains).toEqual([]);
+  });
+
+  it.each([TAGS.tileEditor, TAGS.badgeEditor])('%s offers light, cover and fan entities, lights first in its domains, and starts empty', async (tag) => {
+    const { el, fired } = await mount(tag, { type: tag === TAGS.tileEditor ? CARD_TYPES.tile : CARD_TYPES.badge }, makeMixedHass().hass);
+    const picker = pickerOf(el);
+    expect(picker.value).toBeUndefined();
+    expect(fired).toEqual([]);
+    const values = offered(picker);
     expect(values).toContain('light.ceiling_lights');
     expect(values).toContain('cover.hall_window');
     expect(values).toContain('fan.lh_fixture_ten');
     expect(values.every((v) => /^(light|cover|fan)\./.test(v))).toBe(true);
-    const domains = values.map((v) => v.split('.')[0]);
-    expect(domains.indexOf('cover')).toBeGreaterThan(domains.lastIndexOf('light'));
-    expect(domains.indexOf('fan')).toBeGreaterThan(domains.lastIndexOf('cover'));
+    if (tag === TAGS.badgeEditor) return;
+    const domains = picker.domains as string[];
+    expect(domains.indexOf('cover')).toBeGreaterThan(domains.indexOf('light'));
+    expect(domains.indexOf('fan')).toBeGreaterThan(domains.indexOf('cover'));
   });
 
   it('a light tile switched to a fan writes no light defaults; the fan presets switch off is passed on', async () => {
     const { el, last } = await mount(TAGS.tileEditor, { type: CARD_TYPES.tile, entity: 'light.ceiling_lights', write_hold: 30 }, makeMixedHass().hass);
-    await change(el, inputByLabel(el, 'Entity') as unknown as HTMLSelectElement, 'fan.lh_fixture_ten');
+    await pick(el, pickerOf(el), 'fan.lh_fixture_ten');
     expect(last()).toEqual({ type: CARD_TYPES.tile, entity: 'fan.lh_fixture_ten', write_hold: 30, config_version: 1 });
-    await change(el, inputByLabel(el, 'Entity') as unknown as HTMLSelectElement, 'cover.hall_window');
+    await pick(el, pickerOf(el), 'cover.hall_window');
     expect(last()).toEqual({ type: CARD_TYPES.tile, entity: 'cover.hall_window', write_hold: 30, config_version: 1 });
-    await change(el, inputByLabel(el, 'Entity') as unknown as HTMLSelectElement, 'light.kitchen_lights');
+    await pick(el, pickerOf(el), 'light.kitchen_lights');
     expect(last()).toEqual({ type: CARD_TYPES.tile, entity: 'light.kitchen_lights', write_hold: 30, config_version: 1 });
   });
 
-  it('the tile hint says which card options pass on', async () => {
+  it('the tile card options live on the Controls tab (light, fan, media player, alarm panel), not in a hint', async () => {
     const { el } = await mount(TAGS.tileEditor, { type: CARD_TYPES.tile, entity: 'fan.lh_fixture_ten' }, makeMixedHass().hass);
-    const hint = text(el.shadowRoot!.querySelector('.body > .hint:last-child')!);
-    expect(hint).toContain('presets for a fan');
-    expect(hint).toContain('sources and sound modes for a media player');
-    expect(hint).toContain('write hold for a light, cover, fan or media player');
+    await click(el, button(el, 'Controls'));
+    expect(switchFor(el, 'Presets')).toBeDefined();
+    expect(text(el.shadowRoot!.querySelector('.body')!)).not.toContain('Controls picked here replace such a map');
   });
 
-  it.each([TAGS.tileEditor, TAGS.badgeEditor])('%s lists media players after lights, covers and fans', async (tag) => {
+  it.each([TAGS.tileEditor, TAGS.badgeEditor])('%s offers media players, after lights, covers and fans in its domains', async (tag) => {
     const { el } = await mount(tag, { type: tag === TAGS.tileEditor ? CARD_TYPES.tile : CARD_TYPES.badge }, makeMediaHass().hass);
-    const values = [...(inputByLabel(el, 'Entity') as unknown as HTMLSelectElement).querySelectorAll('option')].slice(1).map((o) => o.value);
+    const picker = pickerOf(el);
+    const values = offered(picker);
     expect(values).toContain('media_player.kitchen');
     expect(values).toContain('media_player.lh_fixture_tv_sources');
-    const domains = values.map((v) => v.split('.')[0]);
-    expect(domains.indexOf('media_player')).toBeGreaterThan(domains.lastIndexOf('fan'));
+    if (tag === TAGS.badgeEditor) return;
+    const domains = picker.domains as string[];
+    expect(domains.indexOf('media_player')).toBeGreaterThan(domains.indexOf('fan'));
   });
 
   it('a fan tile switched to a media player writes no fan or media defaults', async () => {
     const { el, last } = await mount(TAGS.tileEditor, { type: CARD_TYPES.tile, entity: 'fan.lh_fixture_ten', write_hold: 30 }, makeMediaHass().hass);
-    await change(el, inputByLabel(el, 'Entity') as unknown as HTMLSelectElement, 'media_player.kitchen');
+    await pick(el, pickerOf(el), 'media_player.kitchen');
     expect(last()).toEqual({ type: CARD_TYPES.tile, entity: 'media_player.kitchen', write_hold: 30, config_version: 1 });
   });
 
   it.each([
-    [CARD_TYPES.tile, 'cover.hall_window', { controls: { modes: ['white'] }, write_hold: 60 }],
-    [CARD_TYPES.tile, 'fan.lh_fixture_ten', { controls: { presets: false }, write_hold: 30 }],
-    [CARD_TYPES.badge, 'cover.hall_window', { tap_action: 'sheet', icon_only: true }],
+    [CARD_TYPES.tile, 'cover.hall_window', { card_controls: { modes: ['white'] }, write_hold: 60 }],
+    [CARD_TYPES.tile, 'fan.lh_fixture_ten', { card_controls: { presets: false }, write_hold: 30 }],
+    [CARD_TYPES.badge, 'cover.hall_window', { tap_action: 'sheet', show_name: false, show_state: false }],
     [CARD_TYPES.badge, 'fan.lh_fixture_onoff', { tap_action: 'sheet' }],
-    [CARD_TYPES.tile, 'media_player.kitchen', { controls: { sources: false, sound_modes: false }, write_hold: 60 }],
-    [CARD_TYPES.badge, 'media_player.kitchen', { tap_action: 'sheet', icon_only: true }],
+    [CARD_TYPES.tile, 'media_player.kitchen', { card_controls: { sources: false, sound_modes: false }, write_hold: 60 }],
+    [CARD_TYPES.badge, 'media_player.kitchen', { tap_action: 'sheet', show_icon: false }],
   ])('%s round-trips a %s config', async (type, entity, extra) => {
     const yaml = { type, entity, name: 'X', ...extra, look: { glass: 'dark' }, config_version: 1 };
     const { el, last } = await mount(type === CARD_TYPES.tile ? TAGS.tileEditor : TAGS.badgeEditor, yaml, makeMediaHass().hass);
+    const look = $$(el, '[role="tab"]').find((t) => text(t) === 'Look');
+    if (look) await click(el, look);
+    await click(el, button(el, 'Light'));
     await click(el, button(el, 'Dark'));
     expect(last()).toEqual(yaml);
   });
@@ -606,14 +683,16 @@ describe('cover card editor', () => {
     expect(helpLinks(el)).toEqual([`${DOCS_URL}/cards/cover#cover-look`]);
   });
 
-  it('entity: a select over the covers only; an empty config asks for an entity', async () => {
-    const { el, last } = await mount(TAGS.coverEditor, { type: CARD_TYPES.cover }, hass());
-    const select = inputByLabel(el, 'Entity') as unknown as HTMLSelectElement;
-    const options = [...select.querySelectorAll('option')];
-    expect(text(options[0])).toBe('Choose an entity');
-    expect(options.slice(1).every((o) => o.value.startsWith('cover.'))).toBe(true);
-    expect(options.map((o) => o.value)).toContain(BLIND);
-    await change(el, select, 'cover.living_room_window');
+  it('entity: a picker over the covers only; an empty config starts empty', async () => {
+    const { el, fired, last } = await mount(TAGS.coverEditor, { type: CARD_TYPES.cover }, hass());
+    const picker = pickerOf(el);
+    const options = offered(picker);
+    expect(picker.value).toBeUndefined();
+    expect(fired).toEqual([]);
+    expect(picker.domains).toEqual(['cover']);
+    expect(options.every((v) => v.startsWith('cover.'))).toBe(true);
+    expect(options).toContain(BLIND);
+    await pick(el, picker, 'cover.living_room_window');
     expect(last()).toEqual({ type: CARD_TYPES.cover, entity: 'cover.living_room_window', config_version: 1 });
   });
 
@@ -624,9 +703,9 @@ describe('cover card editor', () => {
     await change(el, name, 'Hall');
     expect(last()).toEqual({ ...base, name: 'Hall', config_version: 1 });
     await click(el, button(el, 'Controls'));
-    await click(el, button(el, '60 s'));
+    await click(el, button(el, '60'));
     expect(last()).toEqual({ ...base, name: 'Hall', write_hold: 60, config_version: 1 });
-    await click(el, button(el, '10 s'));
+    await click(el, button(el, '10'));
     expect(last()).toEqual({ ...base, name: 'Hall', config_version: 1 });
   });
 
@@ -642,6 +721,8 @@ describe('cover card editor', () => {
     };
     const { el, last } = await mount(TAGS.coverEditor, yaml, hass());
     await click(el, button(el, 'Look'));
+    // Picking the selected value again writes nothing (RH7b): change it away and back.
+    await click(el, button(el, 'Dark'));
     await click(el, button(el, 'Light'));
     expect(last()).toEqual(yaml);
   });
@@ -661,9 +742,10 @@ describe('fan card editor', () => {
     expect(helpLinks(el)).toEqual([`${DOCS_URL}/cards/fan#fan-look`]);
   });
 
-  it('entity: a select over the fans only', async () => {
+  it('entity: a picker over the fans only', async () => {
     const { el } = await mount(TAGS.fanEditor, base, hass());
-    const options = [...(inputByLabel(el, 'Entity') as unknown as HTMLSelectElement).querySelectorAll('option')].map((o) => o.value);
+    expect(pickerOf(el).domains).toEqual(['fan']);
+    const options = offered(pickerOf(el));
     expect(options).toContain('fan.lh_fixture_onoff');
     expect(options.every((v) => v.startsWith('fan.'))).toBe(true);
   });
@@ -693,9 +775,9 @@ describe('fan card editor', () => {
   it('write hold: 10, 30 or 60 s; 10 is the default', async () => {
     const { el, last } = await mount(TAGS.fanEditor, base, hass());
     await click(el, button(el, 'Controls'));
-    await click(el, button(el, '30 s'));
+    await click(el, button(el, '30'));
     expect(last()).toEqual({ ...base, write_hold: 30, config_version: 1 });
-    await click(el, button(el, '10 s'));
+    await click(el, button(el, '10'));
     expect(last()).toEqual({ ...base, config_version: 1 });
   });
 
@@ -712,6 +794,8 @@ describe('fan card editor', () => {
     };
     const { el, last } = await mount(TAGS.fanEditor, yaml, hass());
     await click(el, button(el, 'Look'));
+    // Picking the selected value again writes nothing (RH7b): change it away and back.
+    await click(el, button(el, 'Light'));
     await click(el, button(el, 'Dark'));
     expect(last()).toEqual(yaml);
   });
@@ -734,14 +818,16 @@ describe('media card editor (plan 2.9.2)', () => {
     for (const href of helpLinks(el)) expect(documented).toContain(href);
   });
 
-  it('entity: a select over the media players only; an empty config asks for an entity', async () => {
-    const { el, last } = await mount(TAGS.mediaEditor, { type: CARD_TYPES.media }, hass());
-    const select = inputByLabel(el, 'Entity') as unknown as HTMLSelectElement;
-    const options = [...select.querySelectorAll('option')];
-    expect(text(options[0])).toBe('Choose an entity');
-    expect(options.slice(1).every((o) => o.value.startsWith('media_player.'))).toBe(true);
-    expect(options.map((o) => o.value)).toContain('media_player.kitchen');
-    await change(el, select, 'media_player.kitchen');
+  it('entity: a picker over the media players only; an empty config starts empty', async () => {
+    const { el, fired, last } = await mount(TAGS.mediaEditor, { type: CARD_TYPES.media }, hass());
+    const picker = pickerOf(el);
+    const options = offered(picker);
+    expect(picker.value).toBeUndefined();
+    expect(fired).toEqual([]);
+    expect(picker.domains).toEqual(['media_player']);
+    expect(options.every((v) => v.startsWith('media_player.'))).toBe(true);
+    expect(options).toContain('media_player.kitchen');
+    await pick(el, picker, 'media_player.kitchen');
     expect(last()).toEqual({ type: CARD_TYPES.media, entity: 'media_player.kitchen', config_version: 1 });
   });
 
@@ -808,9 +894,9 @@ describe('media card editor (plan 2.9.2)', () => {
   it('write hold: 10, 30 or 60 s; 10 is the default', async () => {
     const { el, last } = await mount(TAGS.mediaEditor, base, hass());
     await click(el, button(el, 'Controls'));
-    await click(el, button(el, '60 s'));
+    await click(el, button(el, '60'));
     expect(last()).toEqual({ ...base, write_hold: 60, config_version: 1 });
-    await click(el, button(el, '10 s'));
+    await click(el, button(el, '10'));
     expect(last()).toEqual({ ...base, config_version: 1 });
   });
 
@@ -836,6 +922,8 @@ describe('media card editor (plan 2.9.2)', () => {
     };
     const { el, last } = await mount(TAGS.mediaEditor, yaml, hass());
     await click(el, button(el, 'Look'));
+    // Picking the selected value again writes nothing (RH7b): change it away and back.
+    await click(el, button(el, 'Light'));
     await click(el, button(el, 'Dark'));
     expect(last()).toEqual(yaml);
   });
@@ -884,26 +972,27 @@ describe('room editor: domains (plan 2.7)', () => {
 
   it('power entity: shown only while lights are picked; the saved value stays (the card ignores it)', async () => {
     const { el, last } = await mount(TAGS.roomEditor, { ...area, power_entity: GROUP, domains: ['light', 'cover'] }, hass());
-    expect(() => inputByLabel(el, 'Power entity')).not.toThrow();
+    expect(() => pickerOf(el, 'Power entity')).not.toThrow();
     await click(el, button(el, 'Lights'));
-    expect(() => inputByLabel(el, 'Power entity')).toThrow();
+    expect(() => pickerOf(el, 'Power entity')).toThrow();
     expect(last()).toEqual({ ...area, power_entity: GROUP, domains: ['cover'], config_version: 1 });
     expect(helpLinks(el)).not.toContain(`${DOCS_URL}/cards/room#room-power-entity`);
     await click(el, button(el, 'Lights'));
-    expect(inputByLabel(el, 'Power entity').value).toBe(GROUP);
+    expect(pickerOf(el, 'Power entity').value).toBe(GROUP);
   });
 
   it('list: the add input takes the picked domains only and suggests them; unpicking a domain drops its entries', async () => {
     const list = { type: CARD_TYPES.room, source: 'list', domains: ['light', 'cover'], entities: ['light.ceiling_lights'] };
     const { el, last } = await mount(TAGS.roomEditor, list, hass());
-    const add = inputByLabel(el, 'Add an entity');
-    const suggested = [...el.shadowRoot!.querySelectorAll('#lh-room-ids option')].map((o) => o.getAttribute('value'));
+    const add = () => pickerOf(el, 'Add an entity');
+    const suggested = offered(add());
+    expect(add().domains).toEqual(['light', 'cover']);
     expect(suggested).toContain('cover.hall_window');
     expect(suggested).not.toContain('fan.lh_fixture_ten');
-    expect(suggested).not.toContain('light.ceiling_lights');
-    await change(el, add, 'fan.lh_fixture_ten');
-    await change(el, add, 'cover.not_there');
-    await change(el, add, 'cover.hall_window');
+    expect(add().exclude).toEqual(['light.ceiling_lights']);
+    await pick(el, add(), 'fan.lh_fixture_ten');
+    await pick(el, add(), 'cover.not_there');
+    await pick(el, add(), 'cover.hall_window');
     expect(last()).toEqual({ ...list, entities: ['light.ceiling_lights', 'cover.hall_window'], config_version: 1 });
     await click(el, button(el, 'Covers'));
     expect(last()).toEqual({ type: CARD_TYPES.room, source: 'list', entities: ['light.ceiling_lights'], config_version: 1 });
@@ -923,10 +1012,14 @@ describe('room editor: domains (plan 2.7)', () => {
   it('round-trips a room with every domain (area and list)', async () => {
     const a = { type: CARD_TYPES.room, source: 'area', domains: ['light', 'cover', 'fan'], area: AREA, power_entity: GROUP, exclude: [BLIND], look: { motion: 'subtle' }, config_version: 1 };
     const { el, last } = await mount(TAGS.roomEditor, a, hass());
+    // Picking the selected value again writes nothing (RH7b): change it away and back.
+    await click(el, button(el, 'Minimal'));
     await click(el, button(el, 'Subtle'));
     expect(last()).toEqual(a);
     const l = { type: CARD_TYPES.room, source: 'list', domains: ['cover', 'fan'], entities: [{ entity: 'cover.hall_window', name: 'Hall' }, 'fan.lh_fixture_ten'], config_version: 1, look: { glass: 'dark' } };
     const { el: el2, last: last2 } = await mount(TAGS.roomEditor, l, hass());
+    // Picking the selected value again writes nothing (RH7b): change it away and back.
+    await click(el2, button(el2, 'Light'));
     await click(el2, button(el2, 'Dark'));
     expect(last2()).toEqual(l);
   });
@@ -1015,7 +1108,7 @@ describe('alarm card editor (FX-H1 E1)', () => {
     const base = makeHass().hass;
     const hass = { ...base, states: { ...base.states, 'alarm_control_panel.a': panel('alarm_control_panel.a', 63), 'alarm_control_panel.b': panel('alarm_control_panel.b', 2) } } as unknown as HomeAssistant;
     const { el, last } = await mount(TAGS.alarmEditor, { type: CARD_TYPES.alarm, entity: 'alarm_control_panel.a', modes: ['armed_night', 'armed_home'] }, hass);
-    await change(el, $$(el, 'select')[0] as HTMLSelectElement, 'alarm_control_panel.b');
+    await pick(el, pickerOf(el), 'alarm_control_panel.b');
     expect(last().entity).toBe('alarm_control_panel.b');
     expect('modes' in last()).toBe(false);
   });

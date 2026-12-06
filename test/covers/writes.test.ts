@@ -20,6 +20,7 @@ afterEach(async () => {
   sims = [];
   await vi.runOnlyPendingTimersAsync();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 const harness = (opts = {}) => {
@@ -437,6 +438,33 @@ describe('inferred moving target (RH1 1): HA decides the direction, nothing stal
     w.sendPending();
     await tick(0);
     expect(callList(h)).toEqual(['cover.set_cover_position {"position":100}']);
+    coverWriters.release(w);
+  });
+
+  it('position 40, 60, 40 sent and the first fails: the held value is the newest outstanding (40), not 60 (RFX-core L3)', async () => {
+    const h = harness({ echoMs: null });
+    const w = stepWriter(h, ids.hall);
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let failFirst!: (e: Error) => void;
+    let n = 0;
+    w.hass = {
+      ...h.hass,
+      callService: (...args: Parameters<typeof h.hass.callService>) => {
+        if (++n === 1) return new Promise<never>((_, reject) => (failFirst = reject));
+        return h.hass.callService(...args);
+      },
+    } as typeof h.hass;
+    for (const position of [40, 60, 40]) {
+      w.set({ position });
+      w.sendPending();
+      await tick(0);
+    }
+    expect(n).toBe(3);
+    expect(w.held('position')).toBe(40);
+    failFirst(new Error('offline'));
+    await tick(0);
+    expect(err).toHaveBeenCalled();
+    expect(w.held('position')).toBe(40);
     coverWriters.release(w);
   });
 

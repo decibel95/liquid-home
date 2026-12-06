@@ -150,3 +150,13 @@ describe('parseThresholds', () => {
     warn.mockRestore();
   });
 });
+
+describe('invalid rule log line', () => {
+  it('names the rule index and does not carry the rule object', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    parseThresholds([{ below: 1, colour: 'cool' }, { below: 'x', secret: 'hidden', colour: 'cool' }]);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]).toEqual(['liquid-home: threshold rule 1 is invalid and was ignored']);
+    warn.mockRestore();
+  });
+});

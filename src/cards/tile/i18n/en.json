@@ -30,5 +30,11 @@
   "ariaLock": "{name} lock",
   "ariaAlarm": "{name} alarm control panel",
   "sliderLabel": "{name} level",
-  "iconShow": "Show {name}"
+  "iconShow": "Show {name}",
+  "ariaNumber": "{name} number",
+  "ariaSelect": "{name} selection",
+  "stepDecrease": "Decrease {name}",
+  "stepIncrease": "Increase {name}",
+  "optionsLabel": "{name} options",
+  "chooseOption": "Choose {name}"
 }

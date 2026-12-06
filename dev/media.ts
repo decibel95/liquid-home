@@ -24,6 +24,7 @@ import { DEVICES, deviceHass } from './media-device';
 import { lockCells } from '../test/cards/lock/fixtures';
 import { alarmCells } from '../test/cards/alarm/fixtures';
 import { BOARD, formatState } from '../test/cards/tile/board06';
+import { NS } from '../test/cards/tile/numsel';
 
 const params = new URLSearchParams(location.search);
 const dark = params.get('theme') === 'dark';
@@ -162,6 +163,38 @@ function withHome06(h: Harness['hass']): Harness['hass'] {
   return { ...h, states, formatEntityState, callWS: async () => ({ options: {} }) } as unknown as Harness['hass'];
 }
 const home06 = (h: Harness['hass']) => withHome06(withDomains(h));
+
+/** A neutral grey avatar for the person fixtures: a generated picture, no photo of anyone. */
+const AVATAR =
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#9aa5b4"/><circle cx="32" cy="25" r="11" fill="#e5e9ef"/><path d="M10 64c2-16 12-24 22-24s20 8 22 24z" fill="#e5e9ef"/></svg>',
+  );
+const stamp = (id: string, state: string, attributes: Record<string, unknown>): HassEntity =>
+  ({ entity_id: id, state, attributes, last_changed: '2026-12-05T10:00:00Z', last_updated: '2026-12-05T10:00:00Z', context: { id, parent_id: null, user_id: null } }) as unknown as HassEntity;
+/** The 0.7 fixtures: neutral names (lh_fixture_*) for people, vacuums, a generic entity, numbers and selects. */
+const FIXTURES_07: Record<string, () => HassEntity> = {
+  home: () => stamp('person.lh_fixture_person', 'home', { friendly_name: 'Person fixture', entity_picture: AVATAR }),
+  away: () => stamp('person.lh_fixture_away', 'not_home', { friendly_name: 'Person away' }),
+  cleaning: () => stamp('vacuum.lh_fixture_cleaning', 'cleaning', { friendly_name: 'Vacuum fixture' }),
+  error: () => stamp('vacuum.lh_fixture_error', 'error', { friendly_name: 'Vacuum stuck' }),
+  heater: () => stamp('climate.lh_fixture_heater', 'heat', { friendly_name: 'Heater fixture' }),
+  timer: () => stamp('timer.lh_fixture_timer', 'idle', { friendly_name: 'Kitchen timer' }),
+  ...NS,
+};
+const WORDS_07: Record<string, string> = { home: 'Home', not_home: 'Away', cleaning: 'Cleaning', error: 'Error', heat: 'Heat', idle: 'Idle', unavailable: 'Unavailable', unknown: 'Unknown', light_speed: 'Light speed', ridiculous_speed: 'Ridiculous speed', ludicrous_speed: 'Ludicrous speed' };
+function withHome07(h: Harness['hass']): Harness['hass'] {
+  const base = home06(h) as unknown as Record<string, unknown> & { states: Record<string, HassEntity> };
+  const states = { ...base.states };
+  for (const make of Object.values(FIXTURES_07)) {
+    const e = make();
+    states[e.entity_id] = e;
+  }
+  const previous = base.formatEntityState as (s: HassEntity, state?: string) => string;
+  const formatEntityState = (s: HassEntity, state?: string) => (/^(person|vacuum|climate|timer|select|input_select|number|input_number)\./.test(s.entity_id) ? (WORDS_07[state ?? s.state] ?? state ?? s.state) : previous(s, state));
+  return { ...base, states, formatEntityState } as unknown as Harness['hass'];
+}
+const home07 = (h: Harness['hass']) => withHome07(h);
 
 /** Select a member of the room card by the name on its tile, as a tap does. */
 async function selectMember(room: CardEl, name: string): Promise<void> {
@@ -347,6 +380,66 @@ const SCENES: Record<string, Scene> = {
       }
       pad.append(row);
     }
+    ctx.stage.append(pad);
+  },
+
+  // The header row of a dashboard (390 px, as HA lays out its badges): people, vacuums, a number, a select and a generic entity,
+  // as pills, then the show_* variants (icon only, name only, state only) and the picture of a person.
+  'badge-header'(ctx) {
+    const pad = box('pad col');
+    const strip = (items: Record<string, unknown>[]) => {
+      const row = box('row', 390);
+      for (const extra of items) row.append(card(ctx, TAGS.badge, { type: CARD_TYPES.badge, ...extra }, false, home07));
+      return row;
+    };
+    pad.append(
+      strip([
+        { entity: 'person.lh_fixture_person', show_entity_picture: true },
+        { entity: 'person.lh_fixture_away' },
+        { entity: 'vacuum.lh_fixture_cleaning' },
+        { entity: 'vacuum.lh_fixture_error' },
+        { entity: 'input_number.lh_fixture_comfort' },
+        { entity: 'input_select.lh_fixture_program' },
+        { entity: 'climate.lh_fixture_heater', icon: 'flame', color: 'primary' },
+        { entity: 'timer.lh_fixture_timer' },
+      ]),
+      strip([
+        { entity: 'person.lh_fixture_person', show_name: false, show_state: false, show_entity_picture: true },
+        { entity: 'vacuum.lh_fixture_cleaning', show_name: false, show_state: false },
+        { entity: 'input_number.lh_fixture_comfort', show_name: false },
+        { entity: 'input_select.lh_fixture_program', show_state: false },
+        { entity: 'timer.lh_fixture_timer', show_icon: false },
+      ]),
+    );
+    ctx.stage.append(pad);
+  },
+
+  // Number and select tiles: steps, a slider and a choice chip at the default size, then the compact rows. Two sections columns.
+  'tile-number-select'(ctx) {
+    const pad = box('pad row', 2 * 360 + 14 + 88);
+    pad.style.flexWrap = 'nowrap';
+    pad.style.alignItems = 'flex-start';
+    const column = (width: number, cards: Record<string, unknown>[]) => {
+      const col = box('col', width);
+      for (const extra of cards) col.append(card(ctx, TAGS.tile, { type: CARD_TYPES.tile, ...extra }, false, home07));
+      return col;
+    };
+    pad.append(
+      column(360, [
+        { entity: 'input_number.lh_fixture_comfort' },
+        { entity: 'number.volume', controls: 'slider' },
+        { entity: 'number.temperature_setting' },
+        { entity: 'input_select.lh_fixture_program' },
+        { entity: 'select.speed' },
+      ]),
+      column(360, [
+        { entity: 'input_number.lh_fixture_comfort', size: 'compact' },
+        { entity: 'number.volume', size: 'compact', controls: 'slider' },
+        { entity: 'select.speed', size: 'compact' },
+        { entity: 'input_select.lh_fixture_program', size: 'compact' },
+        { entity: 'number.lh_fixture_unavailable', size: 'compact' },
+      ]),
+    );
     ctx.stage.append(pad);
   },
 

@@ -2,11 +2,14 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CSSResult } from 'lit';
 import { DISABLED_OPACITY, ICONS, KEYPAD, parseColor, PILL_MODES, rgba, thresholdColour, type HassEntity, type HomeAssistant } from '@decibel95/liquid-core';
 import { CARD_TYPES, TAGS } from '../../../src/const';
 import '../../../src/cards/alarm';
 import type { LiquidHomeAlarmCard } from '../../../src/cards/alarm/card';
 import { clearCodeCache } from '../../../src/locks';
+import { lockCardStyles } from '../../../src/cards/lock/styles';
+import { cssRules } from '../tile/helpers';
 import { randomDigits } from '../lock/fixtures';
 import { alarmCells, alarmEntity, FIXTURE_NOW, NUMBER_PANEL } from './fixtures';
 
@@ -1042,5 +1045,30 @@ describe('no console in the alarm card code path (plan 2.15)', () => {
   it('src/cards/alarm has no console.', () => {
     const hits = files(dir).filter((f) => /\bconsole\./.test(readFileSync(f, 'utf8')));
     expect(hits).toEqual([]);
+  });
+});
+
+describe('alarm card: the state word line height (P5-TOK-11)', () => {
+  /** Every stylesheet of the alarm card as one text, in cascade order. */
+  const alarmSheet = () => (customElements.get(TAGS.alarm) as unknown as { styles: CSSResult[] }).styles;
+
+  it('the alarm card reuses the lock card word rule: lockCardStyles is in its styles, with .big:not(.s) at 1.15', () => {
+    expect(alarmSheet()).toContain(lockCardStyles);
+    expect(cssRules(lockCardStyles.cssText)['.big:not(.s)']).toEqual({ 'line-height': '1.15' });
+  });
+
+  it('the 24 px two-line step keeps its own 1.2: .big.s has line-height 1.2 in the sheet the alarm card ships', () => {
+    const rules = cssRules(alarmSheet().map((x) => x.cssText).join('\n'));
+    expect(rules['.big.s']['line-height']).toBe('1.2');
+  });
+
+  it('the Disarming word computes a line-height of 1.15', async () => {
+    const s = cell('disarming');
+    const ha = fakeHa([s]);
+    const el = await ha.mount(s.entity_id, { look: { glass: 'dark' } });
+    const big = $(el, '.big')!;
+    expect(text(big)).toBe('Disarming');
+    expect(big.classList.contains('s')).toBe(false);
+    expect(getComputedStyle(big).lineHeight).toBe('1.15');
   });
 });

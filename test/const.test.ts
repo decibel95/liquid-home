@@ -46,6 +46,13 @@ describe('const.ts', () => {
       alarm: 'liquid-home-alarm-card',
       alarmEditor: 'liquid-home-alarm-card-editor',
       sheet: 'liquid-home-sheet',
+      // The editors' picker family (plan 2.4), from PICKER_TAGS: every tag the bundle defines is listed (plan 2.3, 4.2).
+      entityPicker: 'liquid-home-entity-picker',
+      areaPicker: 'liquid-home-area-picker',
+      devicePicker: 'liquid-home-device-picker',
+      labelPicker: 'liquid-home-label-picker',
+      iconPicker: 'liquid-home-icon-picker',
+      navigationPicker: 'liquid-home-navigation-field',
     });
     expect(new Set(Object.values(TAGS)).size).toBe(Object.keys(TAGS).length);
     expect(CARD_TYPES.room).toBe('custom:liquid-home-room');

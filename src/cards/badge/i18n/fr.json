@@ -2,5 +2,8 @@
   "card": {
     "name": "Badge"
   },
-  "label": "{name}: {value}"
+  "label": "{name}: {value}",
+  "labelName": "{name}",
+  "labelValue": "{value}",
+  "optionsLabel": "Options de {name}"
 }

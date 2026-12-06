@@ -160,8 +160,12 @@ describe('badge config and Lovelace API', () => {
     expect(sheetConfig(normalizeConfig({ entity: 'light.a', icon_only: true })).type).toBe('custom:liquid-home-light-card');
   });
 
-  it('rejects anything but a light entity', () => {
-    expect(() => (document.createElement('liquid-home-badge') as AnyEl).setConfig({ entity: 'climate.x' })).toThrow('Choose a light entity');
+  // 0.7 (D-15): any domain is the generic state badge, so only an empty entity is refused.
+  it('rejects an empty entity', () => {
+    const badge = document.createElement('liquid-home-badge') as AnyEl;
+    expect(() => badge.setConfig({ entity: '' })).toThrow('Choose a light entity');
+    expect(() => badge.setConfig({})).toThrow('Choose a light entity');
+    expect(() => badge.setConfig({ entity: 'climate.x' })).not.toThrow();
   });
 
   it('grid options and card size equal the Liquid Climate badge; the stub picks a light', () => {

@@ -192,3 +192,27 @@ test.describe('buttons and header at the minimum widths (B3/F2)', () => {
     });
   }
 });
+
+test.describe('the state word line height (P5-TOK-11)', () => {
+  /** font-size and line-height of the readout word as the browser computes them (px), with its text and step class. */
+  const word = (card: Locator) =>
+    card.locator('.big').evaluate((e) => {
+      const cs = getComputedStyle(e);
+      return { text: e.textContent?.trim() ?? '', small: e.classList.contains('s'), size: parseFloat(cs.fontSize), line: parseFloat(cs.lineHeight) };
+    });
+
+  test('the Unlocking word computes a line height of 1.15 times its font size', async ({ page }) => {
+    const card = await openCell(page, 'lock=unlocking&glass=dark');
+    const w = await word(card);
+    expect(w.text).toBe('Unlocking');
+    expect(w.small).toBe(false);
+    expect(w.size).toBeGreaterThan(24);
+    expect(w.line / w.size).toBeCloseTo(1.15, 2);
+  });
+
+  test('the same on light glass', async ({ page }) => {
+    const card = await openCell(page, 'lock=unlocking&glass=light');
+    const w = await word(card);
+    expect(w.line / w.size).toBeCloseTo(1.15, 2);
+  });
+});

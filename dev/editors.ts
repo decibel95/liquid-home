@@ -16,7 +16,8 @@ const toggle = (entity_id: string, state: string, friendly_name: string) =>
 
 /**
  * The covers, fans and media players the editor pickers offer (the fixture states, static), the real demo ones in the
- * Living Room; and for the 0.6 editors a switch, a script, the lock fixtures and the alarm panels (one per entity).
+ * Living Room; for the 0.6 editors a switch, a script, the lock fixtures and the alarm panels (one per entity); for 0.7
+ * a number (one with a huge range), a select and a person.
  */
 const EXTRA = [
   ...[...Object.values(COVER_FIXTURES), ...Object.values(FAN_FIXTURES), ...Object.values(MEDIA_FIXTURES)].map((make) => make()),
@@ -24,6 +25,11 @@ const EXTRA = [
   toggle('script.goodnight', 'off', 'Goodnight'),
   ...lockCells().map((c) => c.stateObj),
   ...alarmCells().map((c) => c.stateObj),
+  // 0.7: a number, a select and a person (the number and select tiles, the generic badge).
+  { ...toggle('input_number.comfort', '19.5', 'Comfort'), attributes: { friendly_name: 'Comfort', min: 15, max: 25, step: 0.5, unit_of_measurement: '°C', mode: 'slider' } },
+  { ...toggle('number.counter', '3', 'Counter'), attributes: { friendly_name: 'Counter', min: 0, max: 9223372036854775807, step: 1 } },
+  { ...toggle('select.speed', 'low', 'Speed'), attributes: { friendly_name: 'Speed', options: ['low', 'medium', 'high'] } },
+  { ...toggle('person.resident', 'home', 'Resident'), attributes: { friendly_name: 'Resident' } },
 ];
 
 /** Two made-up users for the confirmation exemptions (HA lists them through config/auth/list; a system user is left out). */
@@ -119,7 +125,15 @@ export const mount: SlotMount = ({ container, hass, ids, onHass }) => {
     ['Switch tile', TAGS.tileEditor, TAGS.tile, { type: CARD_TYPES.tile, entity: 'switch.decorative_lights', size: 'compact' }, 360],
     ['Lock tile', TAGS.tileEditor, TAGS.tile, { type: CARD_TYPES.tile, entity: 'lock.lh_fixture_front_door' }, 360],
     ['Sensor tile', TAGS.tileEditor, TAGS.tile, { type: CARD_TYPES.tile, entity: 'sensor.lh_fixture_ramp', hours_to_show: 12 }, 360],
+    ['Number tile', TAGS.tileEditor, TAGS.tile, { type: CARD_TYPES.tile, entity: 'input_number.comfort', controls: 'slider' }, 360],
+    ['Huge range number tile', TAGS.tileEditor, TAGS.tile, { type: CARD_TYPES.tile, entity: 'number.counter' }, 360],
+    ['Select tile', TAGS.tileEditor, TAGS.tile, { type: CARD_TYPES.tile, entity: 'select.speed' }, 360],
+    ['Legacy controls tile', TAGS.tileEditor, TAGS.tile, { type: CARD_TYPES.tile, entity: ids.colourTemp, controls: { modes: ['brightness', 'white'], effects: false } }, 360],
     ['Badge', TAGS.badgeEditor, TAGS.badge, { type: CARD_TYPES.badge, entity: ids.colourTemp }, 360],
+    ['Badge with show keys and colour', TAGS.badgeEditor, TAGS.badge, { type: CARD_TYPES.badge, entity: ids.colourTemp, show_state: false, color: 'primary' }, 360],
+    ['Icon only badge (0.6)', TAGS.badgeEditor, TAGS.badge, { type: CARD_TYPES.badge, entity: ids.colourTemp, icon_only: true }, 360],
+    ['Select badge', TAGS.badgeEditor, TAGS.badge, { type: CARD_TYPES.badge, entity: 'select.speed' }, 360],
+    ['Person badge', TAGS.badgeEditor, TAGS.badge, { type: CARD_TYPES.badge, entity: 'person.resident' }, 360],
     ['Lock card', TAGS.lockEditor, TAGS.lock, { type: CARD_TYPES.lock, entity: 'lock.lh_fixture_front_door' }, 360],
     ['Alarm card', TAGS.alarmEditor, TAGS.alarm, { type: CARD_TYPES.alarm, entity: 'alarm_control_panel.lh_fixture_security' }, 400],
     ['Room card', TAGS.roomEditor, TAGS.room, { type: CARD_TYPES.room, source: 'area', area: 'living_room', power_entity: ids.group }, 560],
@@ -144,7 +158,7 @@ export const mount: SlotMount = ({ container, hass, ids, onHass }) => {
     heading.textContent = `${label} editor`;
     const row = document.createElement('div');
     row.dataset.editor = editorTag;
-    row.style.cssText = 'display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start';
+    row.style.cssText = 'display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;width:100%';
 
     const panel = document.createElement('div');
     panel.className = 'editor-panel';
@@ -166,6 +180,8 @@ export const mount: SlotMount = ({ container, hass, ids, onHass }) => {
     out.textContent = yaml(config).trim();
     editor.addEventListener('config-changed', (e) => {
       const next = (e as CustomEvent).detail.config as Record<string, unknown>;
+      // As HA's card dialog: the saved config goes back into the editor.
+      editor.setConfig(next);
       out.textContent = yaml(next).trim();
       try {
         card.setConfig(next);

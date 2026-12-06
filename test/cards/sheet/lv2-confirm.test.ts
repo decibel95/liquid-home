@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LitElement, html } from 'lit';
 import type { ConfirmOptions, HomeAssistant } from '@decibel95/liquid-core';
 import '../../../src/cards/sheet';
@@ -443,7 +443,7 @@ describe('confirm mode', () => {
     expect(fake.log).toEqual(['push same', 'go -1']);
   });
 
-  it('OK, then a navigation a few awaits later (an async action host): the push stays, back lands on the page in one press', async () => {
+  it('OK, then a navigation a few awaits later (an async action host): the answer waits for the pop, the push stays, back lands on the page in one press', async () => {
     const h = await host();
     const wrapped = async () => {
       const ok = await (async () => await confirmInSheet(h, words))();
@@ -458,12 +458,122 @@ describe('confirm mode', () => {
     (panel(sheet)!.querySelector('button.ok') as HTMLButtonElement).click();
     expect(await p).toBe(true);
     await tasks();
-    expect(fake.log).toEqual(['push same', 'push /lovelace/target']);
+    // BH-S 1, 2: the confirm's entry is popped before the answer, so the navigation pushes over the page's own entry.
+    expect(fake.log).toEqual(['push same', 'go -1', 'push /lovelace/target']);
     expect(fake.url).toBe('/lovelace/target');
     fake.back();
     await tasks(6);
     expect(fake.index).toBe(0);
     expect(fake.url).toBe('/lovelace/0');
+  });
+
+  it('a second confirm in the same task as OK opens a task after the first answer, on the page entry (no reuse of the closing entry)', async () => {
+    const h = await host();
+    const seen: string[] = [];
+    const p1 = confirmInSheet(h, words).then((ok) => seen.push(`first ${ok} ${sheetToken(fake.state) ?? 'page'} confirming=${lightSheet()!.confirming}`));
+    const sheet = await ready();
+    (panel(sheet)!.querySelector('button.ok') as HTMLButtonElement).click();
+    const p2 = confirmInSheet(h, { ...words, title: 'Second' }).then((ok) => seen.push(`second ${ok}`));
+    await p1;
+    expect(seen).toEqual(['first true page confirming=false']);
+    expect(fake.log).toEqual(['push same', 'go -1']);
+    await tasks();
+    await ready();
+    expect(sheet.confirming).toBe(true);
+    expect(fake.log).toEqual(['push same', 'go -1', 'push same']);
+    expect(sheetToken(fake.state)).toBeDefined();
+    (panel(sheet)!.querySelector('button.cancel') as HTMLButtonElement).click();
+    await p2;
+    expect(seen).toEqual(['first true page confirming=false', 'second false']);
+    await tasks();
+    expect(fake.index).toBe(0);
+  });
+
+  it('a second confirm while the pop is in flight waits for it: the first answer lands on the page entry, then the second opens', async () => {
+    const h = await host();
+    const seen: string[] = [];
+    const p1 = confirmInSheet(h, words).then((ok) => seen.push(`first ${ok} ${sheetToken(fake.state) ?? 'page'} confirming=${lightSheet()!.confirming}`));
+    const sheet = await ready();
+    const go = fake.go.bind(fake);
+    let release: (() => void) | undefined;
+    fake.go = (delta = 0) => {
+      release = () => go(delta);
+    };
+    (panel(sheet)!.querySelector('button.ok') as HTMLButtonElement).click();
+    await tasks(1);
+    expect(release).toBeDefined();
+    const p2 = confirmInSheet(h, { ...words, title: 'Second' }).then((ok) => seen.push(`second ${ok}`));
+    await ready();
+    expect(sheet.confirming).toBe(false);
+    expect(seen).toEqual([]);
+    fake.go = go;
+    release!();
+    await p1;
+    expect(seen).toEqual(['first true page confirming=false']);
+    await tasks();
+    await ready();
+    expect(sheet.confirming).toBe(true);
+    expect(fake.log).toEqual(['push same', 'go -1', 'push same']);
+    (panel(sheet)!.querySelector('button.cancel') as HTMLButtonElement).click();
+    await p2;
+    expect(seen).toEqual(['first true page confirming=false', 'second false']);
+  });
+
+  describe('a second confirm whose sheet or owner leaves the page while it waits for the first answer resolves false and opens nothing', () => {
+    for (const leaving of ['owner', 'sheet'] as const) {
+      it(leaving, async () => {
+        const h = await host();
+        const second = await host();
+        const p1 = confirmInSheet(h, words);
+        const sheet = await ready();
+        const go = fake.go.bind(fake);
+        let release: (() => void) | undefined;
+        fake.go = (delta = 0) => {
+          release = () => go(delta);
+        };
+        (panel(sheet)!.querySelector('button.ok') as HTMLButtonElement).click();
+        await tasks(1);
+        let answer: boolean | undefined;
+        const p2 = confirmInSheet(second, { ...words, title: 'Second' }).then((ok) => (answer = ok));
+        if (leaving === 'owner') second.remove();
+        else sheet.remove();
+        fake.go = go;
+        release!();
+        expect(await p1).toBe(true);
+        await tasks();
+        await settle();
+        await p2;
+        expect(answer).toBe(false);
+        expect(sheet.confirming).toBe(false);
+        expect(sheet.isOpen).toBe(false);
+        expect(fake.log).toEqual(['push same', 'go -1']);
+        expect(fake.index).toBe(0);
+      });
+    }
+  });
+
+  it('a pop whose popstate never comes: OK still resolves true, after the POP_WAIT_MS fallback (1000 ms)', async () => {
+    const h = await host();
+    let answer: boolean | undefined;
+    const p = confirmInSheet(h, words).then((ok) => (answer = ok));
+    const sheet = await ready();
+    fake.go = (delta = 0) => {
+      fake.log.push(`go ${delta} (lost)`);
+    };
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      (panel(sheet)!.querySelector('button.ok') as HTMLButtonElement).click();
+      await vi.advanceTimersByTimeAsync(300);
+      expect(fake.log).toEqual(['push same', 'go -1 (lost)']);
+      expect(answer).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(600);
+      expect(answer).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(200);
+      expect(answer).toBe(true);
+      await p;
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('owner removal resolves false', async () => {
@@ -516,6 +626,9 @@ describe('confirm mode', () => {
     (panel(sheet)!.querySelector('button.ok') as HTMLButtonElement).click();
     await p;
     expect(result).toBe(true);
+    // BH-S 1, 2: the answer comes once the confirm's entry is popped and the card's entry is on top again.
+    expect(fake.index).toBe(1);
+    expect(fake.log).toEqual(['push same', 'push same', 'go -1']);
     await ready();
     expect(sheet.shadowRoot!.querySelector(TAGS.light)).not.toBeNull();
     expect(sheet.owner).toBe(h);

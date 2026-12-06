@@ -62,7 +62,7 @@ export class LiquidHomeDeviceCardEditor extends LiquidHomeTabbedEditor<Normalize
     return this.hass?.localize?.('ui.components.device-picker.unnamed_device') || 'Unnamed device';
   }
 
-  private _picker(device: string): TemplateResult {
+  private _devicePicker(device: string): TemplateResult {
     const groups = this._devices();
     const known = groups.some((g) => g.devices.some((d) => d.id === device));
     const option = (d: DeviceEntry) => html`<option value=${d.id} ?selected=${d.id === device}>${this._deviceLabel(d.id)}</option>`;
@@ -78,7 +78,7 @@ export class LiquidHomeDeviceCardEditor extends LiquidHomeTabbedEditor<Normalize
   protected _setup(cfg: NormalizedDeviceConfig): unknown {
     const toggle = (key: 'show_diagnostic' | 'show_hidden' | 'sparklines') => () => this._fire((c) => ({ ...c, [key]: !c[key] }));
     return [
-      this._picker(cfg.device),
+      this._devicePicker(cfg.device),
       this._name(cfg.name, '', cfg.device ? this._deviceLabel(cfg.device) : '', 'editor.nameHintDevice'),
       this._switch(this._t('editor.showDiagnostic'), cfg.show_diagnostic, toggle('show_diagnostic')),
       this._switch(this._t('editor.showHidden'), cfg.show_hidden, toggle('show_hidden')),

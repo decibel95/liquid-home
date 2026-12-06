@@ -57,6 +57,8 @@ In a sections view the card is 12 columns wide, as high as its content, and not 
 
 ## Editor groups {#lock-editor}
 
+Every option of this card has a field in the visual editor, and each group below names its YAML option. The entity field shows Home Assistant's own picker when Home Assistant has loaded it, otherwise Liquid's own search field.
+
 ### Entity {#lock-entity}
 
 Pick the lock. Option: `entity`. The name field below it is optional and uses the entity name when empty. Option: `name`.

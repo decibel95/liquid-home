@@ -5,9 +5,9 @@ import { describe, expect, it } from 'vitest';
 /**
  * Plan 3.3, "Liquid Home has no raw style values": anywhere in src/, outside the allowlist below, no hex colour, no
  * colour function literal (rgb, rgba, hsl, hsla in any case, oklch, oklab, lch, lab, hwb, color-mix), and no length
- * (px, rem, em) for a radius (any longhand, camelCase too), a font size or the font shorthand, a blur, a shadow or a
- * custom property, also as a var() or calc() fallback; and no `${expression}px` unless the expression reads a
- * liquid-core token (DIAL., TILE., BADGE., CLUSTER., CLUSTER_ICON., SLIDER., READOUT., PILL_MODES., FOCUS.) or the
+ * (px, rem, em) for a radius (any longhand, camelCase too), a font size or the font shorthand, a blur, a shadow, a
+ * max-width (a steps row cap, a container query), a container query in the range syntax (`(width <= 255px)`) or a custom property, also as a var() or calc() fallback; and no `${expression}px` unless the expression reads a
+ * liquid-core token (DIAL., TILE., BADGE., CLUSTER., CLUSTER_ICON., SLIDER., READOUT., PILL_MODES., FOCUS., MENU., CHOICE., NUMBER.) or the
  * card's look.blur, and no length in a drop-shadow() filter. The editors (src/editor/) are scanned like the cards. Every
  * visual value comes from liquid-core.
  */
@@ -51,7 +51,7 @@ const hasLen = (m: RegExpMatchArray) => new RegExp(LEN).test(m[0]);
 
 /** An interpolated length may only read a liquid-core token or the card's look.blur. */
 /** Case-sensitive on purpose: `dial.gap` or `Tile.size` is a local name, not a liquid-core token namespace. */
-const TOKEN_EXPR = /\b(?:DIAL|TILE|BADGE|CLUSTER|CLUSTER_ICON|SLIDER|READOUT|PILL_MODES|FOCUS|MENU)\.|\blook\??\.blur\b/;
+const TOKEN_EXPR = /\b(?:DIAL|TILE|BADGE|CLUSTER|CLUSTER_ICON|SLIDER|READOUT|PILL_MODES|FOCUS|MENU|CHOICE|NUMBER)\.|\blook\??\.blur\b/;
 
 const RULES: { name: string; re: RegExp; keep?: (m: RegExpMatchArray) => boolean }[] = [
   { name: 'hex colour', re: /#[0-9a-fA-F]{3,8}\b/g },
@@ -64,6 +64,10 @@ const RULES: { name: string; re: RegExp; keep?: (m: RegExpMatchArray) => boolean
   // A drop-shadow filter is a shadow too: its offsets and blur radius are lengths (`filter: drop-shadow(0 2px 4px ...)`).
   { name: 'drop-shadow length', re: new RegExp(String.raw`drop-shadow\(${ARG}\)`, 'g'), keep: hasLen },
   { name: 'shadow length', re: decl(String.raw`box-shadow|boxShadow|text-shadow|textShadow`) },
+  // A width cap or a container query written as a literal (`max-width: 240px`, `(max-width: 255px)`); a token reads `${NUMBER.stepsMaxWidth}px`.
+  { name: 'max-width length', re: decl(String.raw`max-width|maxWidth`) },
+  // The range syntax of a container query (`(width <= 255px)`, `(width < 282px)`, `(255px >= width)`) is a width written as a literal too.
+  { name: 'container range length', re: new RegExp(String.raw`\(\s*(?:(?:inline-size|width)\s*[<>]=?\s*${LEN}|${LEN}\s*[<>]=?\s*(?:inline-size|width))`, 'g') },
   { name: 'custom property length', re: new RegExp(String.raw`--[\w-]+['"]?\s*:\s*[^;{}]*?${LEN}[^;{}]*`, 'g') },
   { name: 'interpolated length', re: /\$\{([^{}]*)\}(?:px|rem|em)\b/g, keep: (m) => !TOKEN_EXPR.test(m[1]) },
 ];
@@ -169,6 +173,24 @@ describe('no raw style values in src/ (plan 3.3)', () => {
     expect(rules('e { text-shadow: 0 1px 2px black }')).toEqual(['shadow length']);
   });
 
+  it('max-width: a literal length is a finding, a token, a percentage and none are not (self check)', () => {
+    expect(rules('s { max-width: 240px }')).toEqual(['max-width length']);
+    expect(rules('@container (max-width: 255px) { s { width: 1px } }')).toEqual(['max-width length']);
+    expect(rules("styleMap({ maxWidth: '240px' })")).toEqual(['max-width length']);
+    expect(rules('s { max-width: calc(100% - 8px) }')).toEqual(['max-width length']);
+    expect(rules('s { max-width: ${NUMBER.stepsMaxWidth}px; } @container (max-width: ${SLIDER.row.narrowMax}px) { s { top: 0 } }')).toEqual([]);
+    expect(rules('s { max-width: 52%; } t { max-width: none }')).toEqual([]);
+  });
+
+  it('container range syntax: a literal length is a finding, a token interpolation is not (self check)', () => {
+    expect(rules('@container (width <= 255px) { s { top: 0 } }')).toEqual(['container range length']);
+    expect(rules('@container (width < 282px) { s { top: 0 } }')).toEqual(['container range length']);
+    expect(rules('@container (inline-size>=250.5px) { s { top: 0 } }')).toEqual(['container range length']);
+    expect(rules('@container ( 255px >= width ) { s { top: 0 } }')).toEqual(['container range length']);
+    expect(rules('@container (width <= ${NUMBER.stepsNarrowMax + padX(TILE.default.paddingWide) + TILE_BORDER}px) { s { top: 0 } }')).toEqual([]);
+    expect(rules('@container (width < ${TILE.default.compactHeadBelow}px) { s { top: 0 } }')).toEqual([]);
+  });
+
   it('styleMap keys, quoted keys and custom property definitions count too (self check)', () => {
     expect(rules("styleMap({ borderRadius: '8px' })")).toEqual(['radius length']);
     expect(rules("styleMap({ borderTopLeftRadius: '8px' })")).toEqual(['radius length']);
@@ -186,6 +208,8 @@ describe('no raw style values in src/ (plan 3.3)', () => {
     const ok = 'g { gap: ${SLIDER.row.gap}px; font-size: ${DIAL.sub}px; width: ${CLUSTER_ICON.room.size}px; max: ${PILL_MODES.height}px }';
     expect(rules(ok)).toEqual([]);
     expect(rules("styleMap({ '--_blur': `${cfg.look.blur}px`, '--b': `${cfg.look?.blur ?? defaultLook.blur}px` })")).toEqual([]);
+    // The CHOICE and NUMBER tokens are core tokens too (the chip, the steps cap).
+    expect(rules('g { height: ${CHOICE.chip.height}px; max-width: ${NUMBER.stepsMaxWidth}px; margin: 0 -${NUMBER.stepsNarrowBleed / 2}px }')).toEqual([]);
     // Not a token namespace: a local constant with a similar name.
     expect(rules('g { gap: ${MY_DIAL_GAP}px }')).toEqual(['interpolated length']);
     // Token namespaces are upper case: a lower-case or mixed-case name is a local object, not a token.

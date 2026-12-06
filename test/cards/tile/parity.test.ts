@@ -25,7 +25,9 @@ const withLiquidInter = (rules: Rules): Rules =>
     Object.entries(rules).map(([sel, d]) => [sel, 'font-family' in d ? { ...d, 'font-family': `'${LIQUID_FONT_FAMILY}', ${d['font-family']}` } : d]),
   );
 const lcTile = withLiquidInter(LC.tile as Rules);
-const lcBadge = withLiquidInter(LC.badge as Rules);
+const lcBadgeRaw = withLiquidInter(LC.badge as Rules);
+/** Core 0.9.0 changes `.badge` text-align from `left` to `start` (liquid-core CHANGELOG 0.9.0, right-to-left pill text); every other declaration stays equal. */
+const lcBadge: Rules = { ...lcBadgeRaw, '.badge': { ...lcBadgeRaw['.badge'], 'text-align': 'start' } };
 
 /** Liquid Climate rules Liquid Home does not carry, each with its reason. */
 const NOT_CARRIED = {
@@ -43,9 +45,12 @@ const NOT_CARRIED = {
   },
 } as const;
 
+/** Rules core 0.9.0 appends to badgeChrome for the name, state and picture badge (liquid-core CHANGELOG 0.9.0, "badgeChrome gains rules"); the 0.8.0 rules stay equal to Liquid Climate. */
+const BADGE_ADDED_BY_CORE = ['.pill.one .txt', '.pill.one .v', '.pill.noicon', '.pill.noicon .ic', '.ic.pic', '.ic.pic img', '.round .ic.pic'];
+
 const strip = ({ line: _line, ...decl }: Record<string, string | number>) => decl;
 
-function declaredParity(lc: Rules, mine: Record<string, Record<string, string>>, skip: Record<string, string>) {
+function declaredParity(lc: Rules, mine: Record<string, Record<string, string>>, skip: Record<string, string>, addedByCore: readonly string[] = []) {
   for (const [sel, decl] of Object.entries(lc)) {
     if (sel in skip) {
       expect(mine[sel], `${sel} should not be carried`).toBeUndefined();
@@ -54,7 +59,7 @@ function declaredParity(lc: Rules, mine: Record<string, Record<string, string>>,
     expect(mine[sel], `rule ${sel} (Liquid Climate line ${decl.line})`).toEqual(strip(decl));
   }
   // Nothing of our own beyond Liquid Climate's rules.
-  for (const sel of Object.keys(mine)) expect(Object.keys(lc), `extra rule ${sel}`).toContain(sel);
+  for (const sel of Object.keys(mine)) expect([...Object.keys(lc), ...addedByCore], `extra rule ${sel}`).toContain(sel);
 }
 
 describe('declared styles equal Liquid Climate 0.11.1', () => {
@@ -67,7 +72,7 @@ describe('declared styles equal Liquid Climate 0.11.1', () => {
   });
 
   it('tile', () => declaredParity(lcTile, cssRules(tileStyles.cssText), NOT_CARRIED.tile));
-  it('badge', () => declaredParity(lcBadge, cssRules(badgeStyles.cssText), NOT_CARRIED.badge));
+  it('badge', () => declaredParity(lcBadge, cssRules(badgeStyles.cssText), NOT_CARRIED.badge, BADGE_ADDED_BY_CORE));
 
   it('at-rules: the reduced-motion rule of the tile, nothing climate-only', () => {
     const lcAt = LC.atRules as Record<'tile' | 'badge', Record<string, Record<string, Record<string, string>>>>;
@@ -197,5 +202,44 @@ describe('rendered sizes, radius and fonts equal Liquid Climate 0.11.1', () => {
       const cs = getComputedStyle($(badge, sel)!);
       for (const p of props) expect(norm(cs.getPropertyValue(p)), `${sel} ${p}`).toBe(norm(lcValue(lcBadge, sel, p)));
     }
+  });
+});
+
+/** The full stylesheet an element ships, every entry in cascade order (core chrome plus the card's own rules). */
+function shippedCss(tag: string): string {
+  const styles = (customElements.get(tag) as unknown as { styles: { cssText: string }[] }).styles;
+  return styles.map((s) => s.cssText).join('\n');
+}
+
+/** GD2: a pending hold gives no extra visual (no ripple, no animation); the press look is the core :active rule alone. */
+describe('no ripple while a hold is pending (GD2)', () => {
+  for (const [name, tag] of [
+    ['tile', 'liquid-home-tile'],
+    ['badge', 'liquid-home-badge'],
+  ] as const) {
+    describe(name, () => {
+      it('the stylesheet has no ripple', () => {
+        expect(shippedCss(tag)).not.toMatch(/ripple/i);
+      });
+
+      it('no @keyframes is declared, and none is named for a press, an active state or a hold', () => {
+        const css = shippedCss(tag);
+        expect(css).not.toMatch(/@(-webkit-)?keyframes/);
+        expect(Object.keys(cssAtRules(css)).filter((p) => /keyframes/.test(p))).toEqual([]);
+      });
+
+      it('no rule on :active or a hold class sets an animation, and none animates a ::before or ::after', () => {
+        const css = shippedCss(tag);
+        const all = { ...cssRules(css), ...Object.assign({}, ...Object.values(cssAtRules(css))) } as Record<string, Record<string, string>>;
+        const tied = Object.entries(all).filter(([sel]) => /:active|hold/i.test(sel));
+        for (const [sel, decl] of tied) expect(Object.keys(decl).filter((p) => /^(animation|transition)/.test(p)), `rule ${sel}`).toEqual([]);
+        for (const [sel, decl] of Object.entries(all)) if (/::?(before|after)/.test(sel)) expect(Object.keys(decl).filter((p) => /^animation/.test(p)), `rule ${sel}`).toEqual([]);
+      });
+    });
+  }
+
+  it('the tile has exactly one rule tied to :active, the core press transform, so it is not vacuous', () => {
+    const tied = Object.entries(cssRules(shippedCss('liquid-home-tile'))).filter(([sel]) => /:active/.test(sel));
+    expect(tied.map(([sel, d]) => [sel, Object.keys(d)])).toEqual([['.press:active:not(:disabled)', ['transform']]]);
   });
 });

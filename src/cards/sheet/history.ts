@@ -7,19 +7,31 @@
  * - A popstate that leaves the entry closes that layer (onBack); one that lands on it again (HA's more-info closed on
  *   top of the sheet, which marks our entry `opensDialog`) keeps it.
  * - Closing by the sheet's own controls pops the entry with one history.go(), decided a task later: a close followed
- *   by a navigation in the same task (core's History button pushes /history right after close; an action host that
- *   awaits confirmInSheet and then navigates) leaves the entry where it is instead, because a history.back() still in
- *   flight would undo that push. Such a left-behind entry, and any entry of a sheet that is no longer open (a reload,
- *   a forward step), is stale: arriving on it goes back once more.
+ *   by a navigation in the same task (core's History button pushes /history right after close) leaves the entry where
+ *   it is instead, because a history.back() still in flight would undo that push. Such a left-behind entry, and any
+ *   entry of a sheet that is no longer open (a reload, a forward step), is stale: arriving on it goes back once more.
+ *   A confirm's answer is not such a close: it resolves through afterSheetHistory, so the confirmed action (a
+ *   more-info, a navigate, also with navigation_replace) starts once the pop has landed (BH-S 1, 2).
  * - history.back() is asynchronous: an entry opened while our own back is in flight is pushed when that back lands.
  *   Only a popstate that lands where our own step was going counts as that step.
+ * - afterSheetHistory() runs a callback once no own step is decided or in flight. A hosted card's more-info is passed
+ *   on to HA that way (0.6 V9 finding 1): HA's dialog manager marks the current entry `opensDialog` and pushes its own
+ *   entry on top, and every pop of that entry (HA's close, back, the "Show more" link's navigate) lands on the marked
+ *   one. Opened after our pop has landed, HA marks the page's entry, exactly as for a more-info opened from the page.
  *
  * Known limits:
- * - The marker entry left behind by a close followed by a navigation stays in the session history: Back from the
- *   target skips it in one press, but Forward from the dashboard lands on it and bounces back, so Forward cannot reach
- *   the target again (HA's own dialog entries behave the same way).
+ * - The marker entry left behind by a close followed by a navigation (core's History button; a confirmed action no
+ *   longer does this) stays in the session history: Back from the target skips it in one press, but Forward from the
+ *   dashboard lands on it and bounces back, so Forward cannot reach the target again (HA's own dialog entries behave
+ *   the same way).
  * - A sheet opened while the current entry is an HA dialog entry (`{ dialog }`) sits on top of it: one Back closes
  *   both, because HA's urlSyncMixin goes back again from a dialog entry with no dialog open. Inherent to HA.
+ * - A plain card sheet opened within the pending-answer window of a confirm (one task plus the pop, at most
+ *   POP_WAIT_MS) reuses the closing entry, so the confirmed action runs with that card open. The same class as the
+ *   forwarded more-info window; accepted.
+ * - A forwarded more-info and a confirm's answer wait for our pop (afterSheetHistory). If the popstate that lands does
+ *   not match the step's target (the user navigates in that moment), the wait does not count it, and the more-info or
+ *   the answer comes once, after the POP_WAIT_MS fallback (1000 ms).
  */
 
 /** The state key of our entries. Its value is a token unique to one layer of one page load. */
@@ -55,6 +67,8 @@ let waits: ((state: unknown) => boolean)[] = [];
 let timer: ReturnType<typeof setTimeout> | undefined;
 let deciding = false;
 let installed = false;
+/** Callbacks waiting for the history to settle (afterSheetHistory), oldest first. */
+let idle: (() => void)[] = [];
 
 /** Our token in a history state, if any. */
 export function sheetToken(state: unknown): string | undefined {
@@ -96,6 +110,15 @@ function flush(): void {
   const next = queued;
   queued = [];
   for (const layer of next) push(layer);
+  settle();
+}
+
+/** Run the waiting callbacks once no own step is decided or in flight. */
+function settle(): void {
+  if (deciding || waits.length || !idle.length) return;
+  const run = idle;
+  idle = [];
+  for (const fn of run) fn();
 }
 
 /** Pop the closed layers on top of the history in one step; closed layers elsewhere are dropped and become stale. */
@@ -108,11 +131,13 @@ function decide(): void {
   layers = layers.filter((l) => !l.closing);
   // Popping to a page entry lands on a state without our token that is not an HA dialog entry either.
   if (n) step(-n, (s) => sheetToken(s) === below && (below !== undefined || !isHaDialogState(s)));
+  settle();
 }
 
 function onPopState(e: PopStateEvent): void {
   const state = e.state ?? window.history.state;
   const token = sheetToken(state);
+  // A landing that does not match the step's target does not end the wait: afterSheetHistory then runs on the POP_WAIT_MS fallback.
   if (waits.length && waits[0](state)) waits.shift();
   const at = layers.findIndex((l) => l.token === token);
   let left: Layer[] = [];
@@ -171,11 +196,21 @@ export function leaveSheetHistory(entry: SheetEntry): void {
   }
 }
 
+/**
+ * Run `fn` once the sheet's own history steps have landed: at once when none is decided or in flight, else after the
+ * popstate of the last one (or the safety wait). Callbacks run in the order they came.
+ */
+export function afterSheetHistory(fn: () => void): void {
+  idle.push(fn);
+  settle();
+}
+
 /** Forget all bookkeeping (tests). */
 export function resetSheetHistory(): void {
   layers = [];
   queued = [];
   waits = [];
+  idle = [];
   clearTimeout(timer);
   timer = undefined;
   deciding = false;

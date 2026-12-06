@@ -129,8 +129,8 @@ function paths(obj: Record<string, unknown>, prefix = ''): string[] {
 /** Options that have no default (and so are not in defaultConfig) but exist in the config types. */
 const OPTIONAL = {
   light: ['name', 'controls.modes'],
-  tile: ['name', 'controls.modes', 'controls.presets', 'controls.sources', 'controls.sound_modes', 'thresholds', 'hours_to_show', 'size', 'icon', 'icon_type', 'primary_info', 'secondary_info', 'show_sparkline', 'hold_action', 'double_tap_action', 'icon_tap_action', 'icon_hold_action', 'icon_double_tap_action'],
-  badge: ['name', 'thresholds', 'hold_action', 'double_tap_action'],
+  tile: ['name', 'card_controls.modes', 'card_controls.presets', 'card_controls.sources', 'card_controls.sound_modes', 'thresholds', 'hours_to_show', 'size', 'icon', 'icon_type', 'primary_info', 'secondary_info', 'show_sparkline', 'hold_action', 'double_tap_action', 'icon_tap_action', 'icon_hold_action', 'icon_double_tap_action', 'card_controls'],
+  badge: ['name', 'icon', 'show_name', 'show_state', 'show_icon', 'show_entity_picture', 'color', 'thresholds', 'hold_action', 'double_tap_action'],
   room: ['title', 'area', 'entities', 'power_entity', 'domains', 'show_sensors'],
   cover: ['name'],
   fan: ['name'],
@@ -204,8 +204,9 @@ describe('docs allowed values match the code', () => {
   it('tap_action on the tile and the badge lists exactly the values the code accepts', () => {
     for (const card of ['tile', 'badge']) {
       const doc = valuesOf(source(`/cards/${card}`), 'tap_action');
-      expect([...new Set(doc)].sort(), card).toEqual([...TAP_ACTIONS].sort());
-      for (const v of doc) expect(normalizeTile({ entity: 'light.a', tap_action: v }).tap_action, `${card} ${v}`).toBe(v);
+      // `choice` is a tap of select and input_select entities only (0.7).
+      expect([...new Set(doc)].sort(), card).toEqual([...TAP_ACTIONS, 'choice'].sort());
+      for (const v of doc) expect(normalizeTile({ entity: v === 'choice' ? 'select.a' : 'light.a', tap_action: v }).tap_action, `${card} ${v}`).toBe(v);
     }
     expect(normalizeTile({ entity: 'light.a', tap_action: 'bogus' }).tap_action).toBe('sheet');
   });
@@ -268,9 +269,10 @@ describe('docs content', () => {
     for (const card of ['light', 'tile', 'badge', 'room', 'sensor', 'device', 'lock', 'alarm']) {
       const text = source(`/cards/${card}`);
       for (const m of text.matchAll(/```yaml\n([\s\S]*?)```/g)) {
-        const t = /type:\s*(\S+)/.exec(m[1])?.[1];
+        // A header example (`type: sections`) holds badges: the card type is the first `custom:` one.
+        const t = /type:\s*(custom:\S+)/.exec(m[1])?.[1];
         expect(types, `${card}: ${t}`).toContain(t);
-        for (const e of m[1].matchAll(/\b(entity|power_entity):\s*(\S+)/g)) expect(e[2], card).toMatch(e[1] === 'power_entity' ? /^light\.[a-z0-9_]+$/ : /^(light|cover|fan|media_player|sensor|binary_sensor|switch|lock|alarm_control_panel)\.[a-z0-9_]+$/);
+        for (const e of m[1].matchAll(/\b(entity|power_entity):\s*(\S+)/g)) expect(e[2], card).toMatch(e[1] === 'power_entity' ? /^light\.[a-z0-9_]+$/ : /^(light|cover|fan|media_player|sensor|binary_sensor|switch|lock|alarm_control_panel|person|vacuum|number|input_number|select|input_select|climate)\.[a-z0-9_]+$/);
       }
     }
   });
@@ -365,9 +367,19 @@ describe('docs base path', () => {
   });
 });
 
+describe('docs editor sections (0.7)', () => {
+  it('every card page says each option has a field in the visual editor, right under its editor heading', () => {
+    for (const card of ['light', 'cover', 'fan', 'media', 'sensor', 'device', 'lock', 'alarm', 'tile', 'badge', 'room']) {
+      const text = source(`/cards/${card}`);
+      const after = text.slice(text.indexOf('## Editor groups'));
+      expect(after.split('\n').slice(1, 4).join(' '), card).toContain('Every option of this card has a field in the visual editor');
+    }
+  });
+});
+
 describe('docs media', () => {
   it('has a light and a dark still for every scene of the media pipeline, and the animations', () => {
-    expect(SCENES).toEqual(['light', 'cover', 'fan', 'media', 'sensor', 'device', 'tile', 'tile-compact', 'lock', 'alarm', 'badge', 'room']);
+    expect(SCENES).toEqual(['light', 'cover', 'fan', 'media', 'sensor', 'device', 'tile', 'tile-compact', 'lock', 'alarm', 'badge', 'badge-header', 'tile-number-select', 'room']);
     for (const scene of SCENES as string[]) for (const theme of ['light', 'dark']) expect(media).toContain(`/media/${scene}-${theme}.png`);
     for (const name of Object.keys(ANIMATIONS)) {
       expect(media).toContain(`/media/${name}.webp`);

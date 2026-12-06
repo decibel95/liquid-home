@@ -56,6 +56,11 @@ export interface TileConfig extends Omit<LightCardConfig, 'type' | 'controls'> {
    * light card `modes` and `effects`, fan card `presets`, media card `sources` and `sound_modes` of the card it opens.
    */
   controls?: TileControls | SheetControls;
+  /**
+   * The card options of the card the tile opens (0.7, D-19): light `modes` and `effects`, fan `presets`, media `sources`
+   * and `sound_modes`. Wins over an object `controls` (the 0.5 place), which is still read when this is absent.
+   */
+  card_controls?: SheetControls;
   /** `compact` (56) or `default` (120); absent resolves per domain (D-9). Lock and alarm tiles are always compact (GD17). */
   size?: TileSize;
   /** A Liquid icon key or an `mdi:` name from the fixed table (P5-CHO-12 A, P5-TOK-7). */
@@ -109,6 +114,8 @@ const CARDS: Record<TileDomain, { type: string | null; normalize: (raw: RawConfi
   lock: { type: CARD_TYPES.lock, normalize: normalizeLockConfig },
   alarm: { type: CARD_TYPES.alarm, normalize: normalizeAlarmConfig },
   toggle: { type: null, normalize: passThrough },
+  number: { type: null, normalize: passThrough },
+  select: { type: null, normalize: passThrough },
 };
 
 /** The domain a config is for; a config without a valid entity reads as a light (the 0.2 tile). */
@@ -117,8 +124,8 @@ export const domainOf = (cfg: { entity?: unknown }): TileDomain => tileDomain(cf
 /** Whether the domain has a Liquid card to open in the sheet (D-13: the toggle domains run more-info instead). */
 export const hasSheetCard = (domain: TileDomain): boolean => CARDS[domain].type !== null;
 
-/** The domains whose absent `size` is `default` (D-9: they had 0.5 configs). Every other domain is compact. */
-const DEFAULT_SIZED: readonly TileDomain[] = ['light', 'cover', 'fan', 'media', 'sensor'];
+/** The domains whose absent `size` is `default` (D-9: they had 0.5 configs; number and select by P6-CHO-12 A). Every other domain is compact. */
+const DEFAULT_SIZED: readonly TileDomain[] = ['light', 'cover', 'fan', 'media', 'sensor', 'number', 'select'];
 
 /** The size a tile draws: lock and alarm always compact (GD17); else the config's size; absent per domain (D-9). */
 export function tileSize(cfg: { entity?: unknown; size?: unknown }): TileSize {
@@ -135,7 +142,10 @@ export function tileControls(cfg: { entity?: unknown; size?: unknown; controls?:
 }
 
 /** The body tap default (P5-CHO-17): the Liquid card in the sheet where the domain has one, else more-info. */
-export const defaultTap = (domain: TileDomain): TapAction => (hasSheetCard(domain) ? 'sheet' : 'more-info');
+export const defaultTap = (domain: TileDomain): TapAction | 'choice' => (domain === 'select' ? 'choice' : hasSheetCard(domain) ? 'sheet' : 'more-info');
+
+/** The hold default: a select holds into more-info (P6-CHO-11 A); every other domain has none (GD14). */
+export const defaultHold = (domain: TileDomain): 'more-info' | undefined => (domain === 'select' ? 'more-info' : undefined);
 
 /** An action value as written (string or object), or undefined when it is not one we accept. */
 export function actionValue(v: unknown): ActionValue | undefined {
@@ -143,10 +153,12 @@ export function actionValue(v: unknown): ActionValue | undefined {
   return typeof v === 'string' ? (v as ActionName) : { ...(v as ActionConfig) };
 }
 
+const isMap = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
 const pick = <T extends string>(v: unknown, list: readonly T[]): T | undefined => (list.includes(v as T) ? (v as T) : undefined);
 
 /** The 0.6 tile-only keys: read here, kept out of the sheet card's normalizer and out of its config. */
-const TILE_KEYS = ['size', 'icon', 'icon_type', 'primary_info', 'secondary_info', 'show_sparkline', ...TILE_ACTION_KEYS] as const;
+const TILE_KEYS = ['size', 'card_controls', 'icon', 'icon_type', 'primary_info', 'secondary_info', 'show_sparkline', ...TILE_ACTION_KEYS] as const;
 
 /**
  * Migrated config with every default filled in. Unknown values fall back to their default (or are dropped where the
@@ -162,8 +174,11 @@ export function normalizeConfig(raw: RawConfig): NormalizedTileConfig {
   // The tile keys stay in place through the card's normalizer, so a config keeps its key order (byte-stable prune).
   const rest: RawConfig = { ...cfg };
   const ownControls = pick(cfg.controls, TILE_CONTROLS);
+  // The card map: `card_controls` when it is a map, else a legacy object `controls` (read in place, never rewritten).
+  const hasCardControls = isMap(cfg.card_controls);
+  if (hasCardControls) rest.controls = cfg.card_controls;
+  else if (typeof cfg.controls === 'string') rest.controls = undefined; // keeps its place (byte-stable prune)
   // A string is the tile's own: the card's normalizer never sees it, but the key keeps its place (byte-stable prune).
-  if (typeof cfg.controls === 'string') rest.controls = undefined;
   const { type: _card, ...opts } = card.normalize({ ...rest, type: card.type ?? CARD_TYPES.light });
   const size = pick(cfg.size, TILE_SIZES);
   if (size) own.size = size;
@@ -190,6 +205,14 @@ export function normalizeConfig(raw: RawConfig): NormalizedTileConfig {
   // An invalid tile value the card's normalizer passed through is dropped (its default depends on domain or width).
   for (const key of TILE_KEYS) if (key !== 'tap_action' && !(key in own)) delete out[key];
   if (typeof out.controls === 'string' && !ownControls) delete out.controls;
+  if (hasCardControls) {
+    // card_controls wins: the card's normalized map moves to it and a legacy object `controls` is ignored.
+    out.card_controls = opts.controls;
+    if (ownControls) out.controls = ownControls;
+    else delete out.controls;
+  }
+  const hold = defaultHold(domain);
+  if (hold && out.hold_action === undefined) out.hold_action = hold;
   return out as NormalizedTileConfig;
 }
 
@@ -204,8 +227,10 @@ export interface TileSheetConfig extends Omit<TileConfig, 'tap_action' | 'contro
 /** The card config the tile opens as a sheet: its card options without its own keys, typed by the entity's domain. */
 export function sheetConfig(cfg: TileConfig): TileSheetConfig {
   const rest: RawConfig = { ...cfg };
+  const cardMap = isMap(cfg.card_controls) ? cfg.card_controls : isMap(cfg.controls) ? cfg.controls : undefined;
   for (const key of TILE_KEYS) delete rest[key];
-  if (typeof rest.controls === 'string') delete rest.controls;
+  delete rest.controls;
+  if (cardMap) rest.controls = cardMap;
   return { ...rest, type: CARDS[domainOf(cfg)].type ?? CARD_TYPES.light } as TileSheetConfig;
 }
 
@@ -219,8 +244,8 @@ const CONTROL_DEFAULTS: Partial<Record<TileDomain, object>> = { fan: fanDefaults
  */
 export const pruneConfig = (config: TileConfig): Partial<TileConfig> => {
   const domain = domainOf(config);
-  const base = { ...defaultConfig, tap_action: defaultTap(domain) };
+  const base = { ...defaultConfig, tap_action: defaultTap(domain), ...(defaultHold(domain) && { hold_action: defaultHold(domain) }) };
   if (domain === 'sensor') return pruneDefaults(config, { ...base, hours_to_show: sensorDefaults.hours_to_show });
   const controls = CONTROL_DEFAULTS[domain];
-  return pruneDefaults(config, controls ? { ...base, controls } : base);
+  return pruneDefaults(config, controls ? { ...base, controls, card_controls: controls } : { ...base, card_controls: base.controls });
 };

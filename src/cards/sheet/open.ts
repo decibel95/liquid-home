@@ -94,9 +94,10 @@ export function openEntitySheet(host: HTMLElement, config: EntitySheetConfig, op
  * when there is no hass to open with. Focus starts on Cancel and returns to the control that was focused when asked
  * (else `host`); `pressed`, the element core passes as the second argument of ActionHost.confirm (a touch tap leaves no
  * focus on it), takes precedence. A confirm while a card is open replaces the card view and restores it on the answer;
- * a confirm while another confirm is open resolves false at once. The promise resolves before the sheet has closed
- * (the answer closes it right after, in the same task), so a caller may navigate as soon as it has the answer: the
- * sheet's history entry is popped only a task later, and not at all once a navigation has pushed over it.
+ * a confirm while another confirm is open resolves false at once. On OK the promise resolves once the history step has
+ * landed: the page's entry for a lone confirm, the card's entry for a stacked one. So the action that follows (a
+ * more-info, a navigate, also with navigation_replace) never acts on the confirm's marker. Escape, the backdrop and
+ * removal of `host` resolve false at once (nothing runs).
  *
  *     const actionHost: ActionHost = { openSheet, toast, confirm: (opts, el) => confirmInSheet(this, opts, this._config.look, el) };
  */

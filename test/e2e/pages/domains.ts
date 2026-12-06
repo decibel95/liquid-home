@@ -25,6 +25,8 @@ import { loadBundle } from './fake-hass';
  *   light card (#group-card), above a tall spacer so the page can scroll; plus a tile of a five-member group
  *   (#big-group-tile, two rows of chips, its third member switches only on and off)
  * - lock-sheet (0.6): a lock tile (#lock-tile) and an alarm tile (#alarm-tile), both opening the sheet with the lock and alarm card
+ * - badges-icon-mix (0.7): an icon badge and the no-icon pills (a valve, a date) in three rows: Home Assistant's flex row, a row of inline hosts
+ *   inside a block and a flex row of block wrappers (as hui-badge wraps a badge)
  * `?glass=dark|light`. Calls and `location-changed` events are recorded on window.__domains.
  */
 const LONG = 'Upstairs Guest Bathroom Skylight Over The Bathtub Left Side Near The Window';
@@ -98,6 +100,10 @@ const stamp = '2026-11-18T12:00:00+00:00';
 add({ entity_id: 'lock.sheet_door', state: 'locked', attributes: { friendly_name: 'Front Door', supported_features: 1 }, last_changed: stamp, last_updated: stamp, context: { id: '', parent_id: null, user_id: null } } as { entity_id: string });
 add({ entity_id: 'alarm_control_panel.sheet_panel', state: 'disarmed', attributes: { friendly_name: 'Security', supported_features: 63, code_format: 'number', code_arm_required: true }, last_changed: stamp, last_updated: stamp, context: { id: '', parent_id: null, user_id: null } } as { entity_id: string });
 
+// 0.7: a valve and a date without an icon (the generic state badge draws the no-icon pill) and a sensor with one.
+add({ entity_id: 'valve.lh_fixture_orchard', state: 'closed', attributes: { friendly_name: 'Orchard' }, last_changed: stamp, last_updated: stamp, context: { id: '', parent_id: null, user_id: null } } as { entity_id: string });
+add({ entity_id: 'date.lh_fixture_date', state: '2026-12-06', attributes: { friendly_name: 'Date' }, last_changed: stamp, last_updated: stamp, context: { id: '', parent_id: null, user_id: null } } as { entity_id: string });
+
 const hass = {
   states,
   callWS: async () => ({ options: {} }),
@@ -143,6 +149,17 @@ try {
       for (const [entity, extra] of items) {
         const b = mount('liquid-home-badge', { entity, tap_action: 'sheet', ...extra }, row);
         b.dataset.entity = entity;
+      }
+    } else if (piece === 'badges-icon-mix') {
+      for (const kind of ['ha', 'inline', 'wrapped']) {
+        const row = document.createElement('div');
+        row.className = `badges mix-${kind}`;
+        holder.append(row);
+        for (const entity of [light.entity_id, 'valve.lh_fixture_orchard', 'sensor.long_name_sensor', 'date.lh_fixture_date']) {
+          const wrap = kind === 'wrapped' ? row.appendChild(document.createElement('div')) : row;
+          const b = mount('liquid-home-badge', { entity }, wrap);
+          b.dataset.entity = entity;
+        }
       }
     } else if (piece === 'history') {
       mount('liquid-home-tile', { entity: cover.entity_id, tap_action: 'sheet' }, holder).id = 'hist-tile';

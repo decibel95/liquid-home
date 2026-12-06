@@ -757,3 +757,18 @@ describe('RH1 round 2', () => {
     expect(so.w.pending.source).toBeNull();
   });
 });
+
+describe('failed service call log (plan 2.3.5)', () => {
+  it('logs exactly one string per failure: the error code only, no error object, no service data', async () => {
+    const { h, w } = setup(FIX.transport);
+    h.failNext();
+    w.playPause();
+    await tick(1000);
+    const calls = (console.error as unknown as { mock: { calls: unknown[][] } }).mock.calls;
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toHaveLength(1);
+    expect(calls[0][0]).toMatch(/^liquid-home: service call failed \([^)]+\)$/);
+    expect(String(calls[0][0])).not.toContain('fake failure');
+    expect(String(calls[0][0])).not.toContain('media_player');
+  });
+});

@@ -87,6 +87,8 @@ sparklines: false
 
 ## Editor groups {#device-editor}
 
+Every option of this card has a field in the visual editor, and each group below names its YAML option. The device is a plain list grouped by area, so it has no picker of Home Assistant.
+
 ### Device {#device-device}
 
 Pick the device from a list grouped by area, devices without an area last. Only devices with at least one entity are listed. Option: `device`. The name field is optional and shows the device name as a hint. Option: `name`. Three switches follow: Show diagnostic (`show_diagnostic`), Show hidden (`show_hidden`) and Sparklines (`sparklines`).

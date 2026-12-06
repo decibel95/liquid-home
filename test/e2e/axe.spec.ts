@@ -232,3 +232,108 @@ for (const glass of ['dark', 'light'] as const) {
     expect(report.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
   });
 }
+
+/**
+ * Liquid Home 0.7 (plan 2.8): the whole 0.7 badge matrix of the dev harness (the show_* switches, person, vacuum, the fault
+ * rule, the generic state badge, number and select, the scrolling header row), one scan per glass.
+ */
+for (const glass of ['dark', 'light'] as const) {
+  test(`axe: the 0.7 badge matrix on ${glass} glass has no serious or critical violation`, async ({ page }, info) => {
+    const errors = watchErrors(page);
+    await stubFavicon(page);
+    await settle(page, `/dev/?domain=matrix&glass=${glass}`);
+    const matrix = `[data-board="${glass}"]`;
+    expect(await page.locator(`${matrix} liquid-home-badge`).count(), 'badges in the matrix').toBeGreaterThanOrEqual(80);
+    for (const prefix of ['select.', 'input_select.', 'number.', 'person.', 'vacuum.', 'valve.']) {
+      expect(await page.locator(`${matrix} liquid-home-badge[data-entity^="${prefix}"]`).count(), prefix).toBeGreaterThanOrEqual(2);
+    }
+    const report = await scan(page, { scope: `0.7 badge matrix, ${glass}`, include: matrix }, info);
+    expect(errors.filter((e) => !/Lit is in dev mode/.test(e))).toEqual([]);
+    expect(report.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+  });
+}
+
+/**
+ * Liquid Home 0.7: the number steps tile, the number slider tile (default and thin bar), the select tile and its open
+ * choice list, on both glasses, on the built bundle (tiles page).
+ */
+for (const glass of ['dark', 'light'] as const) {
+  test(`axe: number and select tiles with the choice list open on ${glass} glass have no serious or critical violation`, async ({ page }, info) => {
+    const errors = watchErrors(page);
+    await stubFavicon(page);
+    await page.goto(`/test/e2e/pages/tiles.html?glass=${glass}`);
+    await page.waitForFunction(() => (window as unknown as { __tiles?: { ready: boolean } }).__tiles?.ready === true);
+    const add = (spec: Record<string, unknown>) => page.evaluate((s) => (window as unknown as { __tiles: { add(s: unknown): void } }).__tiles.add(s), spec);
+    await add({ id: 'n1', entity: 'number.temperature_setting', width: 300 });
+    await add({ id: 'n2', entity: 'number.temperature_setting', width: 300, config: { size: 'compact' } });
+    await add({ id: 'n3', entity: 'input_number.lh_fixture_comfort', width: 300, config: { controls: 'slider' } });
+    await add({ id: 'n4', entity: 'input_number.lh_fixture_comfort', width: 300, config: { size: 'compact', controls: 'slider' } });
+    await add({ id: 's1', entity: 'select.speed', width: 300 });
+    await add({ id: 's2', entity: 'input_select.lh_fixture_program', width: 300, config: { size: 'compact' } });
+    await page.waitForTimeout(500);
+    await page.locator('#s1 button.chip').click();
+    await expect(page.locator('#s1 [role="menu"]')).toBeVisible();
+    await page.waitForTimeout(600);
+    const report = await scan(page, { scope: `number and select tiles with the list open, ${glass}`, include: '#stage' }, info);
+    expect(errors).toEqual([]);
+    expect(report.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+  });
+}
+
+/**
+ * The pickers page: the entity combobox open with its rows, the multi-value picker with its chips and the icon panel open.
+ * color-contrast is left out of the page scan (the selected chip is HA's default primary fill, #03a9f4, 2.01:1 with the
+ * text colour, the same HA theme case as the editors scan above); the readability of the row text is its own test below.
+ */
+for (const kind of ['entity', 'multi', 'icon'] as const) {
+  test(`axe: the ${kind} picker open has no serious or critical violation`, async ({ page }, info) => {
+    const errors = watchErrors(page);
+    await stubFavicon(page);
+    await page.goto('/test/e2e/pages/pickers.html');
+    await page.waitForFunction(() => (window as unknown as { __pickers?: { ready: boolean } }).__pickers?.ready === true);
+    await page.evaluate((k) => {
+      const p = (window as unknown as { __pickers: { mount(kind: string, o: unknown): void } }).__pickers;
+      if (k === 'icon') p.mount('icon', { label: 'Icon' });
+      else p.mount('entity', { label: 'Entity', ...(k === 'multi' ? { multiple: true, value: ['light.lh_fixture_light_0', 'switch.lh_fixture_switch_1'] } : {}) });
+    }, kind);
+    await page.locator(`liquid-home-${kind === 'icon' ? 'icon' : 'entity'}-picker input[role="combobox"]`).first().click();
+    await page.waitForTimeout(500);
+    const report = await scan(page, { scope: `${kind} picker open`, disable: ['color-contrast'] }, info);
+    expect(errors.filter((e) => !e.includes('Home Assistant selectors are not available'))).toEqual([]);
+    expect(report.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+  });
+}
+
+/** WCAG contrast ratio of two CSS rgb() colours. */
+const ratio = (a: string, b: string): number => {
+  const lum = (c: string) => {
+    const [r, g, bl] = (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number).map((v) => {
+      const x = v / 255;
+      return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * bl!;
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+};
+
+/**
+ * The text of a picker row against the panel background, on a dark HA theme. The panel is a `popover`, whose user agent style
+ * sets `color: CanvasText`; core 0.9.0-dev.6 sets `color: var(--primary-text-color)` on the panel, so the row name is light
+ * on the dark panel whatever the page's `color-scheme` (the fixture sets none on purpose: this proves the independence).
+ */
+for (const kind of ['entity', 'icon'] as const) {
+  test(`picker panel text is readable on a dark theme (${kind}, 4.5:1)`, async ({ page }) => {
+    await stubFavicon(page);
+    await page.goto('/test/e2e/pages/pickers.html');
+    await page.waitForFunction(() => (window as unknown as { __pickers?: { ready: boolean } }).__pickers?.ready === true);
+    await page.evaluate((k) => (window as unknown as { __pickers: { mount(kind: string, o: unknown): void } }).__pickers.mount(k, { label: 'Picker' }), kind);
+    await page.locator(`liquid-home-${kind}-picker input[role="combobox"]`).first().click();
+    const text = kind === 'entity' ? '.prow .pname span:first-child' : '[role="option"][data-icon="drop"]';
+    const colours = await page.locator(`liquid-home-${kind}-picker ${text}`).first().evaluate((el) => {
+      const panel = el.closest('[data-panel]')!;
+      return { fg: getComputedStyle(el).color, bg: getComputedStyle(panel).backgroundColor };
+    });
+    expect(ratio(colours.fg, colours.bg), `${colours.fg} on ${colours.bg}`).toBeGreaterThanOrEqual(4.5);
+  });
+}

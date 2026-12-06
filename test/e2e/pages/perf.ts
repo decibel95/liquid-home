@@ -25,6 +25,12 @@ import { makeSensorsHass } from './sensor-hass';
  *   every tile (one shared ticker, D-22), ?holdcheck=1 gives the sixth light tile a hold action (the listener count control). The
  *   baseline (product=lc): 47 Liquid Climate tiles plus one dial, the same glass count. window.__perfTiles reports sparklines,
  *   streams and the helper `setChanged`.
+ * - ?page=header (0.7, plan 2.10): a header page: the light card (the dragged control) and a row of 40 badges of mixed domains (12 lights, 12 sensors,
+ *   4 numbers, 4 selects, 4 persons with a picture, 4 vacuums), the sensors and numbers getting a new state every ?live= ms (default 1000; 0: none).
+ *   The baseline (product=lc): the dial and 40 Liquid Climate badges, the same glass count. window.__perfHeader reports the badge renders by group.
+ * - ?page=choice (0.7, plan 2.10): a page of 24 select and input_select tiles and the light card (the dragged control); the spec opens and closes the
+ *   choice list on the tiles. window.__perfChoice has `tiles()`, and `listeners()` counts the live event listeners of the document (the page patches
+ *   addEventListener and removeEventListener from the start; a listener on a removed element does not count).
  * window.__perfReady is true once every card has rendered. window.__dragPath(phase) gives the pointer position on the
  * main control (the light card slider, or the dial's temperature ring) for phase 0..2pi, and window.__dragTarget
  * names what is dragged.
@@ -41,7 +47,38 @@ const w = window as unknown as {
 w.__perfReady = false;
 
 const params = new URLSearchParams(location.search);
-const pageKind = params.get('page') === 'media' ? 'media' : params.get('page') === 'sensors' ? 'sensors' : params.get('page') === 'tiles' ? 'tiles' : 'dashboard';
+const pageParam = params.get('page');
+const pageKind = pageParam === 'media' || pageParam === 'sensors' || pageParam === 'tiles' || pageParam === 'header' || pageParam === 'choice' ? pageParam : 'dashboard';
+
+// The live listener count of the choice page: every addEventListener not yet matched by a removeEventListener (same target, type, callback and capture flag).
+const liveListeners = new Map<string, WeakRef<EventTarget>>();
+/** The listeners that still matter: on the window, the document, the visual viewport, or a node (or shadow root) that is in the document. A listener on a removed element goes with it. */
+const liveCount = (): number => {
+  let n = 0;
+  for (const [k, ref] of liveListeners) {
+    const t = ref.deref();
+    if (!t) liveListeners.delete(k);
+    else if (t instanceof ShadowRoot ? t.host.isConnected : t instanceof Node ? t.isConnected : true) n++;
+  }
+  return n;
+};
+if (pageKind === 'choice') {
+  const ids = new WeakMap<object, number>();
+  let next = 1;
+  const idOf = (o: object) => ids.get(o) ?? (ids.set(o, next), next++);
+  const key = (t: EventTarget, type: string, cb: unknown, opts: unknown) => `${idOf(t)}|${type}|${typeof cb === 'function' || (cb && typeof cb === 'object') ? idOf(cb as object) : 'x'}|${typeof opts === 'boolean' ? opts : !!(opts as { capture?: boolean } | undefined)?.capture}`;
+  const add = EventTarget.prototype.addEventListener;
+  const remove = EventTarget.prototype.removeEventListener;
+  EventTarget.prototype.addEventListener = function (this: EventTarget, type: string, cb: EventListenerOrEventListenerObject | null, opts?: boolean | AddEventListenerOptions) {
+    const k = key(this, type, cb, opts);
+    if (!liveListeners.has(k) && cb && !(typeof opts === 'object' && (opts?.once || opts?.signal))) liveListeners.set(k, new WeakRef(this));
+    return add.call(this, type, cb, opts);
+  };
+  EventTarget.prototype.removeEventListener = function (this: EventTarget, type: string, cb: EventListenerOrEventListenerObject | null, opts?: boolean | EventListenerOptions) {
+    liveListeners.delete(key(this, type, cb, opts));
+    return remove.call(this, type, cb, opts);
+  };
+}
 const sensorCount = Math.min(12, Number(params.get('cards') ?? 6));
 const mediaCount = Math.min(12, Number(params.get('cards') ?? 4));
 const product = params.get('product') === 'lc' ? 'lc' : 'lh';
@@ -78,7 +115,7 @@ if (pageKind === 'sensors') {
 try {
   const hassBox = createPageHass({
     extraLights: pageKind === 'tiles' ? 24 : 12,
-    extraClimates: pageKind === 'tiles' ? 48 : pageKind === 'sensors' ? 13 : 12,
+    extraClimates: pageKind === 'tiles' ? 48 : pageKind === 'sensors' ? 13 : pageKind === 'header' ? 40 : 12,
     extraMedia: pageKind === 'media' ? 12 : 0,
     mediaArt: params.get('art') !== 'off',
     delay: Number(params.get('delay') ?? 800),
@@ -130,7 +167,99 @@ try {
     return grid;
   };
 
-  if (pageKind === 'tiles' && product === 'lc') {
+  if (pageKind === 'header' && product === 'lc') {
+    // The baseline: the dial (the dragged control) and 40 Liquid Climate badges, 41 glass elements as the Liquid Home page has.
+    mount('liquid-climate-card', { entity: hassBox.climateIds[0], ...look }, '#left');
+    hassBox.extraClimates.slice(0, 40).forEach((entity) => mount('liquid-climate-badge', { entity, ...look }, '#badges'));
+    w.__dragTarget = 'liquid-climate-card temperature ring';
+    w.__dragPath = (phase) => {
+      const svg = document.querySelector('liquid-climate-card')!.shadowRoot!.querySelector('svg[role="slider"]')!;
+      const r = svg.getBoundingClientRect();
+      const k = r.width / 400;
+      const angle = ((135 + 270 * (0.5 - 0.45 * Math.cos(phase))) * Math.PI) / 180;
+      return { x: r.left + (200 + 130 * Math.cos(angle)) * k, y: r.top + (200 + 130 * Math.sin(angle)) * k };
+    };
+  } else if (pageKind === 'header' || pageKind === 'choice') {
+    const stamp = new Date().toISOString();
+    const mk = (id: string, state: string, attributes: Record<string, unknown>): HassEntity => ({ entity_id: id, state, attributes, last_changed: stamp, last_updated: stamp, context: { id, parent_id: null, user_id: null } }) as unknown as HassEntity;
+    const AVATAR = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#5b7aa6"/><circle cx="32" cy="25" r="11" fill="#e9eef6"/></svg>')}`;
+    const extraStates: Record<string, HassEntity> = {};
+    const sensors: string[] = [];
+    const numbers: string[] = [];
+    const selects: string[] = [];
+    const lightIds = hassBox.extraLights.slice(0, 12);
+    const merged = (): HomeAssistant => ({ ...hassBox.current(), states: { ...hassBox.current().states, ...extraStates }, callWS: async () => ({ options: {} }) }) as unknown as HomeAssistant;
+    (window as unknown as { __rebuildExtra: () => HomeAssistant }).__rebuildExtra = merged;
+    const place = (tag: string, config: Record<string, unknown>, parent: string): El => {
+      const el = document.createElement(tag) as El;
+      el.setConfig({ type: `custom:${tag}`, ...config, ...look });
+      el.hass = merged();
+      document.querySelector(parent)!.append(el);
+      all.push(el);
+      return el;
+    };
+    mount('liquid-home-light-card', { entity: hassBox.ids.colourTemp, name: 'Perf light card', ...look }, '#left');
+    w.__dragTarget = 'liquid-home-light-card slider';
+    w.__dragPath = (phase) => {
+      const r = document.querySelector('liquid-home-light-card')!.shadowRoot!.querySelector('[role="slider"]')!.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height * (0.5 - 0.4 * Math.sin(phase)) };
+    };
+    if (pageKind === 'header') {
+      for (let i = 0; i < 12; i++) {
+        const id = `sensor.e2e_hdr_${i + 1}`;
+        extraStates[id] = mk(id, (12 + i).toFixed(1), { friendly_name: `Header sensor ${i + 1}`, unit_of_measurement: '°C', device_class: 'temperature' });
+        sensors.push(id);
+      }
+      for (let i = 0; i < 4; i++) {
+        const n = `number.e2e_hdr_${i + 1}`;
+        extraStates[n] = mk(n, String(20 + i), { friendly_name: `Header number ${i + 1}`, min: 0, max: 100, step: 1, unit_of_measurement: '%' });
+        numbers.push(n);
+        const sel = `select.e2e_hdr_${i + 1}`;
+        extraStates[sel] = mk(sel, 'b', { friendly_name: `Header select ${i + 1}`, options: ['a', 'b', 'c'] });
+        selects.push(sel);
+        const p = `person.e2e_hdr_${i + 1}`;
+        extraStates[p] = mk(p, 'home', { friendly_name: `Header person ${i + 1}`, entity_picture: AVATAR });
+        const v = `vacuum.e2e_hdr_${i + 1}`;
+        extraStates[v] = mk(v, 'docked', { friendly_name: `Header vacuum ${i + 1}` });
+      }
+      const renders: Record<string, number> = { light: 0, sensor: 0, number: 0, select: 0, person: 0, vacuum: 0 };
+      const badge = (entity: string, group: string, config: Record<string, unknown> = {}) => {
+        const el = place('liquid-home-badge', { entity, ...config }, '#badges');
+        const proto = Object.getPrototypeOf(el) as { updated?: (c: unknown) => void };
+        (el as unknown as { updated: (c: unknown) => void }).updated = function (this: El, changed: unknown) {
+          renders[group]!++;
+          proto.updated?.call(this, changed);
+        };
+      };
+      lightIds.forEach((id) => badge(id, 'light'));
+      sensors.forEach((id) => badge(id, 'sensor'));
+      numbers.forEach((id) => badge(id, 'number'));
+      selects.forEach((id) => badge(id, 'select'));
+      for (let i = 1; i <= 4; i++) badge(`person.e2e_hdr_${i}`, 'person', { show_entity_picture: true });
+      for (let i = 1; i <= 4; i++) badge(`vacuum.e2e_hdr_${i}`, 'vacuum');
+      // A new state for the sensors and numbers every ?live= ms (0: none); the lights, selects, persons and vacuums keep their state objects.
+      const liveMs = Number(params.get('live') ?? 1000);
+      let tick = 0;
+      if (liveMs > 0) {
+        setInterval(() => {
+          tick++;
+          sensors.forEach((id, i) => (extraStates[id] = { ...extraStates[id]!, state: (12 + i + 0.5 * Math.sin(tick / 2 + i)).toFixed(1), last_updated: new Date().toISOString() } as HassEntity));
+          numbers.forEach((id, i) => (extraStates[id] = { ...extraStates[id]!, state: String(20 + i + (tick % 5)), last_updated: new Date().toISOString() } as HassEntity));
+          const h = merged();
+          for (const el of all) el.hass = h;
+        }, liveMs);
+      }
+      (window as unknown as { __perfHeader: unknown }).__perfHeader = { badges: 40, renders: () => ({ ...renders }), ticks: () => tick, changing: sensors.length + numbers.length };
+    } else {
+      for (let i = 0; i < 24; i++) {
+        const id = i % 2 ? `input_select.e2e_choice_${i + 1}` : `select.e2e_choice_${i + 1}`;
+        extraStates[id] = mk(id, 'medium', { friendly_name: `Choice ${i + 1}`, options: ['low', 'medium', 'high', 'turbo'] });
+        selects.push(id);
+      }
+      selects.forEach((id) => place('liquid-home-tile', { entity: id, size: 'compact' }, '#tiles'));
+      (window as unknown as { __perfChoice: unknown }).__perfChoice = { tiles: () => document.querySelectorAll('liquid-home-tile').length, listeners: liveCount };
+    }
+  } else if (pageKind === 'tiles' && product === 'lc') {
     // The baseline: one dial (the dragged control) and 47 Liquid Climate tiles, 48 glass elements as the Liquid Home page has.
     const grid = tileGrid();
     mount('liquid-climate-card', { entity: hassBox.extraClimates[0], ...look }, '#left');
@@ -342,7 +471,8 @@ try {
     };
   }
 
-  if (pageKind === 'tiles' && product === 'lh') hassBox.subscribe(() => all.forEach((e) => (e.hass = (window as unknown as { __rebuildTiles?: () => HomeAssistant }).__rebuildTiles?.() ?? e.hass)));
+  if ((pageKind === 'header' || pageKind === 'choice') && product === 'lh') hassBox.subscribe(() => all.forEach((e) => (e.hass = (window as unknown as { __rebuildExtra: () => HomeAssistant }).__rebuildExtra())));
+  else if (pageKind === 'tiles' && product === 'lh') hassBox.subscribe(() => all.forEach((e) => (e.hass = (window as unknown as { __rebuildTiles?: () => HomeAssistant }).__rebuildTiles?.() ?? e.hass)));
   else if (!(pageKind === 'sensors' && product === 'lh')) hassBox.subscribe((h) => all.forEach((e) => (e.hass = h)));
   await Promise.all(all.map((e) => e.updateComplete));
   w.__perfReady = true;

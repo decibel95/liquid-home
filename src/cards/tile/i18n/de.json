@@ -30,5 +30,11 @@
   "ariaLock": "{name} Schloss",
   "ariaAlarm": "{name} Alarmzentrale",
   "sliderLabel": "Stufe von {name}",
-  "iconShow": "{name} anzeigen"
+  "iconShow": "{name} anzeigen",
+  "ariaNumber": "{name} Zahl",
+  "ariaSelect": "{name} Auswahl",
+  "stepDecrease": "{name} verringern",
+  "stepIncrease": "{name} erhöhen",
+  "optionsLabel": "Optionen für {name}",
+  "chooseOption": "{name} auswählen"
 }

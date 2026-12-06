@@ -4,7 +4,7 @@ title: Liquid Home
 
 hero:
   name: Liquid Home
-  text: Glass cards for Home Assistant lights, covers, fans, media players, sensors, devices, switches, locks and alarms
+  text: Glass cards for Home Assistant lights, covers, fans, media players, sensors, devices, switches, locks, alarms, people, vacuums, numbers and selects
   tagline: Light, cover, fan, media, sensor, device, lock and alarm cards, a tile, a badge and a room card in a liquid glass style, with a visual editor for every card.
   actions:
     - theme: brand
@@ -16,7 +16,7 @@ hero:
 
 features:
   - title: Eleven cards
-    details: Full cards for a light, a cover, a fan, a media player, a sensor, a device, a lock and an alarm panel, a tile in two sizes with a slider and your own actions, a status badge and a room card that groups the lights, covers, fans and media players of one room and shows its temperature, humidity and alerts.
+    details: Full cards for a light, a cover, a fan, a media player, a sensor, a device, a lock and an alarm panel, a tile in two sizes with a slider, steps, a choice list and your own actions, a badge for any entity and a room card that groups the lights, covers, fans and media players of one room and shows its temperature, humidity and alerts.
   - title: Drag to set
     details: One slider for brightness, position, speed or volume. Lights get white and colour modes, covers open, stop and close, fans snap to their speed steps, and media players get a position bar you can drag.
   - title: Calm service calls

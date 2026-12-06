@@ -9,7 +9,10 @@ const server = hassWith({ language: 'en', time_zone: 'server', time_format: '24'
 const sun = (id: string) => DEMO_SENSORS.find((x) => x.stateObj.entity_id === `sensor.sun_next_${id}`)!.stateObj;
 
 describe('zoneTime (D-27)', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   it('formats in the server zone with a forced hour cycle', () => {
     expect(zoneTime(server, date)).toBe('09:57');
@@ -18,7 +21,10 @@ describe('zoneTime (D-27)', () => {
   });
 
   it('passes only hourCycle, never hour12', () => {
-    const spy = vi.spyOn(Intl, 'DateTimeFormat');
+    const Real = Intl.DateTimeFormat;
+    const spy = vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(function (this: unknown, ...a: ConstructorParameters<typeof Real>) {
+      return new Real(...a);
+    } as unknown as typeof Real);
     zoneTime(server, date);
     zoneTime(hassWith({ language: 'en', time_zone: 'server', time_format: '12' }), date);
     zoneTime(hassWith({ language: 'en', time_zone: 'server', time_format: 'language' }), date);
