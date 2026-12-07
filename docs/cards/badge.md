@@ -2,8 +2,8 @@
 
 A glass pill with the icon of an entity, the name and one value, for example the brightness or the position. It shows lights, covers, fans, media players, sensors, binary sensors, switches, helpers, scripts, scenes, buttons, locks, alarm panels, people, vacuums, numbers and selects, and any other entity as a plain state badge. Type: `custom:liquid-home-badge`. It works as a view badge (Edit dashboard, Badges) and as a card in a grid. In the pickers it is called "Liquid Home badge" and it is listed in both the card picker and the badge picker.
 
-<img class="light-only" src="/media/badge-light.png" alt="The badge in light glass, as a pill and icon only" loading="lazy">
-<img class="dark-only" src="/media/badge-dark.png" alt="The badge in dark glass, as a pill and icon only" loading="lazy">
+<img class="light-only" src="/media/badge-light.png" alt="The badge in light glass, as a pill and icon only, and a third row of a person with a picture, a person away, two vacuums, a number, a select, a timer, a heater with a flame icon and a name-only pill" loading="lazy">
+<img class="dark-only" src="/media/badge-dark.png" alt="The badge in dark glass, as a pill and icon only, and a third row of a person with a picture, a person away, two vacuums, a number, a select, a timer, a heater with a flame icon and a name-only pill" loading="lazy">
 
 ```yaml
 badges:

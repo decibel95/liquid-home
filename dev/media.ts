@@ -368,7 +368,8 @@ const SCENES: Record<string, Scene> = {
     await (els[2] as unknown as { updateComplete: Promise<unknown> }).updateComplete;
   },
 
-  // The badge, mixed domains: pill and icon only.
+  // The badge, mixed domains: pill and icon only, then a third row of the 0.7 types (a person with a picture, people, vacuums,
+  // a number, a select, a generic state badge, a heater with the flame icon on the neutral tint and a name-only pill).
   badge(ctx) {
     const { ids } = ctx.harness;
     const pad = box('pad col');
@@ -380,6 +381,20 @@ const SCENES: Record<string, Scene> = {
       }
       pad.append(row);
     }
+    const row07 = box('row');
+    const more: Record<string, unknown>[] = [
+      { entity: 'person.lh_fixture_person', show_entity_picture: true },
+      { entity: 'person.lh_fixture_away' },
+      { entity: 'vacuum.lh_fixture_cleaning' },
+      { entity: 'vacuum.lh_fixture_error' },
+      { entity: 'input_number.lh_fixture_comfort' },
+      { entity: 'input_select.lh_fixture_program' },
+      { entity: 'timer.lh_fixture_timer' },
+      { entity: 'climate.lh_fixture_heater', icon: 'flame', color: 'primary' },
+      { entity: ids.dimmed, show_state: false },
+    ];
+    for (const extra of more) row07.append(card(ctx, TAGS.badge, { type: CARD_TYPES.badge, ...extra }, false, home07));
+    pad.append(row07);
     ctx.stage.append(pad);
   },
 
@@ -443,6 +458,47 @@ const SCENES: Record<string, Scene> = {
     ctx.stage.append(pad);
   },
 
+  // Number tiles: steps, a slider and steps at the default size, then the compact rows (the thin bar, the unavailable row).
+  'tile-number'(ctx) {
+    const pad = box('pad row', 2 * 360 + 14 + 88);
+    pad.style.flexWrap = 'nowrap';
+    pad.style.alignItems = 'flex-start';
+    const column = (cards: Record<string, unknown>[]) => {
+      const col = box('col', 360);
+      for (const extra of cards) col.append(card(ctx, TAGS.tile, { type: CARD_TYPES.tile, ...extra }, false, home07));
+      return col;
+    };
+    pad.append(
+      column([{ entity: 'input_number.lh_fixture_comfort' }, { entity: 'number.volume', controls: 'slider' }, { entity: 'number.temperature_setting' }]),
+      column([
+        { entity: 'input_number.lh_fixture_comfort', size: 'compact' },
+        { entity: 'number.volume', size: 'compact', controls: 'slider' },
+        { entity: 'number.lh_fixture_unavailable', size: 'compact' },
+      ]),
+    );
+    ctx.stage.append(pad);
+  },
+
+  // Select tiles: a choice chip at the default size, then the compact rows.
+  'tile-select'(ctx) {
+    const pad = box('pad row', 2 * 360 + 14 + 88);
+    pad.style.flexWrap = 'nowrap';
+    pad.style.alignItems = 'flex-start';
+    const column = (cards: Record<string, unknown>[]) => {
+      const col = box('col', 360);
+      for (const extra of cards) col.append(card(ctx, TAGS.tile, { type: CARD_TYPES.tile, ...extra }, false, home07));
+      return col;
+    };
+    pad.append(
+      column([{ entity: 'input_select.lh_fixture_program' }, { entity: 'select.speed' }]),
+      column([
+        { entity: 'input_select.lh_fixture_program', size: 'compact' },
+        { entity: 'select.speed', size: 'compact' },
+      ]),
+    );
+    ctx.stage.append(pad);
+  },
+
   // The room card with lights, covers, fans and media players from one area (domains: all four), the Kitchen player selected,
   // the temperature and humidity of the area under the title and a chip for the wet floor.
   async room(ctx) {
@@ -474,9 +530,14 @@ const SCENES: Record<string, Scene> = {
       w(444, card(ctx, TAGS.media, { type: CARD_TYPES.media, entity: KITCHEN })),
     );
     const col = box('col', 520);
-    for (const id of [ids.dimmed, COVER, FAN, KITCHEN, SENSORS.ramp]) col.append(card(ctx, TAGS.tile, { type: CARD_TYPES.tile, entity: id }));
+    for (const id of [ids.dimmed, COVER, KITCHEN, SENSORS.ramp]) col.append(card(ctx, TAGS.tile, { type: CARD_TYPES.tile, entity: id }));
+    for (const id of ['input_number.lh_fixture_comfort', 'input_select.lh_fixture_program']) col.append(card(ctx, TAGS.tile, { type: CARD_TYPES.tile, entity: id }, false, home07));
     const badges = box('row');
-    for (const id of [ids.dimmed, COVER, FAN, KITCHEN, SENSORS.battery, SENSORS.wet]) badges.append(card(ctx, TAGS.badge, { type: CARD_TYPES.badge, entity: id }));
+    const badge = (extra: Record<string, unknown>, build?: (h: Harness['hass']) => Harness['hass']) => badges.append(card(ctx, TAGS.badge, { type: CARD_TYPES.badge, ...extra }, false, build));
+    badge({ entity: 'person.lh_fixture_person', show_entity_picture: true }, home07);
+    badge({ entity: 'vacuum.lh_fixture_cleaning' }, home07);
+    badge({ entity: 'input_number.lh_fixture_comfort' }, home07);
+    for (const id of [ids.dimmed, SENSORS.battery, SENSORS.wet]) badge({ entity: id });
     col.append(badges);
     const bottom = box('row');
     bottom.style.alignItems = 'flex-start';

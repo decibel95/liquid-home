@@ -64,7 +64,7 @@ The eleven cards are in the card picker:
 | Liquid Home badge | `custom:liquid-home-badge` |
 | Liquid Home room | `custom:liquid-home-room` |
 
-The tile and badge take lights, covers, fans, media players, sensors and binary sensors, switches, input booleans, automations, scripts, scenes, buttons, input buttons, locks and alarm panels. The lock card takes one lock and the alarm card one alarm control panel. The room card takes lights, covers, fans and media players, and shows the temperature, humidity and alerts of its area. The sensor card takes one sensor or binary sensor, the device card one device. The badge is also in the badge picker (Edit dashboard, Badges). Every card has a visual editor, and the YAML works as well:
+The tile takes lights, covers, fans, media players, sensors and binary sensors, switches, input booleans, automations, scripts, scenes, buttons, input buttons, locks, alarm panels, numbers, input numbers, selects and input selects. The badge takes the same, plus people and vacuums, and any other entity as a plain state badge. The lock card takes one lock and the alarm card one alarm control panel. The room card takes lights, covers, fans and media players, and shows the temperature, humidity and alerts of its area. The sensor card takes one sensor or binary sensor, the device card one device. The badge is also in the badge picker (Edit dashboard, Badges). Every card has a visual editor, and the YAML works as well:
 
 ```yaml
 type: custom:liquid-home-light-card

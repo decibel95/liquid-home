@@ -379,7 +379,7 @@ describe('docs editor sections (0.7)', () => {
 
 describe('docs media', () => {
   it('has a light and a dark still for every scene of the media pipeline, and the animations', () => {
-    expect(SCENES).toEqual(['light', 'cover', 'fan', 'media', 'sensor', 'device', 'tile', 'tile-compact', 'lock', 'alarm', 'badge', 'badge-header', 'tile-number-select', 'room']);
+    expect(SCENES).toEqual(['light', 'cover', 'fan', 'media', 'sensor', 'device', 'tile', 'tile-compact', 'lock', 'alarm', 'badge', 'badge-header', 'tile-number-select', 'tile-number', 'tile-select', 'room']);
     for (const scene of SCENES as string[]) for (const theme of ['light', 'dark']) expect(media).toContain(`/media/${scene}-${theme}.png`);
     for (const name of Object.keys(ANIMATIONS)) {
       expect(media).toContain(`/media/${name}.webp`);

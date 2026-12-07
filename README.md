@@ -5,10 +5,10 @@ Liquid glass cards for Home Assistant lights, covers, fans, media players, senso
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/decibel95/liquid-home/main/docs/public/media/readme/hero-dark.png">
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/decibel95/liquid-home/main/docs/public/media/readme/hero-light.png">
-  <img src="https://raw.githubusercontent.com/decibel95/liquid-home/main/docs/public/media/readme/hero-light.png" alt="The Liquid Home light, cover, fan and media cards, tiles and badges with sensors, a sensor card, a device card and the room card" width="900">
+  <img src="https://raw.githubusercontent.com/decibel95/liquid-home/main/docs/public/media/readme/hero-light.png" alt="The Liquid Home light, cover, fan and media cards on top; below them tiles including a number and a select, badges including a person with a picture, a vacuum and a number, a sensor card and a device card; on the right the room card" width="900">
 </picture>
 
-<sub>Top row: light card, cover card, fan card and media card. Below: tiles and badges, sensor card, device card, and on the right the room card.</sub>
+<sub>Top row: light card, cover card, fan card and media card. Below: tiles (with a number and a select), badges (a person with a picture, a vacuum and a number), the sensor card and the device card, and on the right the room card.</sub>
 
 Requires Home Assistant 2025.1 or newer.
 
@@ -31,8 +31,10 @@ Requires Home Assistant 2025.1 or newer.
 - Sensors: the value, a line of the last 24 hours you can scrub to read a past value, and colours for thresholds and low batteries.
 - Devices: every entity of one device in sections, with the battery in the header.
 - Locks and alarms: a lock card with Open door and a code field, an alarm card with the arm modes and a keypad. The code is never stored.
-- Tile: two sizes (compact is one grid row), a slider for brightness, position and volume, plus and minus steps for numbers, a choice list for selects, your own tap, hold and double tap actions, and switches, scripts, scenes, locks and alarm panels.
-- Badge: any entity. People with their picture and zone, vacuums, number and select helpers, and every other domain as a plain state badge. Choose what the pill shows (name, state, icon, picture), pick an icon and a colour, and lay the badges out in the header of a sections view.
+- Tile: two sizes (compact is one grid row), a slider for brightness, position and volume, plus and minus steps for numbers (the slider sets numbers too, and is a thin bar on a compact tile), a choice list for selects, your own tap, hold and double tap actions, and switches, scripts, scenes, locks and alarm panels. Pick the [Row control](https://decibel95.github.io/liquid-home/cards/tile#tile-controls) (slider, steps or none) and set the options of the card the tile opens with `card_controls`.
+- Badge: any entity. People with their picture and zone, vacuums, number and select helpers, and every other domain as a plain state badge. Choose what the pill shows (name, state, icon, picture), pick an icon and a colour, and lay the badges out in the header of a sections view, where the row can [wrap or scroll sideways](https://decibel95.github.io/liquid-home/cards/badge#badge-header) (`badges_wrap: scroll`).
+- Free values: any whole number of seconds from 0 to 3600 for how long a sent value stays on screen ([`write_hold`](https://decibel95.github.io/liquid-home/cards/tile#tile-write-hold)) and any [blur](https://decibel95.github.io/liquid-home/theming#theming-blur) strength (`blur`).
+- Six languages: English, Dutch, German, French, Spanish and Italian, see [Languages](https://decibel95.github.io/liquid-home/languages).
 - Tile, badge and room card show sensors and alerts too: the room card adds its temperature and humidity under the title.
 - A visual editor for every option of every card, with searchable pickers.
 

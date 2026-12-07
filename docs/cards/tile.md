@@ -79,6 +79,9 @@ entity: cover.living_room_window
 - A `compact` tile shows the steps from 300 px wide and the value on the right from 250 px. The tap on the name opens the more-info dialog; the icon has no action of its own: a tap on the icon does what a tap on the name does.
 - Below 250 px the unit moves into the state line and the readout shows the number alone.
 
+<img class="light-only" src="/media/tile-number-light.png" alt="Number tiles in light glass: steps, a slider and steps at the default size, and compact tiles with steps, a thin bar and an unavailable number" loading="lazy">
+<img class="dark-only" src="/media/tile-number-dark.png" alt="Number tiles in dark glass: steps, a slider and steps at the default size, and compact tiles with steps, a thin bar and an unavailable number" loading="lazy">
+
 ```yaml
 type: custom:liquid-home-tile
 entity: input_number.comfort_temperature
@@ -93,6 +96,9 @@ GUI: Display tab, Row control. A range of more than 10,000 steps hides the slide
 - A `default` tile has a chip below the name with the chosen option. A tap on the chip, or on the name of a compact tile, opens the list of options as a popover. Pick one to send it; Escape closes the list. A press and hold opens more-info. The icon has no action of its own: a tap on the icon does what a tap on the chip does.
 - The tap is the `choice` action, see [Actions](#tile-actions). The list is at most 264 px high and scrolls past that, with the chosen option scrolled into view.
 - A select has no Row control: its second row is the chip.
+
+<img class="light-only" src="/media/tile-select-light.png" alt="Select tiles in light glass: a chip with the chosen option at the default size, and compact rows" loading="lazy">
+<img class="dark-only" src="/media/tile-select-dark.png" alt="Select tiles in dark glass: a chip with the chosen option at the default size, and compact rows" loading="lazy">
 
 ```yaml
 type: custom:liquid-home-tile
