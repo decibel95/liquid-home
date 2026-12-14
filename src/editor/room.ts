@@ -8,7 +8,15 @@ import { domainOf, firstAreaWithLights, roomMembers, roomTitle } from '../cards/
 import { LiquidHomeEditor } from './base';
 
 /** The domain labels of the multi-select, in display order. */
-const DOMAIN_LABELS: Record<RoomDomain, string> = { light: 'editor.lights', cover: 'editor.covers', fan: 'editor.fans', media_player: 'editor.mediaPlayers' };
+const DOMAIN_LABELS: Record<RoomDomain, string> = {
+  light: 'editor.lights',
+  cover: 'editor.covers',
+  fan: 'editor.fans',
+  media_player: 'editor.mediaPlayers',
+  climate: 'climate.editor.domainClimate',
+  water_heater: 'climate.editor.domainWaterHeater',
+  humidifier: 'climate.editor.domainHumidifier',
+};
 
 /**
  * Room editor, as the Liquid Climate cluster editor: title, the domains the room shows (lights, covers, fans, media

@@ -10,7 +10,8 @@ export const CONFIG_VERSION = 1;
 
 /**
  * Docs base for the editor help links. Page scheme: `${DOCS_URL}/cards/<card>#<card>-<section>`,
- * with <card> one of light, cover, fan, media, sensor, device, lock, alarm, tile, badge, room.
+ * with <card> one of light, cover, fan, media, sensor, device, lock, alarm, tile, badge, room, and for the climate cards
+ * climate-dial, climate-tile, climate-badge, climate-cluster (src/editor/climate-dial.ts, helpLink).
  * Public docs site on GitHub Pages; must match the URLs in .github/ISSUE_TEMPLATE/config.yml
  */
 export const DOCS_URL = 'https://decibel95.github.io/liquid-home';
@@ -63,13 +64,26 @@ export const TAGS = {
   alarm: 'liquid-home-alarm-card',
   alarmEditor: 'liquid-home-alarm-card-editor',
   sheet: 'liquid-home-sheet',
+  // The climate cards keep Liquid Climate's tags and types, so existing dashboards keep working (Liquid Home 0.8).
+  climateDial: 'liquid-climate-card',
+  climateDialEditor: 'liquid-climate-card-editor',
+  climateTile: 'liquid-climate-tile',
+  climateTileEditor: 'liquid-climate-tile-editor',
+  climateBadge: 'liquid-climate-badge',
+  climateBadgeEditor: 'liquid-climate-badge-editor',
+  climateCluster: 'liquid-climate-cluster',
+  climateClusterEditor: 'liquid-climate-cluster-editor',
+  climateSheet: 'liquid-climate-sheet',
   ...PICKER_ENTRIES,
 } as const;
 
 export type CardKey = 'light' | 'tile' | 'badge' | 'room' | 'cover' | 'fan' | 'media' | 'sensor' | 'device' | 'lock' | 'alarm';
 
+/** The climate cards; their editors are Liquid Climate's (src/editor/climate-*.ts), not on the CardKey editor base. */
+export type ClimateCardKey = 'climateDial' | 'climateTile' | 'climateBadge' | 'climateCluster';
+
 /** `type:` values users write in YAML. */
-export const CARD_TYPES: Record<CardKey, string> = {
+export const CARD_TYPES: Record<CardKey | ClimateCardKey, string> = {
   light: `custom:${TAGS.light}`,
   tile: `custom:${TAGS.tile}`,
   badge: `custom:${TAGS.badge}`,
@@ -81,4 +95,8 @@ export const CARD_TYPES: Record<CardKey, string> = {
   device: `custom:${TAGS.device}`,
   lock: `custom:${TAGS.lock}`,
   alarm: `custom:${TAGS.alarm}`,
+  climateDial: `custom:${TAGS.climateDial}`,
+  climateTile: `custom:${TAGS.climateTile}`,
+  climateBadge: `custom:${TAGS.climateBadge}`,
+  climateCluster: `custom:${TAGS.climateCluster}`,
 };

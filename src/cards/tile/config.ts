@@ -10,6 +10,7 @@ import { defaultConfig as sensorDefaults, normalizeConfig as normalizeSensorConf
 import { normalizeConfig as normalizeLockConfig } from '../lock/config';
 import { normalizeConfig as normalizeAlarmConfig } from '../alarm/config';
 import type { Threshold } from '../../sensors';
+import { normalizeConfig as normalizeClimateConfig, defaultConfig as climateDefaults } from '../../climate/config';
 import { tileDomain, type TileDomain } from './text';
 
 /** The bare tap values the 0.5 tile and badge offered (still valid as bare strings, D-28). */
@@ -102,6 +103,15 @@ export const defaultConfig = {
 const passThrough = (raw: RawConfig): RawConfig => ({ ...raw, look: withLook(raw.look && typeof raw.look === 'object' ? raw.look : undefined) });
 
 /**
+ * A climate, water heater or humidifier tile: the dial's options (sensors, controls, write delay, status entities) go
+ * through the dial's own normalizer; `look` stays the Home look (the dial fills its tint), `write_hold` stays as written.
+ */
+function normalizeClimate(raw: RawConfig): RawConfig {
+  const { look: _look, ...dial } = normalizeClimateConfig(raw);
+  return { ...dial, look: withLook(raw.look && typeof raw.look === 'object' ? raw.look : undefined) };
+}
+
+/**
  * The card each domain opens in the sheet, and that card's normalizer for the options the tile passes on. The toggle
  * domains have no Liquid card: `sheet` runs `more-info` for them (D-13), so their options only pass through.
  */
@@ -113,6 +123,7 @@ const CARDS: Record<TileDomain, { type: string | null; normalize: (raw: RawConfi
   sensor: { type: CARD_TYPES.sensor, normalize: normalizeSensorConfig },
   lock: { type: CARD_TYPES.lock, normalize: normalizeLockConfig },
   alarm: { type: CARD_TYPES.alarm, normalize: normalizeAlarmConfig },
+  climate: { type: CARD_TYPES.climateDial, normalize: normalizeClimate },
   toggle: { type: null, normalize: passThrough },
   number: { type: null, normalize: passThrough },
   select: { type: null, normalize: passThrough },
@@ -244,6 +255,10 @@ const CONTROL_DEFAULTS: Partial<Record<TileDomain, object>> = { fan: fanDefaults
  */
 export const pruneConfig = (config: TileConfig): Partial<TileConfig> => {
   const domain = domainOf(config);
+  if (domain === 'climate') {
+    const { look: _look, ...dial } = climateDefaults(String(config.entity));
+    return pruneDefaults(config, { ...defaultConfig, ...dial, look: defaultLook, tap_action: defaultTap(domain), controls: dial.controls, card_controls: dial.controls });
+  }
   const base = { ...defaultConfig, tap_action: defaultTap(domain), ...(defaultHold(domain) && { hold_action: defaultHold(domain) }) };
   if (domain === 'sensor') return pruneDefaults(config, { ...base, hours_to_show: sensorDefaults.hours_to_show });
   const controls = CONTROL_DEFAULTS[domain];

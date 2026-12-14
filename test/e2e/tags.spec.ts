@@ -7,9 +7,9 @@ const BUNDLE = '/__bundles/liquid-home.js';
 /** Every tag of the list (cards, badges, tiles, editors, sheet), the lock and alarm editors included (H7 defines them). */
 const DEFINED_TAGS = Object.values(TAGS) as string[];
 
-/** Plan 2.3 / 4.2: liquid-home.js alone defines only tags that start with `liquid-home-`. */
+/** Plan 2.3 / 4.2: liquid-home.js alone defines only tags of the list: `liquid-home-` ones, and since 0.8.0 the Liquid Climate cards under their old `liquid-climate-` tags. */
 test.describe('tags defined by liquid-home.js on its own', () => {
-  test('every defined tag starts with liquid-home- and belongs to the documented list', async ({ page }) => {
+  test('every defined tag is a liquid-home- tag or a Liquid Climate card tag, and belongs to the documented list', async ({ page }) => {
     const errors = watchErrors(page);
     await stubFavicon(page);
     await page.addInitScript(recordDefines);
@@ -20,9 +20,11 @@ test.describe('tags defined by liquid-home.js on its own', () => {
     const names = (await definesOf(page)).map((d) => d.name);
     expect(errors).toEqual([]);
     expect(names.length).toBeGreaterThan(0);
-    expect(names.filter((n) => !n.startsWith('liquid-home-'))).toEqual([]);
+    expect(names.filter((n) => !n.startsWith('liquid-home-') && !n.startsWith('liquid-climate-'))).toEqual([]);
+    const climate = Object.values(TAGS).filter((t) => t.startsWith('liquid-climate-'));
+    expect(climate).toEqual(expect.arrayContaining([TAGS.climateDial, TAGS.climateTile, TAGS.climateBadge, TAGS.climateCluster, TAGS.climateSheet, TAGS.climateDialEditor, TAGS.climateTileEditor, TAGS.climateBadgeEditor, TAGS.climateClusterEditor]));
     expect(names.filter((n) => !(Object.values(TAGS) as string[]).includes(n))).toEqual([]);
-    for (const tag of [TAGS.light, TAGS.tile, TAGS.badge, TAGS.room, TAGS.cover, TAGS.fan, TAGS.media, TAGS.sensor, TAGS.device, TAGS.lock, TAGS.alarm, TAGS.lockEditor, TAGS.alarmEditor]) expect(names, tag).toContain(tag);
+    for (const tag of [TAGS.light, TAGS.tile, TAGS.badge, TAGS.room, TAGS.cover, TAGS.fan, TAGS.media, TAGS.sensor, TAGS.device, TAGS.lock, TAGS.alarm, TAGS.lockEditor, TAGS.alarmEditor, TAGS.climateDial, TAGS.climateTile, TAGS.climateBadge, TAGS.climateCluster, TAGS.climateSheet]) expect(names, tag).toContain(tag);
     // Every tag of the list (cards, editors, sheet) is defined by the bundle, none more than once (0.5).
     for (const tag of DEFINED_TAGS) expect(names.filter((n) => n === tag), tag).toHaveLength(1);
   });

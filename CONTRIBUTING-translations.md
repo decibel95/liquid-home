@@ -3,9 +3,11 @@
 The cards ship their strings in two places, both bundled into the single `dist/liquid-home.js`, so there is nothing to fetch at runtime:
 
 - `src/i18n/locales/<language>.json`: product strings shared by all cards.
-- `src/cards/<card>/i18n/<language>.json`: strings of one card (light, tile, badge, room).
+- `src/cards/<card>/i18n/<language>.json`: strings of one card (light, tile, badge, room, and the climate cards in `climate-dial`, `climate-tile`, `climate-badge` and `climate-cluster`).
 
 Shared strings that every Liquid card needs (liquid-core) come from the library; product strings win over them, and card strings win over product strings.
+
+Polish (`pl`) is a language of the climate cards only. The other cards have no `pl.json` and show English in Polish, with Home Assistant's own words where it has them. A Polish string for a climate card goes in the `pl.json` of that card (or the product file it already lives in); the Polish words every Liquid card shares come from liquid-core, so a fix to those belongs in that library.
 
 ## Fix a string
 
@@ -15,11 +17,11 @@ and the same placeholders per key.
 
 ## Add a language
 
-1. Copy every `en.json` (the product file and the one in each card `i18n` folder) to `<code>.json` next to it, with the two letter code of the language (for example `pl.json`). Home Assistant's own language codes are used; a regional variant such as `nl-BE` falls back to `nl` by itself.
+1. Copy every `en.json` (the product file and the one in each card `i18n` folder) to `<code>.json` next to it, with the two letter code of the language (for example `pt.json`). Home Assistant's own language codes are used; a regional variant such as `nl-BE` falls back to `nl` by itself.
 2. Translate the values. Do not change the keys.
-3. Add one import line and one entry per file: `src/i18n/index.ts` (product) and `src/cards/<card>/i18n/index.ts` (each card), and the language code in `LANGUAGES`.
+3. Add one import line and one entry per file: `src/i18n/index.ts` (product) and `src/cards/<card>/i18n/index.ts` (each card), and the language code in `LANGUAGES`. (The climate cards also read the Polish files, see `CLIMATE_LANGUAGES` in `src/i18n/index.ts`.)
 4. Run `npm run typecheck`, `npm test` and `npm run build`.
-5. Look at it: `npm run dev`, then pick the language in the switcher (or open `/dev/?lang=pl`).
+5. Look at it: `npm run dev`, then pick the language in the switcher (or open `/dev/?lang=pt`).
 
 ## Guidelines
 

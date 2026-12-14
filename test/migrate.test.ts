@@ -45,7 +45,8 @@ describe('migrateConfig', () => {
   });
 
   it.each(Object.entries(CARD_TYPES))('every %s step map starts at 0 and reaches CONFIG_VERSION', async (card) => {
-    const { STEPS } = await import(`../src/cards/${card}/migrate.ts`);
+    // The folder of a card: its key in kebab case (climateDial lives in src/cards/climate-dial).
+    const { STEPS } = await import(`../src/cards/${card.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}/migrate.ts`);
     let cfg: Record<string, unknown> = { type: 'x' };
     for (let v = 0; v < CONFIG_VERSION; v++) {
       expect(typeof STEPS[v], `${card} step ${v}`).toBe('function');

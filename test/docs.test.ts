@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import anchorMap from '../docs/anchors.json';
 import docsConfig from '../docs/.vitepress/config.ts?raw';
 import hacs from '../hacs.json';
+import '../src/index';
 import { CARD_TYPES, DOCS_URL } from '../src/const';
 import { PICKER } from '../src/register';
 import { MEDIA_THROTTLE_MS, SEEK_ECHO_S, TRACK_RESTART_S, VOLUME_STEP_PERCENT } from '../src/media/writer';
@@ -17,6 +18,7 @@ import { defaultConfig as mediaCard } from '../src/cards/media/config';
 import { defaultConfig as sensor, normalizeConfig as normalizeSensor } from '../src/cards/sensor/config';
 import { defaultConfig as device } from '../src/cards/device/config';
 import { parseThresholds } from '../src/sensors';
+import { allFixtures, makeHass } from './climate/fixtures';
 // The media scripts are untyped .mjs files.
 // @ts-expect-error no declaration file
 import { SCENES } from '../scripts/media/stills.mjs';
@@ -30,6 +32,9 @@ const media = Object.keys(import.meta.glob('../docs/public/media/**/*')).map((f)
 /** The page path ("/cards/light") of a markdown source. */
 const pagePath = (file: string) => file.replace('../docs', '').replace(/\.md$/, '').replace(/\/index$/, '') || '/';
 const source = (path: string) => pages[`../docs${path === '/' ? '/index' : path}.md`];
+
+/** Every picker entry has a docs page, the four climate entries (from Liquid Climate) included. */
+const DOCUMENTED_PICKER = Object.values(PICKER);
 
 /** Heading ids outside code fences: the explicit `{#id}`. Headings without one are listed by line. */
 function headingIds(markdown: string): { ids: Set<string>; missing: number[] } {
@@ -64,7 +69,7 @@ const split = (target: string): [string, string] => {
 describe('docs anchors', () => {
   it('finds the docs pages', () => {
     expect([...ids.keys()]).toEqual(
-      expect.arrayContaining(['/', '/getting-started', '/theming', '/languages', '/troubleshooting', '/cards/light', '/cards/cover', '/cards/fan', '/cards/media', '/cards/tile', '/cards/badge', '/cards/room', '/cards/sensor', '/cards/device']),
+      expect.arrayContaining(['/', '/getting-started', '/theming', '/languages', '/troubleshooting', '/cards/light', '/cards/cover', '/cards/fan', '/cards/media', '/cards/tile', '/cards/badge', '/cards/room', '/cards/sensor', '/cards/device', '/cards/climate-dial', '/cards/climate-tile', '/cards/climate-badge', '/cards/climate-cluster', '/climate-sensors', '/climate-status-rows']),
     );
   });
 
@@ -115,6 +120,44 @@ describe('docs anchors', () => {
         expect(ids.has(path), `${file}: link to missing page ${m[1]}`).toBe(true);
         if (hash) expect(ids.get(path)!.has(hash), `${file}: link to missing heading ${m[1]}`).toBe(true);
       }
+    }
+  });
+});
+
+describe.each([
+  ['dial', 'liquid-climate-card-editor', 'custom:liquid-climate-card'],
+  ['tile', 'liquid-climate-tile-editor', 'custom:liquid-climate-tile'],
+  ['badge', 'liquid-climate-badge-editor', 'custom:liquid-climate-badge'],
+  ['cluster', 'liquid-climate-cluster-editor', 'custom:liquid-climate-cluster'],
+])('climate %s editor help links', (card, tag, type) => {
+  it('all resolve to a documented anchor', async () => {
+    const known = new Set(Object.values(anchorMap.anchors));
+    const hass = makeHass(allFixtures, '°C');
+    const ed = document.createElement(tag) as HTMLElement & Record<string, any>;
+    ed.setConfig({ type, entity: card === 'cluster' ? undefined : 'climate.keuken_airco' });
+    ed.hass = hass;
+    document.body.append(ed);
+    await ed.updateComplete;
+    // The dial shows one tab at a time: visit all of them.
+    const hrefs = new Set<string>();
+    const tabs = [...ed.shadowRoot!.querySelectorAll<HTMLElement>('[role=tab]')];
+    for (let i = 0; i < Math.max(1, tabs.length); i++) {
+      if (tabs.length) tabs[i].click();
+      for (let n = 0; n < 4; n++) {
+        await new Promise((r) => setTimeout(r, 0));
+        await ed.updateComplete;
+      }
+      for (const a of ed.shadowRoot!.querySelectorAll<HTMLAnchorElement>('a.help')) hrefs.add(a.getAttribute('href')!);
+    }
+    ed.remove();
+    expect(hrefs.size).toBeGreaterThan(2);
+    for (const href of hrefs) {
+      expect(href.startsWith(`${DOCS_URL}/`), href).toBe(true);
+      expect(href.startsWith(`${DOCS_URL}/cards/climate-${card}#`), href).toBe(true);
+      const target = href.slice(DOCS_URL.length);
+      expect(known.has(target), `${href} is not in docs/anchors.json`).toBe(true);
+      const [path, hash] = split(target);
+      expect(ids.get(path)?.has(hash), `${href} has no heading in the docs`).toBe(true);
     }
   });
 });
@@ -279,12 +322,16 @@ describe('docs content', () => {
 
   it('names the picker entries exactly as the cards register them', () => {
     const start = source('/getting-started');
-    for (const entry of Object.values(PICKER)) expect(start, entry.name).toContain(entry.name);
+    for (const entry of DOCUMENTED_PICKER) expect(start, entry.name).toContain(entry.name);
     expect(start).toContain('badge picker');
   });
 
   it('every card page links back to the picker name', () => {
-    for (const [card, entry] of Object.entries(PICKER)) expect(source(`/cards/${card}`), card).toContain(`"${entry.name}"`);
+    // The page of an entry is its documentationURL (the climate cards: /cards/climate-dial and so on).
+    for (const entry of DOCUMENTED_PICKER) {
+      const page = entry.documentationURL.slice(DOCS_URL.length);
+      expect(source(page), page).toContain(`"${entry.name}"`);
+    }
   });
 
   it('states the minimum Home Assistant version of hacs.json', () => {
@@ -300,12 +347,14 @@ describe('docs content', () => {
     expect(source('/cards/light')).toMatch(/`10`/);
   });
 
-  it('theming names the shared variables, and says --lc-tint and look.tint do not apply', () => {
+  it('theming names the shared variables, and says --lc-tint and look.tint are for the climate cards only', () => {
     const text = source('/theming');
     expect(text).toContain('`--lc-blur`');
     expect(text).toContain('`--lc-radius`');
-    expect(text).toMatch(/`--lc-tint`\s*\|\s*No effect/);
-    expect(text).toMatch(/no `look\.tint`/i);
+    expect(text).toMatch(/`--lc-tint`\s*\|[^|\n]*No effect on the Liquid Home cards/);
+    expect(text).not.toMatch(/No effect on Liquid Home cards/);
+    expect(text).toMatch(/Liquid Home cards have no `look\.tint`/);
+    expect(text).toMatch(/climate cards\]\([^)]*\) have it/);
   });
 
   it('has no em-dash or en-dash anywhere in the docs sources', () => {
@@ -349,6 +398,25 @@ describe('docs 0.6 pages', () => {
   it('has the Companion note in troubleshooting and getting started', () => {
     expect(source('/troubleshooting')).toContain('Configuration error');
     expect(source('/getting-started')).toContain('troubleshooting-companion');
+  });
+});
+
+describe('climate docs pages (0.8)', () => {
+  it('every climate page shows the picker name, its type and its stills', () => {
+    for (const [card, type] of [['dial', 'card'], ['tile', 'tile'], ['badge', 'badge'], ['cluster', 'cluster']]) {
+      const text = source(`/cards/climate-${card}`);
+      expect(text, card).toContain(`custom:liquid-climate-${type}`);
+      expect(text, card).toContain(`/media/climate-${card}-light.png`);
+      expect(text, card).toContain(`/media/climate-${card}-dark.png`);
+    }
+  });
+
+  it('the getting-started page tells how to move from Liquid Climate', () => {
+    const text = source('/getting-started');
+    expect(text).toContain('Moving from Liquid Climate');
+    expect(text).toContain('liquid-climate.js');
+    expect(text).toMatch(/first[^.]*defines the cards/);
+    expect(text).not.toContain('Next to Liquid Climate');
   });
 });
 

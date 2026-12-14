@@ -27,6 +27,16 @@ const DOCUMENTED = [
   'liquid-home-alarm-card',
   'liquid-home-alarm-card-editor',
   'liquid-home-sheet',
+  // The climate cards, their editors and sheet, with Liquid Climate's tags (Liquid Home 0.8).
+  'liquid-climate-card',
+  'liquid-climate-card-editor',
+  'liquid-climate-tile',
+  'liquid-climate-tile-editor',
+  'liquid-climate-badge',
+  'liquid-climate-badge-editor',
+  'liquid-climate-cluster',
+  'liquid-climate-cluster-editor',
+  'liquid-climate-sheet',
 ];
 
 /** The picker family the editors define once from core's PICKER_ELEMENTS (plan 2.4): not cards or editors; TAGS lists them (from PICKER_TAGS). */
@@ -55,10 +65,10 @@ const defined = define.mock.calls.map(([tag]) => tag);
 afterAll(() => define.mockRestore());
 
 describe('custom elements (plan 2.3, 4.2)', () => {
-  it('defines exactly the documented tags, each once, all prefixed liquid-home-', () => {
+  it('defines exactly the documented tags, each once, all prefixed liquid-home- or (the climate cards) liquid-climate-', () => {
     expect([...defined].sort()).toEqual([...DOCUMENTED, ...PICKERS].sort());
     expect(new Set(defined).size).toBe(defined.length);
-    for (const tag of defined) expect(tag.startsWith('liquid-home-')).toBe(true);
+    for (const tag of defined) expect(tag.startsWith('liquid-home-') || tag.startsWith('liquid-climate-')).toBe(true);
     // TAGS lists every tag the bundle defines at load, the pickers included (round 4, e2e tags.spec).
     expect(Object.values(TAGS).sort()).toEqual([...DOCUMENTED, ...PICKERS].sort());
   });
@@ -76,6 +86,10 @@ describe('custom elements (plan 2.3, 4.2)', () => {
       [TAGS.device, TAGS.deviceEditor],
       [TAGS.lock, TAGS.lockEditor],
       [TAGS.alarm, TAGS.alarmEditor],
+      [TAGS.climateDial, TAGS.climateDialEditor],
+      [TAGS.climateTile, TAGS.climateTileEditor],
+      [TAGS.climateBadge, TAGS.climateBadgeEditor],
+      [TAGS.climateCluster, TAGS.climateClusterEditor],
     ]) {
       const Card = customElements.get(card) as unknown as {
         getConfigElement(): Promise<HTMLElement>;
@@ -114,6 +128,9 @@ describe('picker entries (plan 2.3, D-16)', () => {
       'Liquid Home room',
     ]);
     expect(window.customCards![0].type).toBe('liquid-climate-card');
+    // An old liquid-climate.js loaded first keeps its dial entry (first one wins); ours adds the other climate cards.
+    expect(window.customCards!.filter((c) => c.type.startsWith('liquid-climate-')).map((c) => c.type)).toEqual([TAGS.climateDial, TAGS.climateTile, TAGS.climateBadge, TAGS.climateCluster]);
+    expect(window.customCards![0].name).toBe('Liquid Climate');
     expect(new Set(window.customCards!.map((c) => c.type)).size).toBe(window.customCards!.length);
     for (const c of ours) {
       expect(c.preview).toBe(true);
@@ -140,7 +157,7 @@ describe('picker entries (plan 2.3, D-16)', () => {
   it('the package description names every domain, as the product description does', async () => {
     const pkg = (await import('../package.json')).default as { description: string };
     const en = (await import('../src/i18n/locales/en.json')).default as { product: { description: string } };
-    expect(pkg.description).toMatch(/lights, covers, fans, media players, sensors, devices, switches, locks and alarm panels$/);
+    expect(pkg.description).toMatch(/lights, covers, fans, media players, sensors, devices, switches, locks, alarm panels, climate, water heaters and humidifiers$/);
     expect(en.product.description).toBe('Glass cards for Home Assistant lights, covers, fans, media players, sensors, devices, switches, locks and alarm panels');
   });
 
@@ -184,6 +201,23 @@ describe('picker entries (plan 2.3, D-16)', () => {
 
   it('lists the badge in the badge picker once, next to the Liquid Climate badge', () => {
     expect(window.customBadges!.map((c) => c.type)).toEqual(['liquid-climate-badge', TAGS.badge]);
+  });
+
+  it('on its own, lists the four climate cards and both badges, with their Liquid Climate names and Liquid Home docs pages', async () => {
+    window.customCards = [];
+    window.customBadges = [];
+    vi.resetModules();
+    await import('../src/register');
+    const climate = window.customCards!.filter((c) => c.type.startsWith('liquid-climate-'));
+    expect(climate.map((c) => [c.type, c.name, c.documentationURL])).toEqual([
+      [TAGS.climateDial, 'Liquid Climate', `${DOCS_URL}/cards/climate-dial`],
+      [TAGS.climateTile, 'Liquid Climate tile', `${DOCS_URL}/cards/climate-tile`],
+      [TAGS.climateBadge, 'Liquid Climate badge', `${DOCS_URL}/cards/climate-badge`],
+      [TAGS.climateCluster, 'Liquid Climate cluster', `${DOCS_URL}/cards/climate-cluster`],
+    ]);
+    for (const c of climate) expect(c.preview).toBe(true);
+    expect(window.customCards).toHaveLength(15);
+    expect(window.customBadges!.map((c) => c.type)).toEqual([TAGS.badge, TAGS.climateBadge]);
   });
 
   it('every entry text is free of em-dashes', () => {

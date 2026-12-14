@@ -126,30 +126,30 @@ describe('scripts/size.mjs', () => {
     expect(r.stdout).toMatch(/1000 bytes raw.*bytes gzip/);
   });
 
-  it('fails above 640,000 bytes raw', () => {
-    const r = run('scripts/size.mjs', file(new Uint8Array(640_001)));
+  it('fails above 885,000 bytes raw', () => {
+    const r = run('scripts/size.mjs', file(new Uint8Array(885_001)));
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain('raw 640001 > 640000');
+    expect(r.stderr).toContain('raw 885001 > 885000');
   });
 
-  it('passes exactly 640,000 bytes raw when it compresses', () => {
-    expect(run('scripts/size.mjs', file(new Uint8Array(640_000))).status).toBe(0);
+  it('passes exactly 885,000 bytes raw when it compresses', () => {
+    expect(run('scripts/size.mjs', file(new Uint8Array(885_000))).status).toBe(0);
   });
 
-  it('passes exactly 189,000 bytes gzip', () => {
-    // noise(188922) gzips to exactly 189,000 bytes
-    expect(run('scripts/size.mjs', file(noise(188_922))).status).toBe(0);
+  it('passes exactly 260,000 bytes gzip', () => {
+    // noise(259902) gzips to exactly 260,000 bytes
+    expect(run('scripts/size.mjs', file(noise(259_902))).status).toBe(0);
   });
 
-  it('fails at 189,001 bytes gzip even when raw is within budget', () => {
-    // noise(188923) gzips to exactly 189,001 bytes
-    const r = run('scripts/size.mjs', file(noise(188_923)));
+  it('fails at 260,001 bytes gzip even when raw is within budget', () => {
+    // noise(259903) gzips to exactly 260,001 bytes
+    const r = run('scripts/size.mjs', file(noise(259_903)));
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain('gzip 189001 > 189000');
+    expect(r.stderr).toContain('gzip 260001 > 260000');
   });
 
   it('prints the standing-rule message when over budget', () => {
-    expect(run('scripts/size.mjs', file(noise(189_500))).stderr).toContain('Raise the budget and record the old value');
+    expect(run('scripts/size.mjs', file(noise(260_500))).stderr).toContain('Raise the budget and record the old value');
   });
 
   it('fails when the bundle does not exist', () => {
@@ -161,16 +161,16 @@ describe('scripts/e2e/core-share.mjs budget', () => {
   const probe = (raw: number) =>
     spawnSync(
       'node',
-      ['--input-type=module', '-e', `import { reportCoreShare, MAX_CORE_RAW } from './scripts/e2e/core-share.mjs'; if (MAX_CORE_RAW !== 299000) process.exit(3); process.exit(reportCoreShare({ names: 1, raw: ${raw}, gzip: 1, rawWithLit: ${raw}, gzipWithLit: 1 }) ? 0 : 1);`],
+      ['--input-type=module', '-e', `import { reportCoreShare, MAX_CORE_RAW } from './scripts/e2e/core-share.mjs'; if (MAX_CORE_RAW !== 305000) process.exit(3); process.exit(reportCoreShare({ names: 1, raw: ${raw}, gzip: 1, rawWithLit: ${raw}, gzipWithLit: 1 }) ? 0 : 1);`],
       { encoding: 'utf8' },
     );
 
-  it('passes 299,000 bytes raw', () => {
-    expect(probe(299_000).status).toBe(0);
+  it('passes 305,000 bytes raw', () => {
+    expect(probe(305_000).status).toBe(0);
   });
 
-  it('fails 299,001 bytes raw with the standing-rule message', () => {
-    const r = probe(299_001);
+  it('fails 305,001 bytes raw with the standing-rule message', () => {
+    const r = probe(305_001);
     expect(r.status).toBe(1);
     expect(r.stderr).toContain('Raise the budget and record the old value, the new value and the reason in the phase plan and the gates file.');
   });
@@ -184,14 +184,14 @@ describe('scripts/e2e/fetch-lc.mjs pin (D-17)', () => {
       { encoding: 'utf8' },
     );
 
-  it('pins the Liquid Climate v0.13.2 release asset by sha256 and size', () => {
+  it('pins the Liquid Climate v0.15.0 release asset by sha256 and size', () => {
     const r = probe();
     expect(r.status).toBe(0);
     expect(JSON.parse(r.stdout)).toEqual([
-      'v0.13.2',
-      'https://github.com/decibel95/liquid-climate/releases/download/v0.13.2/liquid-climate.js',
-      'fdeefcf1e220088964f72806a02b8818e57b055ca529286066af6afc2a84d147',
-      358324,
+      'v0.15.0',
+      'https://github.com/decibel95/liquid-climate/releases/download/v0.15.0/liquid-climate.js',
+      'f7917180ee17c4cf12c0a33bc26b075f7d24174863f373b6fdd67cb471b45cdb',
+      424161,
     ]);
   });
 });

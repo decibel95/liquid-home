@@ -62,7 +62,8 @@ describe('a code key is dropped from every card config (plan 2.15)', () => {
       expect(raw.code, card).toBe(code);
     }
     for (const call of warn.mock.calls) expect(call.join(' ')).not.toMatch(/7{2,}\d|\d{9}/);
-  });
+    // The first test loads every card module cold (about 4 s on a busy machine): more than the 5 s default is no sign of a defect.
+  }, 30_000);
 
   it('logs exactly one fixed warning per page, without the value', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);

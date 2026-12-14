@@ -11,6 +11,10 @@ import { STEPS as SENSOR_STEPS } from './cards/sensor/migrate';
 import { STEPS as DEVICE_STEPS } from './cards/device/migrate';
 import { STEPS as LOCK_STEPS } from './cards/lock/migrate';
 import { STEPS as ALARM_STEPS } from './cards/alarm/migrate';
+import { STEPS as CLIMATE_DIAL_STEPS } from './cards/climate-dial/migrate';
+import { STEPS as CLIMATE_TILE_STEPS } from './cards/climate-tile/migrate';
+import { STEPS as CLIMATE_BADGE_STEPS } from './cards/climate-badge/migrate';
+import { STEPS as CLIMATE_CLUSTER_STEPS } from './cards/climate-cluster/migrate';
 
 export type StepMap = Record<number, (c: RawConfig) => RawConfig>;
 
@@ -27,6 +31,10 @@ const BY_TYPE: Record<string, StepMap> = {
   [CARD_TYPES.device]: DEVICE_STEPS,
   [CARD_TYPES.lock]: LOCK_STEPS,
   [CARD_TYPES.alarm]: ALARM_STEPS,
+  [CARD_TYPES.climateDial]: CLIMATE_DIAL_STEPS,
+  [CARD_TYPES.climateTile]: CLIMATE_TILE_STEPS,
+  [CARD_TYPES.climateBadge]: CLIMATE_BADGE_STEPS,
+  [CARD_TYPES.climateCluster]: CLIMATE_CLUSTER_STEPS,
 };
 
 /** Configs without a `config_version` are stamped silently (0 -> 1); unknown types only get the stamp. */

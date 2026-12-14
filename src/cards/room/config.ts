@@ -4,8 +4,11 @@ import { migrateConfig } from '../../migrate';
 
 export type RoomSource = 'area' | 'list';
 
-/** The domains a room can hold (P2-CHO-17, P3-CHO-22), in display order: lights, covers, fans, then media players. */
-export const ROOM_DOMAINS = ['light', 'cover', 'fan', 'media_player'] as const;
+/**
+ * The domains a room can hold (P2-CHO-17, P3-CHO-22), in display order: lights, covers, fans, media players, then (0.8)
+ * climates, water heaters and humidifiers, which open the climate dial.
+ */
+export const ROOM_DOMAINS = ['light', 'cover', 'fan', 'media_player', 'climate', 'water_heater', 'humidifier'] as const;
 export type RoomDomain = (typeof ROOM_DOMAINS)[number];
 /** Without `domains` a room holds lights only, exactly as a 0.2 room (no config_version bump, plan section 4). */
 export const DEFAULT_DOMAINS: RoomDomain[] = ['light'];
@@ -19,7 +22,7 @@ export interface RoomConfig {
   type: string;
   title?: string;
   source: RoomSource;
-  /** The domains this room shows (P2-CHO-17, P3-CHO-22): a subset of light, cover, fan and media_player, default light only. */
+  /** The domains this room shows (P2-CHO-17, P3-CHO-22): a subset of light, cover, fan, media_player, climate, water_heater and humidifier, default light only. */
   domains?: RoomDomain[];
   area?: string;
   /** Area rooms only: the temperature and humidity line and the alert chips (P4-CHO-19 A). Default true; only `false` is written. */
@@ -40,7 +43,7 @@ export const defaultConfig = {
 };
 
 /**
- * The `domains` option as a clean subset in display order (light, cover, fan, media_player): unknown values and repeats are dropped,
+ * The `domains` option as a clean subset in display order (light, cover, fan, media_player, climate, water_heater, humidifier): unknown values and repeats are dropped,
  * and a missing, empty or unusable list gives the default, lights only.
  */
 export function roomDomains(raw: unknown): RoomDomain[] {

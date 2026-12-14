@@ -66,6 +66,7 @@ import { hasSparkline, isUnusable, relativeTime, sensorBand, sensorDp, sensorKin
 import { isTimestampDomain, pressedAt, stateWord, toggleDomain, toggleTileParts, type TileParts } from '../../toggles';
 import { lockState, lockTileParts, needsCode } from '../../locks';
 import { alarmTileParts } from '../../alarms';
+import { climateAriaKey, climateFace } from './climate';
 import { numberParts, numberTileParts, stateNumber, type NumberParts } from '../../numbers';
 import { closeChoice, openChoice, selectParts, selectTileParts } from '../../selects';
 import { ENTITY_ERROR, percentText, statusText, tileDomain, type TileDomain } from './text';
@@ -135,6 +136,7 @@ const ARIA: Record<Exclude<TileDomain, 'toggle'>, string> = {
   sensor: 'tile.ariaSensor',
   lock: 'tile.ariaLock',
   alarm: 'tile.ariaAlarm',
+  climate: 'climate.tile.ariaTile',
 };
 const TOGGLE_ARIA: Record<string, string> = {
   switch: 'tile.ariaSwitch',
@@ -185,6 +187,8 @@ export class LiquidHomeTile extends LitElement {
   @state() private _brokenPicture?: string;
 
   private _domain: TileDomain = 'light';
+  /** The target a climate tile shows as its value (set by _climateParts, reset each render). */
+  private _climateTarget: string | null = null;
   /**
    * The product-wide writer of this entity, shared with the domain's card, the room card and the sheet: the light,
    * cover, fan or media registry by the entity's domain (a new lease when a config changes the domain).
@@ -1096,10 +1100,26 @@ export class LiquidHomeTile extends LitElement {
     return producer(hass as SensorHass, s, new Date(), { glass, name });
   }
 
+  /**
+   * A climate, water heater or humidifier (0.8): the climate tile's glyph, colour and state line, the target as the
+   * value (folded into the subline on a narrow tile). No controls: the body tap opens the dial in the sheet.
+   */
+  private _climateParts(hass: HomeAssistant, s: HassEntity | undefined, glass: Glass): TileParts {
+    const cfg = this._config!;
+    const sensor = (cfg as { temperature_sensor?: string }).temperature_sensor;
+    const face = climateFace(hass, s, glass, cfg.entity, sheetConfig(cfg) as never);
+    this._watched = sensor ? [cfg.entity, sensor] : [cfg.entity];
+    this._climateTarget = face.target;
+    // A default tile has no value on the right: the target goes into its subline.
+    const sub = face.target && tileSize(cfg) !== 'compact' ? `${face.sub}, ${face.target}` : face.sub;
+    return { glyph: face.glyph, tint: face.tint, icon: { button: false, label: '', disabled: false }, unavailable: face.unavailable, sub, steps: null };
+  }
+
   /** The value of a compact tile (P5-TOK-3): brightness, position or fan speed (folds), media volume (from 250 px only). */
   private _value(p: TileParts): Value | null {
     // A number tile without steps or bar: the value on the right from 250 px (P6-CHO-18 A); below it the subline has it.
     if (this._domain === 'number') return this._nvRight ? { text: this._nvRight, fold: false } : null;
+    if (this._domain === 'climate') return this._climateTarget ? { text: this._climateTarget, fold: true } : null;
     if (this._domain !== 'light' && this._domain !== 'cover' && this._domain !== 'fan' && this._domain !== 'media') return null;
     const text = p.steps && p.steps.readout !== 'none' ? p.steps.value : null;
     return text ? { text, fold: this._domain !== 'media' } : null;
@@ -1216,7 +1236,10 @@ export class LiquidHomeTile extends LitElement {
     this._nvReadout = null;
     this._nvUnitSr = '';
     this._bodyLabel = undefined;
+    this._climateTarget = null;
     switch (this._domain) {
+      case 'climate':
+        return this._climateParts(hass, s, glass);
       case 'sensor':
         return this._sensorParts(hass, s, name, glass);
       case 'media':
@@ -1379,7 +1402,7 @@ export class LiquidHomeTile extends LitElement {
     // A default tile with nothing for row 2 (the toggle domains, a binary sensor) draws its head centred (TilesDark dH).
     const single = !compact && row2Content === nothing;
     const row2 = compact || single ? nothing : html`<div class="r2">${row2Content}</div>`;
-    const ariaKey = this._domain === 'toggle' ? TOGGLE_ARIA[cfg.entity.split('.')[0]] : ARIA[this._domain];
+    const ariaKey = this._domain === 'toggle' ? TOGGLE_ARIA[cfg.entity.split('.')[0]] : this._domain === 'climate' ? climateAriaKey(s, cfg.entity) : ARIA[this._domain];
     const cls = `tile rim g-${glass} ${size}${single ? ' single' : ''}${motion}${thin ? ' slider' : ''}${compact && steps ? ' has-steps' : ''}${!compact && steps && this._domain === 'number' ? ' nsteps' : ''}${iconType === 'none' ? ' no-icon' : ''}`;
 
     return html`

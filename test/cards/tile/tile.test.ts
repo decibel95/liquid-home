@@ -314,7 +314,7 @@ describe('tile config and Lovelace API', () => {
 
   it('rejects anything but a light entity', () => {
     const tile = document.createElement('liquid-home-tile') as AnyEl;
-    expect(() => tile.setConfig({ entity: 'climate.x' })).toThrow('Choose a light entity');
+    expect(() => tile.setConfig({ entity: 'person.x' })).toThrow('Choose a light entity');
     expect(() => tile.setConfig({})).toThrow();
   });
 

@@ -12,10 +12,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const LC_VERSION = 'v0.13.2';
+export const LC_VERSION = 'v0.15.0';
 export const LC_URL = `https://github.com/decibel95/liquid-climate/releases/download/${LC_VERSION}/liquid-climate.js`;
-export const LC_SHA256 = 'fdeefcf1e220088964f72806a02b8818e57b055ca529286066af6afc2a84d147';
-export const LC_BYTES = 358324;
+export const LC_SHA256 = 'f7917180ee17c4cf12c0a33bc26b075f7d24174863f373b6fdd67cb471b45cdb';
+export const LC_BYTES = 424161;
 
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 

@@ -5,7 +5,7 @@
 Symptoms: "Custom element doesn't exist: liquid-home-light-card", or an empty box where the card should be.
 
 1. Check the resource. Settings, Dashboards, three dots, Resources. There must be an entry for `/local/liquid-home/liquid-home.js` (the Marketplace adds `/local/community/liquid-home/liquid-home.js`, and HACS adds its own path) of type JavaScript module.
-2. Check the card type. The eleven types are `custom:liquid-home-light-card`, `custom:liquid-home-cover-card`, `custom:liquid-home-fan-card`, `custom:liquid-home-media-card`, `custom:liquid-home-sensor-card`, `custom:liquid-home-device-card`, `custom:liquid-home-lock-card`, `custom:liquid-home-alarm-card`, `custom:liquid-home-tile`, `custom:liquid-home-badge` and `custom:liquid-home-room`.
+2. Check the card type. The fifteen types are `custom:liquid-home-light-card`, `custom:liquid-home-cover-card`, `custom:liquid-home-fan-card`, `custom:liquid-home-media-card`, `custom:liquid-home-sensor-card`, `custom:liquid-home-device-card`, `custom:liquid-home-lock-card`, `custom:liquid-home-alarm-card`, `custom:liquid-home-tile`, `custom:liquid-home-badge` and `custom:liquid-home-room`, and the four climate cards `custom:liquid-climate-card`, `custom:liquid-climate-tile`, `custom:liquid-climate-badge` and `custom:liquid-climate-cluster`.
 3. Hard refresh the browser (Ctrl+F5, or Cmd+Shift+R). Home Assistant caches `/local/` files for a long time: after you replace the file, add a version to the URL, for example `/local/liquid-home/liquid-home.js?v=0.7.0`. The font file picks up the same version.
 4. Open the browser console. A load error there names the cause.
 5. Check the Home Assistant version. Liquid Home needs 2025.1.0 or newer.
@@ -18,6 +18,10 @@ After an update, the Home Assistant Companion app on Android can keep the old fi
 1. Close the app completely (swipe it away from the recent apps).
 2. Open it again and clear the app's frontend cache in its settings (menu names differ per app version).
 3. If the card is still wrong, hard refresh any wall tablet or browser as well, see [The card does not show](#troubleshooting-not-showing).
+
+## Two resources, or an old Liquid Climate {#troubleshooting-two-resources}
+
+The climate cards moved from Liquid Climate into Liquid Home 0.8. If the old `liquid-climate.js` resource is still on your dashboards next to `liquid-home.js`, nothing breaks: whichever file loads first defines the card and the other one leaves it alone, without errors. You then run the older code for the climate cards until you remove the old resource, see [Moving from Liquid Climate](/getting-started#moving-from-climate).
 
 ## The page feels slow {#troubleshooting-slow}
 
@@ -60,9 +64,52 @@ Newer Home Assistant (2026.4 and newer) sends the name of an entity without the 
 
 In the badge row of Home Assistant a name that does not fit is cut short with an ellipsis. Set a shorter `name` on the badge.
 
+## A climate sensor is not detected {#troubleshooting-climate-sensor}
+
+The climate cards show a sensor only when they can settle the role with certainty. When two entities compete, or nothing matches, the role stays empty. The card never guesses.
+
+1. Open the card editor, Sensors tab. It shows what was found per role, and from which device.
+2. If the editor says detection is limited, you are not an administrator. Roles that cannot be settled stay empty.
+3. Check the device family. Sensors must sit on the climate device, or on a device linked to it with `via_device_id`. Check the sensor's device in Home Assistant.
+4. Set the sensor yourself, in the editor with **Change**, or in YAML:
+
+```yaml
+sensors:
+  humidity: sensor.living_room_humidity
+  outdoor: sensor.living_room_outdoor_temperature
+```
+
+See [Climate sensors](/climate-sensors) for the rules per role.
+
+## Radiator valves {#troubleshooting-radiator-valves}
+
+- **The valve opening, battery or window contact does not show.** The card uses a role only when exactly one entity on the climate device qualifies. A battery shows only when it is low. For the others, open the editor, Sensors tab, and check what was found, or set `sensors.valve`, `sensors.battery` or `sensors.window` to an entity id. Without administrator rights the editor cannot read `unique_id`, so a Zigbee2MQTT `Pi heating demand` sensor must be set by hand.
+- **A generic thermostat or Better Thermostat has no sensors.** They have no device of their own with extra entities (or none that qualify). Set the roles in YAML, or leave them out. Everything else works.
+- **The target jumps back after a change.** A battery valve can take a minute to report the new target. Raise `write_hold` to 30 or 60 seconds, see [show sent value for](/cards/climate-dial#climate-dial-write-hold).
+- **Every change is slow to apply.** The card waits `write_delay` seconds (default 1.5) after the last change. For local devices (Zigbee, Z-Wave, Thread) set it to `0` or `1`, see [write delay](/cards/climate-dial#climate-dial-write-delay). Keep it higher for cloud integrations, which limit the calls.
+- **The dial says Idle, not Heating.** The header follows `hvac_action`, which is what the valve reports: idle means the valve is not heating, usually because it reached its target.
+- **The window contact does not pause the dial or the tile.** Only the climate badge and the climate cluster have a Paused state.
+
+## Cloud limit reached {#troubleshooting-cloud-limit}
+
+Daikin Onecta is a cloud integration with about 200 API calls per day per account. Every write costs budget. Once the budget is used up, the cloud stops accepting calls until the limit resets.
+
+- The cloud limit sensor shows the calls left. It is marked as a warning below 30. On the cluster, the header shows the lowest count of all rooms, since units on one account share the budget.
+- `write_delay` collects changes (default 1.5 seconds) and sends the minimum number of service calls, so one drag is one call. Raise it to 3 seconds to save more calls. See [write delay](/cards/climate-dial#climate-dial-write-delay).
+- The climate dial, tile, badge and cluster share one write queue per entity.
+- Status row menus write only when you pick a value.
+
+## Copy diagnostics {#troubleshooting-copy-diagnostics}
+
+All four climate editors (dial, tile, badge and cluster) have a **Copy diagnostics** button in their footer. It copies JSON with the card and Home Assistant versions, the language, the browser and the dark mode setting, the card config (without defaults, and without anything that looks like a token, password or key), how each sensor role was resolved (detected, set by you or hidden) and what the climate entity supports (modes, fan, swing and preset options, temperature range and step, unit). For a cluster it lists every room. Entity states, temperatures, history, users and location are not included, and neither are entity and device names from Home Assistant. Names you set in the card config (`name`, `title`) are.
+
+The button reads Copied when it worked and Copy failed when the browser blocked the clipboard. Then try again from a page served over HTTPS, or copy the config from the YAML editor by hand.
+
+Paste the result into a bug report. Check it first for anything private: it holds your entity ids.
+
 ## Report a problem {#troubleshooting-report}
 
-Open an issue at [GitHub](https://github.com/decibel95/liquid-home/issues) and include the card version and your card config.
+Open an issue at [GitHub](https://github.com/decibel95/liquid-home/issues) and include the card version and your card config. For a climate card, include the copied diagnostics, see [Copy diagnostics](#troubleshooting-copy-diagnostics).
 
 ## Development {#development}
 

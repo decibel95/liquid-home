@@ -38,6 +38,10 @@ const SHEET_CARDS: Readonly<Record<string, string>> = {
   binary_sensor: TAGS.sensor,
   lock: TAGS.lock,
   alarm_control_panel: TAGS.alarm,
+  // The climate dial hosts a climate, a water heater and a humidifier (Liquid Home 0.8).
+  climate: TAGS.climateDial,
+  water_heater: TAGS.climateDial,
+  humidifier: TAGS.climateDial,
 };
 
 /**
@@ -71,7 +75,8 @@ export const pageHass = (): HomeAssistant | undefined => (document.querySelector
 const asSheetConfig = (config: LightCardConfig): LightCardConfig & SheetConfig => ({
   ...config,
   look: { ...defaultLook, ...(config.look ?? {}) },
-  historyEntityId: config.entity,
+  // The climate dial has its own History button (show_history), so the sheet header adds none.
+  historyEntityId: sheetCardTag(config.entity) === TAGS.climateDial ? undefined : config.entity,
 });
 
 /**
@@ -117,6 +122,11 @@ export class LiquidHomeSheet extends LiquidSheetBase<LightCardConfig & SheetConf
     // more-info or toast request is passed on to it (BH-D 1).
     this.addEventListener('hass-more-info', this._forward);
     this.addEventListener('hass-notification', this._forward);
+    // The climate dial leaves the page through its own History button: close now, before it navigates.
+    this.addEventListener('liquid-climate-close', (e) => {
+      e.stopPropagation();
+      this.close();
+    });
   }
 
   /**

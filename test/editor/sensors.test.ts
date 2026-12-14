@@ -79,12 +79,15 @@ const rules = (el: AnyEl) => $$(el, '[data-rule]');
 const helpLinks = (el: AnyEl) => $$(el, 'a.help').map((a) => a.getAttribute('href')!);
 
 describe('EntityDomain (D-20, 0.6 plan 2.5 to 2.7)', () => {
-  it('the picker domains: the room four, sensor and binary_sensor, the seven toggle domains, lock and alarm panel', () => {
+  it('the picker domains: the room seven, sensor and binary_sensor, the seven toggle domains, lock and alarm panel', () => {
     expect(ENTITY_DOMAINS).toEqual([
       'light',
       'cover',
       'fan',
       'media_player',
+      'climate',
+      'water_heater',
+      'humidifier',
       'sensor',
       'binary_sensor',
       'switch',
@@ -101,9 +104,9 @@ describe('EntityDomain (D-20, 0.6 plan 2.5 to 2.7)', () => {
       'select',
       'input_select',
     ]);
-    const ids = ['light.a', 'cover.a', 'fan.a', 'media_player.a', 'sensor.a', 'binary_sensor.a', 'switch.a', 'input_boolean.a', 'automation.a', 'script.a', 'button.a', 'input_button.a', 'scene.a', 'lock.a', 'alarm_control_panel.a', 'number.a', 'input_number.a', 'select.a', 'input_select.a'];
+    const ids = ['light.a', 'cover.a', 'fan.a', 'media_player.a', 'climate.a', 'water_heater.a', 'humidifier.a', 'sensor.a', 'binary_sensor.a', 'switch.a', 'input_boolean.a', 'automation.a', 'script.a', 'button.a', 'input_button.a', 'scene.a', 'lock.a', 'alarm_control_panel.a', 'number.a', 'input_number.a', 'select.a', 'input_select.a'];
     expect(ids.map(entityDomainOf)).toEqual(ENTITY_DOMAINS);
-    expect(['sensor.a.b', 'climate.a', 'lock.A', 7, undefined].map(entityDomainOf)).toEqual([undefined, undefined, undefined, undefined, undefined]);
+    expect(['sensor.a.b', 'vacuum.a', 'lock.A', 7, undefined].map(entityDomainOf)).toEqual([undefined, undefined, undefined, undefined, undefined]);
   });
 });
 

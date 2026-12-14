@@ -1,0 +1,37 @@
+name: Mutation
+# Runs on pushes to GitHub main that touch mutated code or tests, or by hand.
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'test/**', 'stryker.config.json', 'vite.config.ts', 'tsconfig.json', 'package.json', 'package-lock.json', '.github/workflows/mutation.yml']
+  workflow_dispatch:
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  mutation:
+    # Does nothing if a private forge runner ever picks this up: only the repository on GitHub runs it.
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    # A full run takes about 5 hours locally at concurrency 2: 161 minutes before the Liquid Climate logic (15 entries, 21 files, about 2825 mutants) joined the scope, plus about 135 minutes for it. 350 minutes stays under the 360 minute job limit.
+    timeout-minutes: 350
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 'lts/*'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run mutation
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: mutation-report
+          path: reports/mutation/
+          if-no-files-found: warn
+          retention-days: 30

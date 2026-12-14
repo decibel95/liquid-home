@@ -1,0 +1,10 @@
+{
+  "ariaTile": "Climat {name}",
+  "power": "Marche/arrêt, {name}",
+  "insideSub": "{word}, {temp} à l'intérieur",
+  "rangeAria": "Plage cible {range} {unit}, ouvrir les commandes",
+  "currentSub": "{word}, {temp} actuellement",
+  "ariaWaterHeater": "Chauffe-eau {name}",
+  "ariaHumidifier": "Humidificateur {name}",
+  "ariaDehumidifier": "Déshumidificateur {name}"
+}

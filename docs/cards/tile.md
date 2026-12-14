@@ -7,6 +7,8 @@ A glass row for one light, cover, fan, media player, sensor, binary sensor, swit
 
 The tiles above are `size: compact`.
 
+A climate, water heater or humidifier entity works on a tile too: it opens the [climate dial](/cards/climate-dial) in the sheet. The [climate tile](/cards/climate-tile) is the tile made for these entities, with power and target steppers. On a climate tile the icon is not a button, so `icon_tap_action`, `icon_hold_action` and `icon_double_tap_action` do nothing. A tap on the body opens the dial.
+
 <img class="light-only" src="/media/tile-light.png" alt="The tile in light glass" loading="lazy">
 <img class="dark-only" src="/media/tile-dark.png" alt="The tile in dark glass" loading="lazy">
 

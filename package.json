@@ -1,7 +1,7 @@
 {
   "name": "liquid-home",
-  "version": "0.7.0",
-  "description": "Liquid Home: glass light, cover, fan, media, sensor, device, lock and alarm cards, tile, badge and room card for Home Assistant lights, covers, fans, media players, sensors, devices, switches, locks and alarm panels",
+  "version": "0.8.0",
+  "description": "Liquid Home: glass light, cover, fan, media, sensor, device, lock and alarm cards, tile, badge and room card, and climate, water heater and humidifier cards, for Home Assistant lights, covers, fans, media players, sensors, devices, switches, locks, alarm panels, climate, water heaters and humidifiers",
   "license": "MIT",
   "type": "module",
   "private": true,
@@ -24,14 +24,19 @@
     "docs:preview": "vitepress preview docs",
     "docs:typecheck": "tsc --noEmit -p docs/.vitepress",
     "media": "node scripts/media/run.mjs",
-    "e2e": "playwright test -c test/e2e/playwright.config.ts"
+    "pixel": "node scripts/pixel/run.mjs check",
+    "pixel:update": "node scripts/pixel/run.mjs update",
+    "e2e": "playwright test -c test/e2e/playwright.config.ts",
+    "mutation": "stryker run"
   },
   "dependencies": {
-    "@decibel95/liquid-core": "0.9.0",
+    "@decibel95/liquid-core": "0.10.0",
     "lit": "3.2.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
     "@types/node": "26.6.6",
     "ffmpeg-static": "5.3.0",
     "happy-dom": "21.0.4",

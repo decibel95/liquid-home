@@ -41,6 +41,7 @@ import { isUnusable, sensorBand, sensorKind, type SensorHass, type Threshold } f
 import { ENTITY_ERROR, tileDomain, valueText, type TileDomain } from '../tile/text';
 import { bandTint, RelativeTicker, sensorValueText, shownTimestamp } from '../tile/sensor';
 import { hasSheetCard } from '../tile/config';
+import { climateBadgeValue, climateFace } from '../tile/climate';
 import { actionHost, moreInfo } from '../tile/host';
 import { isTimestampDomain, pressedAt, toggleDomain, toggleTileParts, type PartsHass, type TilePartsProducer } from '../../toggles';
 import { lockTileParts, needsCode } from '../../locks';
@@ -102,7 +103,7 @@ export function badgeState(
 }
 
 /** The domains the 0.6 badge drew: their glyph changes only through the card `icon` (the 0.6 look stays pixel for pixel). */
-const LEGACY_DOMAINS: ReadonlySet<TileDomain> = new Set<TileDomain>(['light', 'cover', 'fan', 'media', 'sensor', 'toggle', 'lock', 'alarm']);
+const LEGACY_DOMAINS: ReadonlySet<TileDomain> = new Set<TileDomain>(['light', 'cover', 'fan', 'media', 'sensor', 'toggle', 'lock', 'alarm', 'climate']);
 
 /** The glyph of the card `icon` (a Liquid key or a mapped `mdi:` name), or undefined when it is unset or unknown. */
 const cardIcon = (icon: string | undefined): string | undefined => {
@@ -148,6 +149,13 @@ function domainState(hass: HomeAssistant, s: HassEntity | undefined, glass: Glas
     const tint = s ? p.tint : null;
     const kind: BadgeKind = p.unavailable || !s ? 'unavailable' : tint ? 'on' : 'off';
     return { kind, value: s ? p.sub : t(hass, 'core.unavailable'), color: tint ?? offColour(glass), glyph: p.glyph, roundTint: tint !== null, bandMotion: true };
+  }
+  if (domain === 'climate') {
+    // The climate badge's words and colours (0.8): the current figure, in the mode colour while the entity runs.
+    const face = climateFace(hass, s, glass, entity!);
+    const kind: BadgeKind = face.unavailable ? 'unavailable' : face.tint ? 'on' : 'off';
+    const value = !s ? t(hass, 'core.unavailable') : face.unavailable ? t(hass, 'core.unavailable') : climateBadgeValue(hass, s, face);
+    return { kind, value, color: face.tint ?? offColour(glass), glyph: face.glyph, roundTint: kind === 'on', bandMotion: true };
   }
   if (domain === 'number') return producerState(hass, s, glass, entity, numberBadgeParts, options);
   if (domain === 'select') {

@@ -1,15 +1,15 @@
 # Theming {#theming}
 
-All eleven cards use the same glass and the same theme variables as [Liquid Climate](https://decibel95.github.io/liquid-climate). One theme setting moves both products together. card-mod is not required.
+All fifteen cards, the eleven Liquid Home cards and the four climate cards, use the same glass and the same theme variables. One theme setting moves them all together. card-mod is not required.
 
 ## Look options {#theming-look}
 
-Set on every Liquid Home card under `look`:
+Set on every card under `look`:
 
 | Option | Default | Description |
 |--------|---------|-------------|
 | `glass` | `theme` | `theme` picks dark glass when Home Assistant is in dark mode, or when the theme has a dark background colour, and light glass otherwise. `dark` or `light` forces one |
-| `blur` | `30` | Backdrop blur in px. `0` turns the blur off |
+| `blur` | `30` | Backdrop blur in px. `0` turns the blur off (the climate editors offer presets 8, 30 and 60) |
 | `motion` | `rich` | `rich`, `subtle` or `minimal` |
 
 ```yaml
@@ -21,7 +21,7 @@ look:
   motion: subtle
 ```
 
-There is no `look.tint`. Liquid Home cards draw no mode tint on the glass, so the option does not exist.
+The Liquid Home cards have no `look.tint`: they draw no mode tint on the glass, so the option does not exist. The four [climate cards](/cards/climate-dial) have it: `look.tint` is the opacity of the mode tint, 0 to 0.3 (default `0.09`). The climate tile, badge and cluster pass it to the dial sheet they open and draw no tint themselves.
 
 ## Light and dark {#theming-glass}
 
@@ -50,13 +50,13 @@ The blur costs rendering time on slow devices. `look.blur: 0` turns it off. See 
 
 ## CSS variables {#theming-variables}
 
-Set these in your Home Assistant theme (or on a card with card-mod). They are the `--lc-*` names Liquid Climate reads, so one theme styles both products:
+Set these in your Home Assistant theme (or on a card with card-mod). One theme styles every card:
 
 | Variable | Effect |
 |----------|--------|
-| `--lc-blur` | Backdrop blur, for example `30px`, overrides `look.blur` |
-| `--lc-radius` | Card corner radius. Defaults: light card `40px`, tile `26px`, room card `36px`. The sensor and device cards use the same radius as the light card. The badge does not use it |
-| `--lc-tint` | No effect on Liquid Home cards. It still tints Liquid Climate's dial |
+| `--lc-blur` | Backdrop blur, for example `30px`, overrides `look.blur`. Applies to all fifteen cards |
+| `--lc-radius` | Card corner radius. Defaults: light card `40px`, tile `26px`, room card `36px`. The sensor and device cards use the same radius as the light card. The badge does not use it. The climate dial uses `40px`, the climate tile `26px` and the climate cluster `36px` |
+| `--lc-tint` | Mode tint of the climate dial and its sheet, overrides `look.tint`. No effect on the Liquid Home cards |
 
 A theme example:
 
@@ -67,3 +67,32 @@ my-glass-theme:
 ```
 
 Home Assistant turns each theme key into a CSS variable with the `--` prefix, so `lc-radius` becomes `--lc-radius`.
+
+## Mode colours of the climate cards {#theming-climate-colours}
+
+On the climate cards the mode colours sit only on the setpoint arc, the knob and the active mode (and the tile, badge and cluster icons). They are fixed tokens in the cards, not theme variables:
+
+| Token | Colour | Used for |
+|-------|--------|----------|
+| `heat` | `#ff9447` | Heat, and a water heater in any mode but off |
+| `cool` | `#5ab0ff` | Cool, and a humidifier (also one without a `device_class`) |
+| `heat_cool`, `auto` | `#a99cff` | Auto |
+| `dry` | `#40d3c8` | Dry, and a humidifier with `device_class: dehumidifier` |
+| `fan_only` | `#d5dce6` | Fan |
+
+Both glass bases are opaque enough to keep text above 4.5:1 contrast on any backdrop. `prefers-reduced-motion` always turns the particle and spin animations off, and the tile flame, badge dot and sheet animations with them. `motion: minimal` stops the tile flame and the badge dot, and the cluster fan ring.
+
+## Home Assistant variables the climate cards follow {#theming-climate-ha}
+
+The climate cards read these Home Assistant variables, so a theme changes them too:
+
+| Variable | Used for |
+|----------|----------|
+| `--primary-text-color`, `--secondary-text-color` | Editor text |
+| `--primary-color` | Editor accents and focus rings |
+| `--divider-color` | Editor dividers |
+| `--card-background-color` | Editor surfaces |
+| `--ha-badge-size`, `--ha-badge-border-radius`, `--ha-badge-icon-size`, `--ha-badge-font-size` | Climate badge size |
+| `--ha-font-size-xs`, `--ha-font-size-s`, `--ha-font-weight-medium`, `--ha-line-height-condensed`, `--ha-space-2` | Climate badge type and spacing |
+
+The card faces themselves are drawn from the `look` options and the dark or light mode of Home Assistant. Other `--lc-*` variables exist inside the cards. They are internal and can change between releases.

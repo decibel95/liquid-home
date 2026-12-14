@@ -4,6 +4,7 @@ import { colourOf, COLOUR_MODES, lightView, membersOn, neutralColour, type Glass
 import { coverColour, coverGlyph, coverSub, coverTileSub, hasPositionBit, isCoverActive, isCoverUnavailable, positionOf } from '../../covers';
 import { fanColour, fanReadout, fanSub, fanView, type FanPatch, type FanView } from '../../fans';
 import { isMediaLit, mediaStateWord, mediaTileSub, mediaView, type MediaPending, type MediaView } from '../../media';
+import { climateFace } from '../tile/climate';
 import type { RoomMember } from './members';
 
 type Hass = Pick<HomeAssistant, 'states'> & { language?: string; locale?: { language?: string } };
@@ -48,8 +49,19 @@ export interface MediaMemberView extends TileView {
   stateWord: string;
 }
 
+/** A climate, water heater or humidifier member (0.8): the room tile shows the current figure and the state word; it has no strip controls, the sheet is the dial. */
+export interface ClimateMemberView extends TileView {
+  domain: 'climate';
+  /** The mode glyph (an ICONS path): it follows the mode, so it is not a fixed key. */
+  path: string;
+  /** The target ("22°"), or null when the mode has none. */
+  target: string | null;
+  /** The entity reports a current figure; without one `value` is the "--" placeholder the tile draws. */
+  hasFigure: boolean;
+}
+
 /** One member of any domain. */
-export type RoomView = MemberView | CoverMemberView | FanMemberView | MediaMemberView;
+export type RoomView = MemberView | CoverMemberView | FanMemberView | MediaMemberView | ClimateMemberView;
 
 /** What a room tile and the strip show for one light: the shared light view plus the room card's texts. */
 export interface MemberView {
@@ -192,6 +204,31 @@ export function mediaMemberView(hass: Hass, member: RoomMember, glass: Glass, pe
     unit: volume ? '%' : '',
     status: mediaTileSub(hass, v),
     colour: tone(PALETTE.neutral, glass),
+  };
+}
+
+/**
+ * A climate-like tile (0.8): the thermometer-style face of the climate tile, as the room's own tile. The big value is the
+ * current figure with its unit ("21.4" and "°"), "--" while unavailable; the footer is the climate tile's state line.
+ * `on` is a running mode (not off), so the summary counts it as active.
+ */
+export function climateMemberView(hass: Hass, member: RoomMember, glass: Glass): ClimateMemberView {
+  const s = hass.states[member.entity];
+  const face = climateFace(hass as HomeAssistant, s, glass, member.entity);
+  return {
+    domain: 'climate',
+    member,
+    stateObj: s,
+    glyph: 'flame',
+    path: face.glyph,
+    available: !face.unavailable,
+    on: face.tint !== null,
+    value: face.value ?? '--',
+    unit: face.value === null ? '' : face.unit,
+    status: face.sub,
+    colour: face.tint ?? neutralColour(glass),
+    target: face.target,
+    hasFigure: face.value !== null,
   };
 }
 

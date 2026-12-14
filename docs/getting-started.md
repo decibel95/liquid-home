@@ -3,7 +3,7 @@
 ## Requirements {#requirements}
 
 - Home Assistant 2025.1.0 or newer.
-- At least one `light`, `cover`, `fan`, `media_player`, `sensor`, `binary_sensor`, `switch`, `lock` or `alarm_control_panel` entity, a helper, script, scene or button, or a device.
+- At least one `light`, `cover`, `fan`, `media_player`, `sensor`, `binary_sensor`, `switch`, `lock`, `alarm_control_panel`, `climate`, `water_heater` or `humidifier` entity, a helper, script, scene or button, or a device.
 
 ## Install {#install-hacs}
 
@@ -75,8 +75,35 @@ Options named `colour` use the British spelling, in every Liquid card.
 
 See the pages of the [light card](/cards/light), [cover card](/cards/cover), [fan card](/cards/fan), [media card](/cards/media), [sensor card](/cards/sensor), [device card](/cards/device), [lock card](/cards/lock), [alarm card](/cards/alarm), [tile](/cards/tile), [badge](/cards/badge) and [room card](/cards/room) for every option.
 
-## Next to Liquid Climate {#next-to-climate}
+### The climate cards {#add-climate}
 
-[Liquid Climate](https://github.com/decibel95/liquid-climate) is the sister card set: glass cards for climate entities, water heaters and humidifiers. Liquid Home and Liquid Climate use the same glass, the same theme variables and the same Inter font, and run side by side on one dashboard. Each is its own resource, so you can install one or both.
+Four more cards, from Liquid Climate, are in the card picker too. They work with `climate`, `water_heater` and `humidifier` entities:
+
+| Picker name | Type | Use |
+|-------------|------|-----|
+| Liquid Climate | `custom:liquid-climate-card` | Full control for one unit: the [climate dial](/cards/climate-dial) |
+| Liquid Climate tile | `custom:liquid-climate-tile` | Compact row, opens the dial as a sheet: the [climate tile](/cards/climate-tile) |
+| Liquid Climate badge | `custom:liquid-climate-badge` | Status pill for view badges or a grid: the [climate badge](/cards/climate-badge) |
+| Liquid Climate cluster | `custom:liquid-climate-cluster` | Every unit in one card, grouped by floor or area: the [climate cluster](/cards/climate-cluster) |
+
+```yaml
+type: custom:liquid-climate-card
+entity: climate.living_room
+```
+
+The climate dial editor has four tabs: Setup, Sensors, Controls and Look. Each section of every climate editor has a help link to its docs. The Liquid Home tile, badge and room card also open climate entities, see [Liquid Home tile](/cards/tile). Climate sensors are found on the device family of the unit, see [Climate sensors](/climate-sensors). Extra rows under the dial are set with [status rows](/climate-status-rows).
+
+<img class="light-only" src="/media/climate-editor-light.png" alt="The climate dial editor with the Setup, Sensors, Controls and Look tabs" loading="lazy">
+<img class="dark-only" src="/media/climate-editor-dark.png" alt="The climate dial editor with the Setup, Sensors, Controls and Look tabs" loading="lazy">
+
+## Moving from Liquid Climate {#moving-from-climate}
+
+The climate dial, tile, badge and cluster cards of [Liquid Climate](https://github.com/decibel95/liquid-climate) now live in Liquid Home, from 0.8. The card types are unchanged (`custom:liquid-climate-card`, `custom:liquid-climate-tile`, `custom:liquid-climate-badge` and `custom:liquid-climate-cluster`), so your dashboards keep working and your YAML stays as it is.
+
+1. Install or update Liquid Home, as above.
+2. Remove Liquid Climate. Under Settings, Dashboards, three dots, Resources, delete the old `liquid-climate.js` resource (`/local/liquid-climate.js` or `/local/community/liquid-climate/liquid-climate.js`). If you installed it from the Marketplace or HACS, remove the Liquid Climate entry there as well.
+3. Reload the browser.
+
+If both files are loaded, nothing breaks: the one that loads first defines the cards and the other leaves them alone, without errors. You then see the older code until you remove the old resource.
 
 The shared parts (the glass, the pill, the sheet, the font and the shared translations) live in the [liquid-core](https://github.com/decibel95/liquid-core) library. It comes from npm as [@decibel95/liquid-core](https://www.npmjs.com/package/@decibel95/liquid-core) and is bundled into `liquid-home.js`, so there is nothing extra to install.

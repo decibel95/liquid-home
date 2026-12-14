@@ -66,7 +66,7 @@ const ARTIST_TITLE = 'Technohead, I Wanna Be A Hippy (Flamman & Abraxas Radio Mi
 
 describe('domains option with media players (P3-CHO-22)', () => {
   it('media_player is a room domain after fan; the default stays lights only', () => {
-    expect([...ROOM_DOMAINS]).toEqual(['light', 'cover', 'fan', 'media_player']);
+    expect([...ROOM_DOMAINS]).toEqual(['light', 'cover', 'fan', 'media_player', 'climate', 'water_heater', 'humidifier']);
     expect(cfg({}).domains).toEqual(['light']);
     expect(cfg({ domains: ['media_player', 'light', 'media_player'] }).domains).toEqual(['light', 'media_player']);
     expect(cfg({ domains: ['media_player'] }).domains).toEqual(['media_player']);

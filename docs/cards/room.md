@@ -13,6 +13,7 @@ area: living_room
 
 ## Behavior {#room-behavior}
 
+- A room takes climate, water heater and humidifier entities only when `domains` includes `climate`, `water_heater` or `humidifier` (the default is lights only). Their tile shows the current figure and the state word. A climate member has no controls in the strip: the name button in the strip opens the [climate dial](/cards/climate-dial) in the sheet. Selecting the tile does not.
 - The title is `title`, else the name of the area, else `Lights`. The header also reads how many are on. A room with only lights reads `1 of 3 on`. A room with a cover, a fan or a media player reads `3 of 5 active`: lights that are on, covers that are open or moving, fans that are on, and media players that are playing or buffering (a player that only switches on and off counts when it is on).
 - By default the room shows lights only, as before. Choose what it shows with `domains`, see [Domains](#room-domains).
 - Tap a tile to select that entity. The strip below shows its name and status and the quick controls of its kind: for a light White and Colour buttons when it supports them and brightness steppers (10 % per press); for a cover Open, Stop and Close and 10 % steps; for a fan power, Oscillate and Slower and Faster speed steps; for a media player Previous, Play or Pause and Next (each when the player supports it) and volume steps of 5 %. Direction and presets stay on the [fan card](/cards/fan). Mute, Source, Sound mode and Power stay on the [media card](/cards/media): an off player is turned on from its sheet.
@@ -37,7 +38,7 @@ With `source: area` the card reads the sensors of the area (the entity or its de
 | Option | Default | Description |
 |--------|---------|-------------|
 | `title` | area name | Title in the header |
-| `domains` | `[light]` | What the room shows: any of `light`, `cover`, `fan` and `media_player`. Lights only when missing |
+| `domains` | `[light]` | What the room shows: any of `light`, `cover`, `fan`, `media_player`, `climate`, `water_heater` and `humidifier`. Lights only when missing |
 | `source` | inferred | `area` or `list`. When missing: a list of entities gives `list`, otherwise `area`. The editor always writes it |
 | `area` | | With `source: area`, the area id |
 | `entities` | | With `source: list`, the entities in order. Each must be of a domain in `domains`. Each item is an entity id, or `entity` plus an optional `name` |

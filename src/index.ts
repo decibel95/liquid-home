@@ -10,6 +10,11 @@ import './cards/device';
 import './cards/lock';
 import './cards/alarm';
 import './cards/sheet';
+import './cards/climate-dial';
+import './cards/climate-tile';
+import './cards/climate-badge';
+import './cards/climate-cluster';
+import './cards/climate-sheet';
 import './editor';
 import './register';
 

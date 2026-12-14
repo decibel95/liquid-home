@@ -4,6 +4,7 @@ import { isLightEntity } from '../../lights';
 import { isCoverEntity } from '../../covers';
 import { isFanEntity } from '../../fans';
 import { isMediaEntity } from '../../media';
+import { domainOf as climateDomainOf, isSupportedEntity as isClimateLike } from '../../climate/domain';
 import { DEFAULT_DOMAINS, ROOM_DOMAINS, roomEntries, type RoomConfig, type RoomDomain } from './config';
 import { areaOf, entityName, isHiddenEntity } from '../../devices';
 
@@ -19,21 +20,25 @@ export interface RoomMember {
   name: string;
 }
 
+/** Whether a room domain is one of the climate-like ones, which open the climate dial. */
+export const isClimateRoomDomain = (d: RoomDomain | undefined): boolean => d === 'climate' || d === 'water_heater' || d === 'humidifier';
+
 /** A light entity id: the one check of the light domain (src/lights). */
 export const isLight = isLightEntity;
 
-/** The room domain of an entity id (light, cover, fan or media_player), or undefined for any other entity. */
+/** The room domain of an entity id (light, cover, fan, media_player, climate, water_heater or humidifier), or undefined for any other entity. */
 export function domainOf(id: unknown): RoomDomain | undefined {
   if (isLightEntity(id)) return 'light';
   if (isCoverEntity(id)) return 'cover';
   if (isFanEntity(id)) return 'fan';
   if (isMediaEntity(id)) return 'media_player';
+  if (isClimateLike(id)) return climateDomainOf(id);
   return undefined;
 }
 
 /**
  * Why a `list` entry cannot be a member of a room with these domains, as the setConfig error: the entity's own domain
- * when it is a cover, fan or media player the room does not show, else the domains the room accepts. Undefined when it is fine.
+ * when it is a cover, fan, media player, climate, water heater or humidifier the room does not show, else the domains the room accepts. Undefined when it is fine.
  */
 export function entryError(id: string, domains: readonly RoomDomain[] = DEFAULT_DOMAINS): string | undefined {
   const d = domainOf(id);
@@ -48,7 +53,7 @@ const byText = (a: string, b: string) => a.localeCompare(b, undefined, { sensiti
 
 /**
  * The members of an area: every visible entity of an allowed domain whose own area or whose device's area is `area`,
- * grouped by domain (lights, covers, fans, media players), each group by name. The configured `power_entity` is left out, since the
+ * grouped by domain (lights, covers, fans, media players, climates, water heaters, humidifiers), each group by name. The configured `power_entity` is left out, since the
  * header button already stands for it.
  */
 function areaEntities(hass: Partial<Registries>, area: string, skip: string[], domains: readonly RoomDomain[] = DEFAULT_DOMAINS): string[] {

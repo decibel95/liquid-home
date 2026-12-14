@@ -46,6 +46,16 @@ describe('const.ts', () => {
       alarm: 'liquid-home-alarm-card',
       alarmEditor: 'liquid-home-alarm-card-editor',
       sheet: 'liquid-home-sheet',
+      // The climate cards keep Liquid Climate's tags (Liquid Home 0.8).
+      climateDial: 'liquid-climate-card',
+      climateDialEditor: 'liquid-climate-card-editor',
+      climateTile: 'liquid-climate-tile',
+      climateTileEditor: 'liquid-climate-tile-editor',
+      climateBadge: 'liquid-climate-badge',
+      climateBadgeEditor: 'liquid-climate-badge-editor',
+      climateCluster: 'liquid-climate-cluster',
+      climateClusterEditor: 'liquid-climate-cluster-editor',
+      climateSheet: 'liquid-climate-sheet',
       // The editors' picker family (plan 2.4), from PICKER_TAGS: every tag the bundle defines is listed (plan 2.3, 4.2).
       entityPicker: 'liquid-home-entity-picker',
       areaPicker: 'liquid-home-area-picker',
@@ -56,6 +66,7 @@ describe('const.ts', () => {
     });
     expect(new Set(Object.values(TAGS)).size).toBe(Object.keys(TAGS).length);
     expect(CARD_TYPES.room).toBe('custom:liquid-home-room');
+    expect(CARD_TYPES.climateDial).toBe('custom:liquid-climate-card');
   });
 
   it('hacs.json is exactly as specified', () => {

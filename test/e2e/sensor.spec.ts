@@ -1,6 +1,6 @@
 import { expect, test, type CDPSession, type Page } from 'playwright/test';
 import { focusedElement, focusedOutline } from './support/helpers';
-import { api, big, card, live, mountSensor, openSensors, pathOf, report, reveal, SCRUB_SUB, spark, sparkAt, sub } from './support/sensors';
+import { api, big, card, live, minutesBefore, mountSensor, openSensors, pathOf, report, reveal, SCRUB_SUB, spark, sparkAt, sub } from './support/sensors';
 
 /**
  * The sensor card in Chromium (plan 2.6, 2.13; GD1 to GD7, GD9): the built bundle on test/e2e/pages/sensors.html over a
@@ -203,9 +203,9 @@ test.describe('scrub by keyboard and the live region (GD1, GD4)', () => {
     await page.keyboard.press('ArrowLeft');
     await expect.poll(() => sub(page, id).textContent()).not.toBe(newest);
     const older = await sub(page, id).textContent();
-    const [olderTime] = older!.split(',');
-    const [newestTime] = newest!.split(',');
-    expect(olderTime! < newestTime!, `older ${olderTime} before newest ${newestTime}`).toBe(true);
+    const back = minutesBefore(older!, newest!);
+    expect(back, `older ${older} before newest ${newest}`).toBeGreaterThan(0);
+    expect(back, `older ${older} is one step before newest ${newest}`).toBeLessThan(720);
     await page.keyboard.press('ArrowRight');
     await expect(sub(page, id)).toHaveText(newest!);
     await expect(live(page, id)).toHaveText(newestValue!);

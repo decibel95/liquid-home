@@ -12,3 +12,10 @@ CLAUDE.local.md
 
 .env*
 *.pem
+
+# Stryker mutation testing output
+reports/
+.stryker-tmp*/
+
+# Pixel baseline: fresh captures and diff images (the baseline itself is committed)
+test/pixel/out/

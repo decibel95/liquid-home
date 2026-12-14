@@ -45,8 +45,12 @@ import { gzipSync } from 'node:zlib';
 //   187,820 gzip, core share 294,503 (raw rounded up to the next 5,000, gzip to the next 1,000; both below the 705,000 / 211,000 ceilings).
 //   2026-12-06: gzip 188,000 -> 189,000 (raw stays 640,000), measured 637,893 raw, 188,180 gzip, core share 294,503. Reason: FX-H2 widest-readout
 //   steps fit and aria-expanded fixes in the tile; gzip raised to the next 1,000 (plan 2.11), below the 211,000 ceiling.
-export const MAX_RAW = 640_000;
-export const MAX_GZIP = 189_000;
+//   2026-12-14: 640,000 raw / 189,000 gzip -> 885,000 raw / 259,000 gzip (Liquid Home 0.8). Reason: Liquid Climate cards merged
+//   (dial, tile, badge, cluster, their editors and sheet, detection and seven languages) and liquid-core 0.10.0; measured 880,680 raw,
+//   258,159 gzip (raw rounded up to the next 5,000, gzip to the next 1,000).
+//   2026-12-14: gzip 259,000 -> 260,000 (raw stays 885,000), measured 884,375 raw, 259,001 gzip. Reason: review fixes (climate tile face config, room view figure flag); gzip raised to the next 1,000.
+export const MAX_RAW = 885_000;
+export const MAX_GZIP = 260_000;
 
 const args = process.argv.slice(2);
 const positional = args.filter((a) => !a.startsWith('--'));

@@ -98,20 +98,70 @@ export const PICKER = {
     preview: true,
     documentationURL: `${DOCS_URL}/cards/room`,
   },
+  // The climate cards, moved from Liquid Climate with their names, types and descriptions (Liquid Home 0.8).
+  climateDial: {
+    type: TAGS.climateDial,
+    name: 'Liquid Climate',
+    description: 'Glass dial for any climate entity, water heater or humidifier: setpoint and fan rings, modes, swing, presets and detected sensors.',
+    preview: true,
+    documentationURL: `${DOCS_URL}/cards/climate-dial`,
+  },
+  climateTile: {
+    type: TAGS.climateTile,
+    name: 'Liquid Climate tile',
+    description: 'Compact glass row: power, status, target steppers. Tap to open the dial as a sheet.',
+    preview: true,
+    documentationURL: `${DOCS_URL}/cards/climate-tile`,
+  },
+  climateBadge: {
+    type: TAGS.climateBadge,
+    name: 'Liquid Climate badge',
+    description: 'Glass status pill: room temperature, or Off, Paused or Error when that matters more.',
+    preview: true,
+    documentationURL: `${DOCS_URL}/cards/climate-badge`,
+  },
+  climateCluster: {
+    type: TAGS.climateCluster,
+    name: 'Liquid Climate cluster',
+    description: 'Every climate entity in one glass card, grouped by floor or area, with a mode and target strip.',
+    preview: true,
+    documentationURL: `${DOCS_URL}/cards/climate-cluster`,
+  },
 } satisfies Record<string, PickerEntry>;
 
-/** Adds an entry unless one with its `type` is there (a second bundle, or Liquid Climate's own entries), as Liquid Climate's register(). */
+/**
+ * Adds an entry unless one with its `type` is there (a second bundle, or the entries of an old liquid-climate.js still
+ * loaded next to this one: the first one wins, as the first define does), as Liquid Climate's register().
+ */
 function register(list: PickerEntry[], entry: PickerEntry) {
   if (!list.some((c) => c.type === entry.type)) list.push(entry);
 }
 
 window.customCards = window.customCards || [];
-for (const entry of [PICKER.light, PICKER.cover, PICKER.fan, PICKER.media, PICKER.sensor, PICKER.device, PICKER.lock, PICKER.alarm, PICKER.tile, PICKER.badge, PICKER.room])
+for (const entry of [
+  PICKER.light,
+  PICKER.cover,
+  PICKER.fan,
+  PICKER.media,
+  PICKER.sensor,
+  PICKER.device,
+  PICKER.lock,
+  PICKER.alarm,
+  PICKER.tile,
+  PICKER.badge,
+  PICKER.room,
+  PICKER.climateDial,
+  PICKER.climateTile,
+  PICKER.climateBadge,
+  PICKER.climateCluster,
+])
   register(window.customCards, entry);
-// The badge is in both lists, as the Liquid Climate badge.
+// Both badges are in both lists, as Liquid Climate did with its badge.
 window.customBadges = window.customBadges || [];
 register(window.customBadges, PICKER.badge);
+register(window.customBadges, PICKER.climateBadge);
 
+// The one ensureLiquidFont of the bundle, for every card (the climate cards' own call from Liquid Climate's index is gone).
 // The Inter font ships next to the bundle (liquid-inter.woff2, copied there by the build and attached to the release),
 // as the liquid-core README ("Font") describes. @vite-ignore keeps the runtime URL (no inlined font); the bundle's own
 // query (HACS serves it as ?hacstag=...) is copied so a new release also refreshes the cached font.

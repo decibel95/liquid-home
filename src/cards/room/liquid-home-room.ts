@@ -28,8 +28,9 @@ import { defaultConfig as fanDefaults } from '../fan/config';
 import { defaultConfig as mediaDefaults } from '../media/config';
 import { closeLightSheet, lightSheet, openEntitySheet, openLightSheet, reconfigureLightSheet, type EntitySheetConfig, type LightSheetOptions } from '../sheet/open';
 import { DEFAULT_DOMAINS, normalizeConfig, roomEntries, type RoomConfig } from './config';
-import { domainOf, entryError, firstAreaWithLights, isLight, needsSetup, roomMembers, roomTitle, type RoomMember } from './members';
+import { domainOf, entryError, firstAreaWithLights, isClimateRoomDomain, isLight, needsSetup, roomMembers, roomTitle, type RoomMember } from './members';
 import {
+  climateMemberView,
   coverMemberView,
   fanMemberView,
   mediaMemberView,
@@ -171,7 +172,10 @@ export class LiquidHomeRoom extends LitElement {
     if (!this.isConnected) return this._leases.get(entity)?.current;
     let lease = this._leases.get(entity);
     if (!lease) {
-      const registry = REGISTRIES[domainOf(entity) ?? 'light'] as unknown as ConstructorParameters<typeof WriterLease<AnyWriter>>[0];
+      const d = domainOf(entity) ?? 'light';
+      // A climate, water heater or humidifier has no writer here: its dial writes in the sheet.
+      if (isClimateRoomDomain(d)) return undefined;
+      const registry = REGISTRIES[d as keyof typeof REGISTRIES] as unknown as ConstructorParameters<typeof WriterLease<AnyWriter>>[0];
       lease = new WriterLease<AnyWriter>(registry, () => this._tick++);
       this._leases.set(entity, lease);
     }
@@ -188,8 +192,8 @@ export class LiquidHomeRoom extends LitElement {
   private _interacting<W extends HoldWriter>(entity: string): W | undefined {
     const w = this._writer<W>(entity);
     const d = domainOf(entity);
-    if (!w || !d || d === 'light') return w;
-    w.hold = HOLD[d];
+    if (!w || !d || d === 'light' || isClimateRoomDomain(d)) return w;
+    w.hold = HOLD[d as keyof typeof HOLD];
     if (d === 'media_player' && this.hass) (w as MediaWriter).hass = this.hass;
     return w;
   }
@@ -197,6 +201,7 @@ export class LiquidHomeRoom extends LitElement {
   /** The view of one member, by its domain. */
   private _view(m: RoomMember, glass: Glass): RoomView {
     const d = domainOf(m.entity);
+    if (isClimateRoomDomain(d)) return climateMemberView(this.hass, m, glass);
     if (d === 'cover') {
       this._writer(m.entity);
       return coverMemberView(this.hass, m, glass);
@@ -306,6 +311,10 @@ export class LiquidHomeRoom extends LitElement {
     const chip = this._chipSheet(entity);
     if (chip) return chip;
     const d = domainOf(entity);
+    if (isClimateRoomDomain(d)) {
+      const named = roomEntries(this._config ?? {}).find((e) => e.entity === entity);
+      return { type: CARD_TYPES.climateDial, entity, ...(named?.name ? { name: named.name } : {}), look: this._config?.look };
+    }
     if (d !== 'cover' && d !== 'fan' && d !== 'media_player') return this.lightConfig(entity) as unknown as EntitySheetConfig;
     const entry = roomEntries(this._config ?? {}).find((e) => e.entity === entity);
     return { type: CARD_TYPES[d === 'media_player' ? 'media' : d], entity, ...(entry?.name ? { name: entry.name } : {}), look: this._config?.look };
@@ -430,7 +439,9 @@ export class LiquidHomeRoom extends LitElement {
       const seen = [shown, v.status];
       return [v.member.name, ...seen.filter(Boolean), ...(seen.includes(v.stateWord) ? [] : [v.stateWord])].join(', ');
     }
-    return [v.member.name, ...(v.available ? [`${v.value}${v.unit}`] : []), v.status].join(', ');
+    // A climate member without a current figure shows "--": left out of the label like an unavailable light's.
+    const noFigure = v.domain === 'climate' && !v.hasFigure;
+    return [v.member.name, ...(v.available && !noFigure ? [`${v.value}${v.unit}`] : []), v.status].join(', ');
   }
 
   private _roomTile(v: RoomView, selected: boolean) {
@@ -442,7 +453,7 @@ export class LiquidHomeRoom extends LitElement {
     >
       <span class="rhead">
         <span class="rname">${v.member.name}</span>
-        <span class="ricon" style=${styleMap({ color: v.on ? v.colour : 'var(--lc-fg3)' })}>${this._icon(ICONS[v.glyph], CLUSTER_ICON.room)}</span>
+        <span class="ricon" style=${styleMap({ color: v.on ? v.colour : 'var(--lc-fg3)' })}>${this._icon(v.domain === 'climate' ? v.path : ICONS[v.glyph], CLUSTER_ICON.room)}</span>
       </span>
       <span class="rv" aria-hidden="true"><span class="big">${v.value}</span>${v.unit ? html`<span class="deg">${v.unit}</span>` : nothing}</span>
       <span class="foot" title=${v.status}>${v.status}</span>
@@ -675,6 +686,8 @@ export class LiquidHomeRoom extends LitElement {
     if (v.domain === 'cover') return this._coverStrip(v);
     if (v.domain === 'fan') return this._fanStrip(v);
     if (v.domain === 'media_player') return this._mediaStrip(v);
+    // A climate-like member has no controls here: the name button opens the dial in the sheet.
+    if (v.domain === 'climate') return this._stripFrame(v, null, nothing);
     return this._strip(v);
   }
 

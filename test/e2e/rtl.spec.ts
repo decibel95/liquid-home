@@ -1,7 +1,7 @@
 import { expect, test, type Page } from 'playwright/test';
 import { writeReport } from './support/helpers';
 import { beginSeekDrag, mediaCalls, openMedia, seekBar } from './support/media';
-import { api, big, card, live, mountDevice, mountSensor, openSensors, pathOf, spark, sparkAt, sub } from './support/sensors';
+import { api, big, card, live, minutesBefore, mountDevice, mountSensor, openSensors, pathOf, spark, sparkAt, sub } from './support/sensors';
 
 /**
  * Plan 2.11: the media card on a right-to-left page (`dir="rtl"` on the document element). The seek fill grows from the
@@ -184,7 +184,9 @@ test.describe('sensor and device cards in RTL (D-26)', () => {
     const newest = await sub(page, id).textContent();
     await page.keyboard.press('ArrowLeft');
     const older = await sub(page, id).textContent();
-    expect(older!.split(',')[0]! < newest!.split(',')[0]!, `ArrowLeft is older: ${older} before ${newest}`).toBe(true);
+    const back = minutesBefore(older!, newest!);
+    expect(back, `ArrowLeft is older: ${older} before ${newest}`).toBeGreaterThan(0);
+    expect(back, `ArrowLeft is one step older: ${older} before ${newest}`).toBeLessThan(720);
     await page.keyboard.press('ArrowRight');
     await expect(sub(page, id)).toHaveText(newest!);
     await page.keyboard.press('Home');

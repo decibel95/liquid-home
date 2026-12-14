@@ -35,10 +35,10 @@ const STATES = [
   mk('valve.orchard', 'closed', { friendly_name: 'Orchard' }),
   mk('valve.garden', 'open', { friendly_name: 'Garden' }),
   mk('date.date', '2020-01-01', { friendly_name: 'Date', icon: 'mdi:calendar' }),
-  mk('climate.heater', 'heat', { friendly_name: 'Heater' }),
-  mk('climate.off', 'off', { friendly_name: 'Heater off' }),
-  mk('climate.gone', 'unavailable', { friendly_name: 'Heater gone' }),
-  mk('climate.attr', 'heat', { friendly_name: 'Attribute', icon: 'mdi:account' }),
+  mk('thermostat.heater', 'heat', { friendly_name: 'Heater' }),
+  mk('thermostat.off', 'off', { friendly_name: 'Heater off' }),
+  mk('thermostat.gone', 'unavailable', { friendly_name: 'Heater gone' }),
+  mk('thermostat.attr', 'heat', { friendly_name: 'Attribute', icon: 'mdi:account' }),
   mk('timer.kitchen', 'idle', { friendly_name: 'Kitchen timer' }),
   mk('lawn_mower.mower', 'returning', { friendly_name: 'Mower' }),
   mk('lawn_mower.docked', 'docked', { friendly_name: 'Mower docked' }),
@@ -63,12 +63,12 @@ function hassFor(glass: 'dark' | 'light' = 'dark'): { hass: HomeAssistant; calls
   const hass = {
     ...fh.hass,
     states,
-    entities: { 'climate.registry': { icon: 'mdi:power-sleep' }, 'sensor.outside_temperature': { icon: 'mdi:power-sleep' }, 'cover.shade_icon': { icon: 'mdi:power-sleep' }, 'switch.plug_icon': { icon: 'mdi:power-sleep' } },
+    entities: { 'thermostat.registry': { icon: 'mdi:power-sleep' }, 'sensor.outside_temperature': { icon: 'mdi:power-sleep' }, 'cover.shade_icon': { icon: 'mdi:power-sleep' }, 'switch.plug_icon': { icon: 'mdi:power-sleep' } },
     hassUrl: (p: string) => `https://ha.test${p}`,
     formatEntityState: (s: { state: string; attributes: Record<string, unknown> }) => WORDS[s.state] ?? (s.attributes.unit_of_measurement ? `${s.state} ${s.attributes.unit_of_measurement}` : s.state),
     callService: async (...a: unknown[]) => void calls.push(a),
   } as unknown as HomeAssistant;
-  (hass.states as Record<string, unknown>)['climate.registry'] = mk('climate.registry', 'heat', { friendly_name: 'Registry' });
+  (hass.states as Record<string, unknown>)['thermostat.registry'] = mk('thermostat.registry', 'heat', { friendly_name: 'Registry' });
   return { hass, calls, ids: fh.ids };
 }
 
@@ -371,20 +371,20 @@ describe('vacuum (P6-COL-2, P6-CHO-5 A)', () => {
 describe('the generic state badge (D-15)', () => {
   for (const glass of ['dark', 'light'] as const) {
     it(`${glass}: with an icon and no color the circle is the shipped plain circle, also while active`, async () => {
-      const { badge } = setup('climate.heater', { icon: 'cat' }, glass);
+      const { badge } = setup('thermostat.heater', { icon: 'cat' }, glass);
       await badge.updateComplete;
       expect(circle(badge)!.getAttribute('style')).toMatch(rgbaRe(PLAIN[glass], TINT.badge));
       expect($(badge, '.ic path')!.getAttribute('d')).toBe(ICONS.cat);
       expect(txt(badge)).toBe('Heater Heat');
-      const state = setup('climate.heater', { icon: 'cat', color: 'state' }, glass);
+      const state = setup('thermostat.heater', { icon: 'cat', color: 'state' }, glass);
       await state.badge.updateComplete;
       expect(circle(state.badge)!.getAttribute('style')).toMatch(rgbaRe(PLAIN[glass], TINT.badge));
     });
 
     it(`${glass}: with color primary the circle is neutral while active in HA's sense and plain otherwise`, async () => {
       const cases: [string, string, boolean][] = [
-        ['climate.heater', 'heat', true], ['climate.off', 'off', false], ['valve.garden', 'open', true], ['valve.orchard', 'closed', false], ['timer.kitchen', 'idle', false],
-        ['lawn_mower.mower', 'returning', true], ['lawn_mower.docked', 'docked', false], ['camera.front', 'recording', true], ['conversation.assist', 'unknown', false], ['climate.gone', 'unavailable', false],
+        ['thermostat.heater', 'heat', true], ['thermostat.off', 'off', false], ['valve.garden', 'open', true], ['valve.orchard', 'closed', false], ['timer.kitchen', 'idle', false],
+        ['lawn_mower.mower', 'returning', true], ['lawn_mower.docked', 'docked', false], ['camera.front', 'recording', true], ['conversation.assist', 'unknown', false], ['thermostat.gone', 'unavailable', false],
       ];
       for (const [id, , active] of cases) {
         const { badge } = setup(id, { icon: 'power', color: 'primary' }, glass);
@@ -395,7 +395,7 @@ describe('the generic state badge (D-15)', () => {
   }
 
   it('the tint follows genericActive for every ported domain (a table of the badge against the function)', async () => {
-    for (const [id, state] of [['valve.orchard', 'closed'], ['valve.garden', 'open'], ['timer.kitchen', 'idle'], ['lawn_mower.mower', 'returning'], ['lawn_mower.docked', 'docked'], ['camera.front', 'recording'], ['climate.off', 'off'], ['climate.heater', 'heat']] as const) {
+    for (const [id, state] of [['valve.orchard', 'closed'], ['valve.garden', 'open'], ['timer.kitchen', 'idle'], ['lawn_mower.mower', 'returning'], ['lawn_mower.docked', 'docked'], ['camera.front', 'recording'], ['thermostat.off', 'off'], ['thermostat.heater', 'heat']] as const) {
       const { badge } = setup(id, { icon: 'power', color: 'primary' });
       await badge.updateComplete;
       const active = genericActive(id.split('.')[0], state);
@@ -443,23 +443,23 @@ describe('the generic state badge (D-15)', () => {
   });
 
   it('the glyph comes from the card icon, then the registry icon, then the attribute icon, each through the table', async () => {
-    const card = setup('climate.attr', { icon: 'cat' });
+    const card = setup('thermostat.attr', { icon: 'cat' });
     await card.badge.updateComplete;
     expect($(card.badge, '.ic path')!.getAttribute('d')).toBe(ICONS.cat);
-    const registry = setup('climate.registry', {});
+    const registry = setup('thermostat.registry', {});
     await registry.badge.updateComplete;
     expect($(registry.badge, '.ic path')!.getAttribute('d')).toBe(ICONS.moon);
-    const attr = setup('climate.attr', {});
+    const attr = setup('thermostat.attr', {});
     await attr.badge.updateComplete;
     expect($(attr.badge, '.ic path')!.getAttribute('d')).toBe(ICONS.user);
     // An unknown icon name never draws a wrong glyph: the generic domain has none, the pill has no icon.
-    const unknown = setup('climate.heater', { icon: 'mdi:no-such-icon' });
+    const unknown = setup('thermostat.heater', { icon: 'mdi:no-such-icon' });
     await unknown.badge.updateComplete;
     expect(circle(unknown.badge)).toBeNull();
   });
 
   it('unavailable and unknown stay plain first, even with color primary (glyph circle, no neutral)', async () => {
-    for (const id of ['climate.gone', 'conversation.assist']) {
+    for (const id of ['thermostat.gone', 'conversation.assist']) {
       const { badge } = setup(id, { icon: 'power', color: 'primary' });
       await badge.updateComplete;
       expect(circle(badge)!.getAttribute('style'), id).toMatch(rgbaRe(PLAIN.dark, TINT.badge));
@@ -617,7 +617,7 @@ describe('tap targets and gestures (GD7-10 to GD7-12)', () => {
   };
 
   it('person, vacuum and every generic domain tap to HA more-info, never the light sheet', async () => {
-    for (const id of ['person.lh_fixture_person', 'vacuum.docked', 'valve.orchard', 'climate.heater']) {
+    for (const id of ['person.lh_fixture_person', 'vacuum.docked', 'valve.orchard', 'thermostat.heater']) {
       const { badge } = setup(id, { tap_action: 'sheet' });
       await badge.updateComplete;
       const seen = opened(badge);

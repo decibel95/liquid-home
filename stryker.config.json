@@ -1,0 +1,65 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "vitest": {
+    "configFile": "vite.config.ts",
+    "pool": "forks"
+  },
+  "mutate": [
+    "src/cards/climate-badge/migrate.ts",
+    "src/cards/climate-cluster/migrate.ts",
+    "src/cards/climate-dial/migrate.ts",
+    "src/cards/climate-tile/migrate.ts",
+    "src/cards/room/model.ts",
+    "src/cards/sheet/history.ts",
+    "src/climate/capabilities.ts",
+    "src/climate/cluster/grouping.ts",
+    "src/climate/cluster/model.ts",
+    "src/climate/config.ts",
+    "src/climate/detect/**",
+    "src/climate/domain.ts",
+    "src/climate/shared/writer.ts",
+    "src/climate/ui/geometry.ts",
+    "src/climate/ui/modes.ts",
+    "src/climate/write-queue.ts",
+    "src/covers/model.ts",
+    "src/covers/writer.ts",
+    "src/fans/model.ts",
+    "src/fans/writer.ts",
+    "src/lights/model.ts",
+    "src/lights/writer.ts",
+    "src/locks/index.ts",
+    "src/media/model.ts",
+    "src/media/writer.ts",
+    "src/migrate.ts",
+    "src/numbers/model.ts",
+    "src/numbers/writer.ts",
+    "src/selects/choice.ts",
+    "src/selects/model.ts",
+    "src/selects/writer.ts",
+    "src/sensors/format.ts",
+    "src/sensors/model.ts"
+  ],
+  "reporters": [
+    "html",
+    "json",
+    "clear-text",
+    "progress"
+  ],
+  "incremental": true,
+  "incrementalFile": "reports/stryker-incremental.json",
+  "htmlReporter": {
+    "fileName": "reports/mutation/mutation.html"
+  },
+  "jsonReporter": {
+    "fileName": "reports/mutation/mutation.json"
+  },
+  "tempDirName": ".stryker-tmp",
+  "cleanTempDir": true,
+  "ignoreStatic": true,
+  "thresholds": {
+    "high": 80,
+    "low": 60,
+    "break": 78
+  }
+}

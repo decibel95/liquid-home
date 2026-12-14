@@ -89,10 +89,12 @@ describe('sheet routing (D-13)', () => {
     expect(sheetCardTag('media_player.a')).toBe(TAGS.media);
     expect(sheetCardTag('sensor.a')).toBe(TAGS.sensor);
     expect(sheetCardTag('binary_sensor.a')).toBe(TAGS.sensor);
+    // The climate dial hosts a climate, a water heater and a humidifier (Liquid Home 0.8).
+    for (const d of ['climate', 'water_heater', 'humidifier']) expect(sheetCardTag(`${d}.a`), d).toBe(TAGS.climateDial);
   });
 
   it('no domain falls to the light card any more: the toggle domains have no Liquid card', () => {
-    for (const d of ['switch', 'input_boolean', 'automation', 'script', 'scene', 'button', 'input_button', 'climate', 'toString', 'constructor']) {
+    for (const d of ['switch', 'input_boolean', 'automation', 'script', 'scene', 'button', 'input_button', 'vacuum', 'toString', 'constructor']) {
       expect(sheetCardTag(`${d}.x`), d).toBeUndefined();
     }
   });

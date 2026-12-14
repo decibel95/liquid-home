@@ -72,3 +72,16 @@ export async function reveal(page: Page, id: string): Promise<void> {
 
 /** The scrub subline: "14:05, min 14.0, max 17.9" (a window above 24 h: "Nov 28, 14:05, min ..., max ..."). */
 export const SCRUB_SUB = /^(?:[A-Z][a-z]{2} \d{1,2}, )?\d{2}:\d{2}, min -?[\d,.]+, max -?[\d,.]+$/;
+
+/**
+ * How many minutes `older` lies before `newer`, two scrub sublines of a 24 hour window. The readout is a bare clock time and the
+ * window can cross midnight ("23:47" is older than "00:03"), so this is the difference modulo a day, never a text comparison.
+ * One step is well under 12 hours, so a real older step gives 0 < minutes < 720.
+ */
+export function minutesBefore(older: string, newer: string): number {
+  const clock = (readout: string) => {
+    const [h, m] = readout.split(',')[0]!.split(':').map(Number);
+    return h! * 60 + m!;
+  };
+  return (clock(newer) - clock(older) + 1440) % 1440;
+}

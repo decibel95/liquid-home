@@ -10,21 +10,23 @@ import { isLockEntity } from '../../locks';
 import { isAlarmEntity } from '../../alarms';
 import { isNumberEntity } from '../../numbers';
 import { isSelectEntity } from '../../selects';
+import { isSupportedEntity } from '../../climate/domain';
 
 /**
  * setConfig error of the tile and the badge: stays English (no hass yet when HA validates a config; see
  * CONTRIBUTING-translations.md). It starts with the 0.2 wording.
  */
 export const ENTITY_ERROR =
-  'Choose a light entity (light.*), a cover (cover.*), a fan (fan.*), a media player (media_player.*), a sensor (sensor.*), a binary sensor (binary_sensor.*), a switch, an input boolean, an automation, a script, a button, an input button, a scene, a lock (lock.*), an alarm control panel (alarm_control_panel.*), a number (number.* or input_number.*) or a select (select.* or input_select.*)';
+  'Choose a light entity (light.*), a cover (cover.*), a fan (fan.*), a media player (media_player.*), a sensor (sensor.*), a binary sensor (binary_sensor.*), a switch, an input boolean, an automation, a script, a button, an input button, a scene, a lock (lock.*), an alarm control panel (alarm_control_panel.*), a number (number.* or input_number.*), a select (select.* or input_select.*), a climate (climate.*), a water heater (water_heater.*) or a humidifier (humidifier.*)';
 
 /**
  * The domains the generic tile and badge draw (plan 2.6, 2.8; 0.6 plan 2.5 to 2.7); the tags stay generic (0.1 D-4).
  * `sensor` covers both `sensor.*` and `binary_sensor.*` (they open the same sensor card); `toggle` covers the seven
  * toggle domains of src/toggles (switch, input_boolean, automation, script, button, input_button, scene); `number` covers
- * number and input_number, `select` covers select and input_select (0.7, plan 2.3.3).
+ * number and input_number, `select` covers select and input_select (0.7, plan 2.3.3); `climate` covers climate, water_heater and
+ * humidifier (0.8: they open the climate dial).
  */
-export type TileDomain = 'light' | 'cover' | 'fan' | 'media' | 'sensor' | 'toggle' | 'lock' | 'alarm' | 'number' | 'select';
+export type TileDomain = 'light' | 'cover' | 'fan' | 'media' | 'sensor' | 'toggle' | 'lock' | 'alarm' | 'number' | 'select' | 'climate';
 
 /** The domain of an entity id the tile and badge accept, or undefined for any other id. */
 export const tileDomain = (id: unknown): TileDomain | undefined =>
@@ -48,7 +50,9 @@ export const tileDomain = (id: unknown): TileDomain | undefined =>
                     ? 'number'
                     : isSelectEntity(id)
                       ? 'select'
-                      : undefined;
+                      : isSupportedEntity(id)
+                        ? 'climate'
+                        : undefined;
 
 /** "45%" through the core percent string, in the user's number format. */
 export const percentText = (hass: HomeAssistant, pct: number): string => t(hass, 'core.percent', { value: num(hass, pct, 0) });

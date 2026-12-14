@@ -1,0 +1,10 @@
+{
+  "ariaTile": "Clima {name}",
+  "power": "Encendido, {name}",
+  "insideSub": "{word}, {temp} en el interior",
+  "rangeAria": "Rango objetivo {range} {unit}, abrir controles",
+  "currentSub": "{word}, {temp} ahora",
+  "ariaWaterHeater": "Calentador de agua {name}",
+  "ariaHumidifier": "Humidificador {name}",
+  "ariaDehumidifier": "Deshumidificador {name}"
+}

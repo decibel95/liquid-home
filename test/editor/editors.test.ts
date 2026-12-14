@@ -938,8 +938,8 @@ describe('room editor: domains (plan 2.7)', () => {
     const { el, last } = await mount(TAGS.roomEditor, area, hass());
     const group = $$(el, '.seg[role="group"]')[0];
     expect(group.getAttribute('aria-label')).toBe('Domains');
-    expect(domainButtons(el).map(text)).toEqual(['Lights', 'Covers', 'Fans', 'Media players']);
-    expect(domainButtons(el).map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false', 'false']);
+    expect(domainButtons(el).map(text)).toEqual(['Lights', 'Covers', 'Fans', 'Media players', 'Climate', 'Water heaters', 'Humidifiers']);
+    expect(domainButtons(el).map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false', 'false', 'false', 'false', 'false']);
     // The last one picked cannot be unpicked.
     expect(domainButtons(el)[0].disabled).toBe(true);
     await click(el, button(el, 'Fans'));

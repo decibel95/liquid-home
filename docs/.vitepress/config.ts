@@ -7,7 +7,7 @@ const base = process.env.DOCS_BASE || new URL(DOCS_URL).pathname.replace(/\/?$/,
 
 export default defineConfig({
   title: 'Liquid Home',
-  description: 'Glass cards for Home Assistant lights, covers, fans, media players, sensors and devices: light, cover, fan, media, sensor and device cards, tile, badge and room card.',
+  description: 'Glass cards for Home Assistant lights, covers, fans, media players, sensors, devices, locks, alarms and climate: light, cover, fan, media, sensor, device, lock and alarm cards, tile, badge and room card, and the climate dial, tile, badge and cluster.',
   base,
   cleanUrls: true,
   lastUpdated: false,
@@ -16,6 +16,7 @@ export default defineConfig({
     nav: [
       { text: 'Getting started', link: '/getting-started' },
       { text: 'Cards', link: '/cards/light' },
+      { text: 'Climate', link: '/cards/climate-dial' },
       { text: 'Features', link: '/theming' },
       { text: 'Help', link: '/troubleshooting' },
     ],
@@ -35,6 +36,17 @@ export default defineConfig({
           { text: 'Device card', link: '/cards/device' },
           { text: 'Lock card', link: '/cards/lock' },
           { text: 'Alarm card', link: '/cards/alarm' },
+        ],
+      },
+      {
+        text: 'Climate cards',
+        items: [
+          { text: 'Climate dial', link: '/cards/climate-dial' },
+          { text: 'Climate tile', link: '/cards/climate-tile' },
+          { text: 'Climate badge', link: '/cards/climate-badge' },
+          { text: 'Climate cluster', link: '/cards/climate-cluster' },
+          { text: 'Climate sensors', link: '/climate-sensors' },
+          { text: 'Climate status rows', link: '/climate-status-rows' },
         ],
       },
       {

@@ -195,7 +195,7 @@ describe('cover and fan badge tap (Q9 a)', () => {
     expect(() => badge.setConfig({ entity: 'fan.x' })).not.toThrow();
     // 0.6: the toggle domains, locks and alarms joined (plan 2.5 to 2.7). 0.7 (D-15): every other domain is the generic state badge; an empty entity keeps the error.
     expect(() => badge.setConfig({ entity: 'climate.x' })).not.toThrow();
-    expect(() => badge.setConfig({ entity: '' })).toThrow('Choose a light entity (light.*), a cover (cover.*), a fan (fan.*), a media player (media_player.*), a sensor (sensor.*), a binary sensor (binary_sensor.*), a switch, an input boolean, an automation, a script, a button, an input button, a scene, a lock (lock.*), an alarm control panel (alarm_control_panel.*), a number (number.* or input_number.*) or a select (select.* or input_select.*)');
+    expect(() => badge.setConfig({ entity: '' })).toThrow('Choose a light entity (light.*), a cover (cover.*), a fan (fan.*), a media player (media_player.*), a sensor (sensor.*), a binary sensor (binary_sensor.*), a switch, an input boolean, an automation, a script, a button, an input button, a scene, a lock (lock.*), an alarm control panel (alarm_control_panel.*), a number (number.* or input_number.*), a select (select.* or input_select.*), a climate (climate.*), a water heater (water_heater.*) or a humidifier (humidifier.*)');
   });
 });
 

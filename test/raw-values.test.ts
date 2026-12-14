@@ -21,6 +21,67 @@ const SRC = join(__dirname, '../src');
  */
 const ALLOW: { file: string; text: string; count: number; why: string }[] = [];
 
+/** The climate code: the folders Liquid Climate's cards moved into (Liquid Home 0.8). */
+const isClimate = (file: string) => /^(climate\/|cards\/climate-|editor\/climate-)/.test(file);
+
+/**
+ * The raw values the climate cards brought from Liquid Climate 0.15.0, pinned as they are: the pixel suite holds the
+ * climate cards to Liquid Climate 0.15.0's renders, so these move to liquid-core tokens in a later step, never here.
+ * The tally is exact, like the allowlist above: a new raw value in climate code fails, and so does an entry that is no
+ * longer found (a value moved to core, a file renamed), so the list can never go stale.
+ */
+const CLIMATE_PINNED: Record<string, number> = {
+  "cards/climate-badge/liquid-climate-badge.ts | box-shadow: 0 0 0 2px var(--lc-ring)": 1,
+  "cards/climate-cluster/liquid-climate-cluster.ts | #ffffff": 1,
+  "cards/climate-cluster/liquid-climate-cluster.ts | border-radius: 22px": 1,
+  "cards/climate-cluster/liquid-climate-cluster.ts | font-size: 12px": 2,
+  "cards/climate-cluster/liquid-climate-cluster.ts | font-size: 13px": 1,
+  "cards/climate-cluster/liquid-climate-cluster.ts | font-size: 18px": 1,
+  "cards/climate-cluster/liquid-climate-cluster.ts | font-size: 20px": 1,
+  "cards/climate-cluster/liquid-climate-cluster.ts | font-size: 22px": 1,
+  "cards/climate-dial/liquid-climate-card.ts | ${p.size}px": 2,
+  "cards/climate-dial/liquid-climate-card.ts | drop-shadow(0 2px 6px rgba(0,0,0,0.45))": 1,
+  "cards/climate-dial/styles.ts | #000": 2,
+  "cards/climate-dial/styles.ts | --mdc-icon-size: 16px": 1,
+  "cards/climate-dial/styles.ts | border-radius: 1px": 1,
+  "cards/climate-dial/styles.ts | color-mix(in srgb, var(--lc-warn) 14%, transparent)": 1,
+  "cards/climate-dial/styles.ts | color-mix(in srgb, var(--lc-warn) 45%, transparent)": 1,
+  "cards/climate-dial/styles.ts | font-size: 10px": 1,
+  "cards/climate-dial/styles.ts | font-size: 11.5px": 1,
+  "cards/climate-dial/styles.ts | font-size: 12px": 1,
+  "cards/climate-dial/styles.ts | font-size: 13px": 2,
+  "cards/climate-dial/styles.ts | font-size: 18px": 1,
+  "cards/climate-dial/styles.ts | max-width: 400px": 1,
+  "cards/climate-tile/liquid-climate-tile.ts | border-radius: 22px": 1,
+  "cards/climate-tile/liquid-climate-tile.ts | font-size: 20px": 1,
+  "climate/ui/menu.ts | --mdc-icon-size: 18px": 1,
+  "climate/ui/menu.ts | border-radius: 12px": 1,
+  "climate/ui/menu.ts | border-radius: 999px": 1,
+  "climate/ui/menu.ts | box-shadow: inset 0 0 0 1.5px ButtonText": 1,
+  "climate/ui/menu.ts | box-shadow: inset 0 0 0 1.5px Highlight": 1,
+  "climate/ui/menu.ts | box-shadow: inset 0 0 0 1.5px var(--lc-menu-edge)": 1,
+  "climate/ui/menu.ts | box-shadow: inset 0 0 0 1.5px var(--lc-menu-on-track)": 1,
+  "climate/ui/menu.ts | box-shadow: inset 0 0 0 1px ButtonText": 1,
+  "climate/ui/menu.ts | box-shadow: inset 0 0 0 1px var(--lc-menu-edge)": 2,
+  "climate/ui/menu.ts | font-size: 12.5px": 2,
+  "climate/ui/menu.ts | font-size: 12px": 1,
+  "climate/ui/modes.ts | #9aa3b2": 1,
+  "editor/climate-dial.ts | #1b1206": 1,
+  "editor/climate-dial.ts | #b45309": 1,
+  "editor/climate-dial.ts | #ffb067": 2,
+  "editor/climate-dial.ts | #fff": 1,
+  "editor/climate-dial.ts | --mdc-icon-size: 16px": 1,
+  "editor/climate-dial.ts | border-radius: 12px": 1,
+  "editor/climate-dial.ts | border-radius: 18px": 1,
+  "editor/climate-dial.ts | font-size: 12px": 1,
+  "editor/climate-dial.ts | font-size: 13px": 5,
+  "editor/climate-dial.ts | font-size: 14px": 1,
+  "editor/climate-dial.ts | rgba(255, 176, 103, 0.12)": 1,
+  "editor/climate-dial.ts | rgba(255, 176, 103, 0.4)": 1,
+  "editor/climate-dial.ts | rgba(90, 176, 255, 0.1)": 1,
+  "editor/climate-dial.ts | rgba(90, 176, 255, 0.35)": 1,
+};
+
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
@@ -107,7 +168,11 @@ describe('no raw style values in src/ (plan 3.3)', () => {
   });
 
   it('finds exactly the allowlisted literals, each as often as listed', () => {
-    expect(tally(found)).toEqual(Object.fromEntries(ALLOW.map((a) => [`${a.file} | ${a.text}`, a.count]).sort()));
+    expect(tally(found.filter((f) => !isClimate(f.file)))).toEqual(Object.fromEntries(ALLOW.map((a) => [`${a.file} | ${a.text}`, a.count]).sort()));
+  });
+
+  it('the climate code holds exactly the raw values pinned from Liquid Climate 0.15.0, each as often as listed', () => {
+    expect(tally(found.filter((f) => isClimate(f.file)))).toEqual(CLIMATE_PINNED);
   });
 
   /** The rule names a sample is flagged for, in order. */

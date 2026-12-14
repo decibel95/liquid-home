@@ -1,0 +1,10 @@
+{
+  "ariaTile": "Klimatyzacja: {name}",
+  "power": "Zasilanie: {name}",
+  "insideSub": "{word}, wewnątrz {temp}",
+  "rangeAria": "Zakres zadany {range} {unit}, otwórz sterowanie",
+  "currentSub": "{word}, teraz {temp}",
+  "ariaWaterHeater": "Podgrzewacz wody: {name}",
+  "ariaHumidifier": "Nawilżacz: {name}",
+  "ariaDehumidifier": "Osuszacz: {name}"
+}

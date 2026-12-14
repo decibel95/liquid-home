@@ -3,6 +3,18 @@
 All notable changes to Liquid Home. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 <!-- #region entries -->
+## 0.8.0
+
+### Added
+- **The climate cards, now in Liquid Home**: the dial, tile, badge and cluster of Liquid Climate, for climate, water heater and humidifier entities. The card types are unchanged, so the same YAML works. They find the humidity, outdoor temperature, energy and radiator valve sensors of a unit by themselves, and every card has a visual editor with help links to the docs.
+- The Liquid Home tile, badge and room card open climate, water heater and humidifier entities.
+- Polish for the climate cards. The other cards show English when your profile is Polish.
+
+### Changed
+- Liquid Home uses a new version of its shared style library (liquid-core 0.10.0). After updating, reload the browser, or fully close and reopen the Home Assistant app (or clear its frontend cache).
+- In Polish, the editors of every card use the shared Polish words for common fields.
+- **Coming from Liquid Climate**: install Liquid Home, then remove Liquid Climate and its dashboard resource (`liquid-climate.js`). Your dashboards keep working. If both are loaded, the one that loads first wins and nothing shows an error.
+
 ## 0.7.0
 
 ### Added
