@@ -306,3 +306,26 @@ describe('.github/workflows/e2e.yml (plan 2.15 item 11)', () => {
     expect(config).toContain("LH_E2E_IGNORE");
   });
 });
+
+describe('scripts/mutation-summary.mjs', () => {
+  const entry = (status: string, count: number) => Array.from({ length: count }, () => ({ status }));
+  it('scores Killed and Timeout against Survived and NoCoverage, leaving Ignored out', () => {
+    const report = {
+      files: {
+        'src/a.ts': { mutants: [...entry('Killed', 5919), ...entry('Timeout', 13), ...entry('Survived', 1000), ...entry('Ignored', 7)] },
+        'src/b.ts': { mutants: [...entry('Survived', 60), ...entry('NoCoverage', 61), ...entry('Ignored', 2)] },
+      },
+    };
+    const root = project({ 'mutation.json': JSON.stringify(report) });
+    const r = run('scripts/mutation-summary.mjs', path.join(root, 'mutation.json'));
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain('## Mutation score: 84.11%');
+    expect(r.stdout).toContain('5932 of 7053 mutants detected');
+    expect(r.stdout).toContain('| `src/b.ts` | 0.00% | 121 |');
+  });
+  it('prints one line and exits 0 when the report is missing', () => {
+    const r = run('scripts/mutation-summary.mjs', path.join(base, 'nope', 'mutation.json'));
+    expect(r.status).toBe(0);
+    expect(r.stdout.trim()).toBe('Mutation score: no report (mutation.json missing)');
+  });
+});
