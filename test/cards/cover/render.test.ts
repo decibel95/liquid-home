@@ -37,6 +37,8 @@ vi.mock('../../../src/i18n', async (orig) => {
 
 const { $, $$, coverHarness, ids, pill, text } = await import('./helpers');
 const { coverCardStyles } = await import('../../../src/cards/cover/styles');
+const { CARD_TYPES, TAGS } = await import('../../../src/const');
+const { defaultConfig, normalizeConfig, pruneConfig } = await import('../../../src/cards/cover');
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -192,8 +194,6 @@ describe('details', () => {
   });
 
   it('is defined under its tag; config defaults (plan section 4) and checked options', async () => {
-    const { CARD_TYPES, TAGS } = await import('../../../src/const');
-    const { defaultConfig, normalizeConfig, pruneConfig } = await import('../../../src/cards/cover');
     expect(customElements.get(TAGS.cover)).toBeDefined();
     const cfg = normalizeConfig({ type: CARD_TYPES.cover, entity: 'cover.a' });
     expect([cfg.write_hold, cfg.config_version, cfg.look.glass]).toEqual([defaultConfig.write_hold, 1, 'theme']);

@@ -3,6 +3,33 @@ import { describe, expect, it, vi } from 'vitest';
 import { CARD_TYPES, CONFIG_VERSION } from '../src/const';
 import { migrateConfig } from '../src/migrate';
 
+// Every module below loads here at module level, not inside a test: a module graph evaluated during a test counts as
+// that test's coverage, so Stryker would run every module-level (static) mutant of src/migrate.ts and the card step
+// maps instead of ignoring it.
+
+/** Each card's step map. The folder of a card: its key in kebab case (climateDial lives in src/cards/climate-dial). */
+const STEP_MAPS: Record<string, Record<number, (c: Record<string, unknown>) => Record<string, unknown>>> = {};
+for (const card of Object.keys(CARD_TYPES)) STEP_MAPS[card] = (await import(`../src/cards/${card.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}/migrate.ts`)).STEPS;
+
+type Step = (c: Record<string, unknown>) => Record<string, unknown>;
+
+/** A fresh migrateConfig with the given card's steps replaced. */
+async function withSteps(card: string, steps: Record<number, Step>) {
+  vi.resetModules();
+  vi.doMock(`../src/cards/${card}/migrate`, () => ({ STEPS: steps }));
+  const { migrateConfig: migrate } = await import('../src/migrate');
+  vi.doUnmock(`../src/cards/${card}/migrate`);
+  vi.resetModules();
+  return migrate;
+}
+
+const OWN_CARDS = ['light', 'tile', 'badge', 'room', 'cover', 'fan', 'media'] as const;
+const stalled = await withSteps('light', { 0: (c) => ({ ...c, config_version: 0, touched: true }) });
+const own: Record<string, typeof migrateConfig> = {};
+for (const card of OWN_CARDS) own[card] = await withSteps(card, { 0: (c) => ({ ...c, config_version: 1, own: card }) });
+// The whole bundle (every card, its config and models) loads here too, so the tests' own imports find it loaded.
+await import('../src/index');
+
 describe('migrateConfig', () => {
   it('is at config version 1', () => {
     expect(CONFIG_VERSION).toBe(1);
@@ -44,9 +71,8 @@ describe('migrateConfig', () => {
     expect(raw).toEqual(copy);
   });
 
-  it.each(Object.entries(CARD_TYPES))('every %s step map starts at 0 and reaches CONFIG_VERSION', async (card) => {
-    // The folder of a card: its key in kebab case (climateDial lives in src/cards/climate-dial).
-    const { STEPS } = await import(`../src/cards/${card.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}/migrate.ts`);
+  it.each(Object.entries(CARD_TYPES))('every %s step map starts at 0 and reaches CONFIG_VERSION', (card) => {
+    const STEPS = STEP_MAPS[card];
     let cfg: Record<string, unknown> = { type: 'x' };
     for (let v = 0; v < CONFIG_VERSION; v++) {
       expect(typeof STEPS[v], `${card} step ${v}`).toBe('function');
@@ -55,21 +81,12 @@ describe('migrateConfig', () => {
     expect(cfg.config_version).toBe(CONFIG_VERSION);
   });
 
-  it('stops when a step does not advance config_version', async () => {
-    vi.resetModules();
-    vi.doMock('../src/cards/light/migrate', () => ({ STEPS: { 0: (c: Record<string, unknown>) => ({ ...c, config_version: 0, touched: true }) } }));
-    const { migrateConfig: migrate } = await import('../src/migrate');
-    expect(migrate({ type: CARD_TYPES.light })).toEqual({ type: CARD_TYPES.light, config_version: 0, touched: true });
-    vi.doUnmock('../src/cards/light/migrate');
+  it('stops when a step does not advance config_version', () => {
+    expect(stalled({ type: CARD_TYPES.light })).toEqual({ type: CARD_TYPES.light, config_version: 0, touched: true });
   });
 
-  it.each(['light', 'tile', 'badge', 'room', 'cover', 'fan', 'media'] as const)('runs the %s card its own steps (wired in BY_TYPE)', async (card) => {
-    vi.resetModules();
-    vi.doMock(`../src/cards/${card}/migrate`, () => ({ STEPS: { 0: (c: Record<string, unknown>) => ({ ...c, config_version: 1, own: card }) } }));
-    const { migrateConfig: migrate } = await import('../src/migrate');
-    expect(migrate({ type: CARD_TYPES[card] })).toEqual({ type: CARD_TYPES[card], config_version: 1, own: card });
-    vi.doUnmock(`../src/cards/${card}/migrate`);
-    vi.resetModules();
+  it.each(OWN_CARDS)('runs the %s card its own steps (wired in BY_TYPE)', (card) => {
+    expect(own[card]({ type: CARD_TYPES[card] })).toEqual({ type: CARD_TYPES[card], config_version: 1, own: card });
   });
 });
 

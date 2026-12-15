@@ -4,7 +4,7 @@ import { CARD_TYPES } from '../src/const';
 /**
  * Plan 2.15: no option holds a code. The shared normaliser (src/config.ts dropCode, run first by migrateConfig, which
  * every card's normalizeConfig calls) drops a `code` key from any card config and logs one fixed warning per page,
- * never the value. Each test loads fresh modules, so the once-per-page flag starts unset.
+ * never the value. Each test gets its own fresh modules, so the once-per-page flag starts unset.
  */
 
 /** A value that must never be logged: made per run, never a real or demo code (D-18). */
@@ -34,6 +34,11 @@ async function load() {
   return { config, cards };
 }
 
+// One fresh module set per test, each loaded here at module level and not inside its test: a module graph evaluated
+// during a test counts as that test's coverage, so Stryker would run every module-level (static) mutant of the card
+// configs, migrate and the models instead of ignoring it.
+const fresh = { every: await load(), once: await load(), none: await load(), empty: await load() };
+
 const ENTITY: Record<string, Record<string, unknown>> = {
   light: { entity: 'light.a' },
   tile: { entity: 'lock.front_door' },
@@ -51,7 +56,7 @@ const ENTITY: Record<string, Record<string, unknown>> = {
 describe('a code key is dropped from every card config (plan 2.15)', () => {
   it('every card: the normalised config has no code key and holds the value nowhere', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const { cards } = await load();
+    const { cards } = fresh.every;
     for (const [card, normalize] of Object.entries(cards)) {
       const code = secret();
       const raw = { type: CARD_TYPES[card as keyof typeof CARD_TYPES], ...ENTITY[card], code, config_version: 1 };
@@ -62,14 +67,13 @@ describe('a code key is dropped from every card config (plan 2.15)', () => {
       expect(raw.code, card).toBe(code);
     }
     for (const call of warn.mock.calls) expect(call.join(' ')).not.toMatch(/7{2,}\d|\d{9}/);
-    // The first test loads every card module cold (about 4 s on a busy machine): more than the 5 s default is no sign of a defect.
-  }, 30_000);
+  });
 
   it('logs exactly one fixed warning per page, without the value', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const { config, cards } = await load();
+    const { config, cards } = fresh.once;
     const codes = [secret(), secret(), secret()];
     cards.lock({ type: CARD_TYPES.lock, entity: 'lock.front_door', code: codes[0] });
     cards.alarm({ type: CARD_TYPES.alarm, entity: 'alarm_control_panel.security', code: codes[1] });
@@ -83,7 +87,7 @@ describe('a code key is dropped from every card config (plan 2.15)', () => {
 
   it('a config without code logs nothing and is returned as is', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const { config } = await load();
+    const { config } = fresh.none;
     const raw = { type: CARD_TYPES.lock, entity: 'lock.front_door' };
     expect(config.dropCode(raw)).toBe(raw);
     expect(warn).not.toHaveBeenCalled();
@@ -91,7 +95,7 @@ describe('a code key is dropped from every card config (plan 2.15)', () => {
 
   it('a code key whose value is undefined or empty is dropped too (the key itself is the problem)', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const { config } = await load();
+    const { config } = fresh.empty;
     expect(config.dropCode({ type: 'x', code: undefined })).toEqual({ type: 'x' });
     expect(config.dropCode({ type: 'x', code: '' })).toEqual({ type: 'x' });
   });
