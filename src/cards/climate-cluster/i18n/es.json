@@ -26,5 +26,6 @@
   "rangeAria": "Rango objetivo {range} {unit}, abrir controles",
   "valve": "válvula {value}%",
   "batteryLow": "Batería baja: {n}",
-  "ariaCurrent": "ahora {value} {unit}"
+  "ariaCurrent": "ahora {value} {unit}",
+  "fanKept": "ventilador {value} guardado"
 }

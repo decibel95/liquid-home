@@ -1,7 +1,7 @@
 {
   "product": {
     "name": "Liquid Home",
-    "description": "Tarjetas de cristal para las luces, persianas, ventiladores, reproductores multimedia, sensores, dispositivos, interruptores, cerraduras y paneles de alarma de Home Assistant"
+    "description": "Tarjetas de cristal para las luces, persianas, ventiladores, reproductores multimedia, sensores, dispositivos, interruptores, cerraduras, paneles de alarma, personas, aspiradoras, cortacéspedes, válvulas, actualizaciones, el tiempo, cámaras, imágenes y listas de tareas de Home Assistant"
   },
   "common": {
     "commandFailed": "El comando falló"

@@ -72,7 +72,7 @@ export function roomModel(
 }
 
 /** A fan name inside a sentence: lower case, except in German where it stays a noun ("Lüfter Niedrig"). */
-const fanWord = (hass: I18nHass | undefined, name: string): string => {
+export const fanWord = (hass: I18nHass | undefined, name: string): string => {
   const lang = resolveLanguage(hass);
   return lang === 'de' ? name : name.toLocaleLowerCase(lang);
 };

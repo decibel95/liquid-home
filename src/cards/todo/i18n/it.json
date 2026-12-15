@@ -1,0 +1,33 @@
+{
+  "card": {
+    "name": "Scheda elenco attività",
+    "description": "Scheda in vetro per un elenco di attività: spuntare, aggiungere e rimuovere voci, con scadenze e una sezione Completate ridotta.",
+    "loading": "Caricamento",
+    "entityNotFound": "Entità non trovata: {entity}"
+  },
+  "unavailable": "Non disponibile",
+  "listUnavailable": "Elenco non disponibile",
+  "toDo": "{count} da fare",
+  "nothingToDo": "Niente da fare",
+  "addItem": "Aggiungi voce",
+  "addAnItem": "Aggiungi una voce",
+  "add": "Aggiungi",
+  "allDone": "Tutto fatto",
+  "completed": "Completate",
+  "clearCompleted": "Cancella completate",
+  "markDone": "Segna come fatto: {item}",
+  "markNotDone": "Segna come non fatto: {item}",
+  "remove": "Rimuovi {item}",
+  "dueToday": "Per oggi",
+  "overdue": "Scaduta, {date}",
+  "failed": "Comando non riuscito",
+  "editor": {
+    "completed": "Completate",
+    "completedCollapsed": "Ridotte",
+    "completedHidden": "Nascoste",
+    "showAdd": "Campo di aggiunta",
+    "showAddHint": "Il pulsante più nell'intestazione. Richiede un elenco che supporti l'aggiunta.",
+    "showDue": "Scadenze",
+    "showDueHint": "La scadenza accanto a una voce; quelle scadute nel colore di avviso."
+  }
+}

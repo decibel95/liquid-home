@@ -1,0 +1,27 @@
+{
+  "card": {
+    "name": "Mower card",
+    "description": "Glass card for one lawn mower: start, pause and return to dock.",
+    "loading": "Loading",
+    "entityNotFound": "Entity not found: {entity}"
+  },
+  "sub": "{word}, battery {battery}%",
+  "subCompact": "{word}, {battery}%",
+  "aria": {
+    "start": "Start mowing with {name}",
+    "pause": "Pause {name}",
+    "dock": "Send {name} to its dock"
+  },
+  "editor": {
+    "size": "Size",
+    "sizeCompact": "Compact",
+    "sizeDefault": "Default",
+    "dock": "Dock button",
+    "dockHint": "A round button next to Start or Pause. Dimmed while the mower is docked or returning.",
+    "battery": "Battery in the sub line",
+    "batteryHint": "Shows \"battery 80%\" after the state. Hidden when no battery sensor is found.",
+    "batteryEntity": "Battery sensor",
+    "batteryEntityPlaceholder": "Found on the device",
+    "batteryEntityHint": "Optional. Empty uses the battery sensor of the mower's device."
+  }
+}

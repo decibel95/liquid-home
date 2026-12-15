@@ -49,8 +49,14 @@ import { gzipSync } from 'node:zlib';
 //   (dial, tile, badge, cluster, their editors and sheet, detection and seven languages) and liquid-core 0.10.0; measured 880,680 raw,
 //   258,159 gzip (raw rounded up to the next 5,000, gzip to the next 1,000).
 //   2026-12-14: gzip 259,000 -> 260,000 (raw stays 885,000), measured 884,375 raw, 259,001 gzip. Reason: review fixes (climate tile face config, room view figure flag); gzip raised to the next 1,000.
-export const MAX_RAW = 885_000;
-export const MAX_GZIP = 260_000;
+//   2026-12-15: 885,000 raw / 260,000 gzip -> 1,315,000 raw / 376,000 gzip (1.0 integrator: twelve new card skeletons, headroom for the 1.0 cards).
+//   Measured 938,681 raw, 268,547 gzip with the skeletons (about 54,000 raw on the 884,375 baseline); the limits are about 40 % above
+//   the measurement for the twelve cards still to be built, raw rounded up to the next 5,000, gzip to the next 1,000. H10x sets the final constants.
+//   2026-12-15: 1,315,000 raw / 376,000 gzip -> 1,190,000 raw / 340,000 gzip (1.0 final constants). Baseline 0.8 was 885,000 / 260,000;
+//   1.0 measured 1,152,140 raw / 326,730 gzip. Reason: twelve new cards, room compact, fan-mode row, local icons (raw rounded up to
+//   the next 5,000 above measurement plus headroom, gzip to the next 1,000 plus headroom).
+export const MAX_RAW = 1_190_000;
+export const MAX_GZIP = 340_000;
 
 const args = process.argv.slice(2);
 const positional = args.filter((a) => !a.startsWith('--'));

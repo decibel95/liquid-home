@@ -1,0 +1,16 @@
+{
+  "card": {
+    "name": "Scheda persona",
+    "description": "Tessera per una persona: la sua foto o il simbolo utente, con a casa, il nome di una zona o fuori, e da quando.",
+    "loading": "Caricamento",
+    "entityNotFound": "Entità non trovata: {entity}",
+    "since": "{state}, dalle {time}",
+    "batteryLabel": "Batteria {percent}%"
+  },
+  "editor": {
+    "showPicture": "Immagine",
+    "showPictureHint": "L'immagine della persona, altrimenti l'icona utente.",
+    "batteryEntity": "Entità batteria",
+    "batteryHint": "Facoltativo. La dimensione predefinita la mostra come una pillola. Vuoto usa il sensore di batteria del telefono della persona."
+  }
+}

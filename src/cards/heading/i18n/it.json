@@ -1,0 +1,29 @@
+{
+  "card": {
+    "name": "Intestazione",
+    "description": "Un'intestazione per una sezione della dashboard, sullo sfondo della dashboard, con un collegamento facoltativo e a destra un testo, valori o badge.",
+    "loading": "Caricamento",
+    "entityNotFound": "Entità non trovata: {entity}",
+    "xOfYOn": "{on} su {total} accesi"
+  },
+  "editor": {
+    "title": "Titolo",
+    "titleHint": "Il testo dell'intestazione.",
+    "style": "Stile",
+    "styleTitle": "Titolo",
+    "styleSubtitle": "Sottotitolo",
+    "navigationPath": "Il tocco apre",
+    "navigationHint": "Un percorso in Home Assistant. Con un percorso l'intero titolo è il collegamento e riceve la freccia.",
+    "right": "Lato destro",
+    "rightNone": "Nessuno",
+    "rightText": "Testo",
+    "rightFigures": "Valori",
+    "rightBadges": "Badge",
+    "textEntity": "Testo da un'entità",
+    "textEntityHint": "Il suo stato è il testo. Un gruppo o gruppo di luci mostra \"3 su 12 accesi\".",
+    "figures": "Valori",
+    "addFigure": "Aggiungi sensore",
+    "figuresHint": "Ogni sensore appare con il suo simbolo e il suo valore.",
+    "badges": "Badge"
+  }
+}

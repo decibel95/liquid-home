@@ -26,5 +26,6 @@
   "rangeAria": "Zielbereich {range} {unit}, Steuerung öffnen",
   "valve": "Ventil {value}%",
   "batteryLow": "Batterie schwach: {n}",
-  "ariaCurrent": "jetzt {value} {unit}"
+  "ariaCurrent": "jetzt {value} {unit}",
+  "fanKept": "Lüfter {value} gespeichert"
 }

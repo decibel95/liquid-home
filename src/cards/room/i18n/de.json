@@ -23,5 +23,18 @@
   "ariaHumidity": "Luftfeuchtigkeit {value}",
   "attentionTriggered": "Ausgelöst",
   "attentionJammed": "Verklemmt",
-  "attentionUnlocked": "Entriegelt"
+  "attentionUnlocked": "Entriegelt",
+  "compactHalf": "{n} von {total}",
+  "compactOpenRoom": "Raum öffnen",
+  "compactOn": "Lichter in {name} einschalten",
+  "compactOff": "Lichter in {name} ausschalten",
+  "editor": {
+    "layout": "Layout",
+    "layoutFull": "Vollständig",
+    "layoutCompact": "Kompakt",
+    "layoutHint": "Kompakt: eine Kachel für die Hausübersicht.",
+    "navigationPath": "Tippen öffnet",
+    "navigationPathLabel": "Navigationspfad",
+    "navigationPathHint": "Ein Pfad wie /lovelace/wohnzimmer. Leer: Tippen öffnet das erste Gerät."
+  }
 }

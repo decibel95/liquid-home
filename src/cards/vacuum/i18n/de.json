@@ -1,0 +1,34 @@
+{
+  "card": {
+    "name": "Staubsaugerkarte",
+    "description": "Glaskarte für einen Staubsauger: Start, Pause, Zurück zur Station und Lüfterstufe.",
+    "loading": "Wird geladen",
+    "entityNotFound": "Entität nicht gefunden: {entity}"
+  },
+  "sub": "{word}, Akku {battery}%",
+  "subCompact": "{word}, {battery}%",
+  "fan": "Lüfter",
+  "fanSpeed": "Lüfterstufe",
+  "aria": {
+    "start": "{name} starten",
+    "pause": "{name} pausieren",
+    "stop": "{name} stoppen",
+    "dock": "{name} zur Station schicken",
+    "fan": "{name}, Lüfter {value}"
+  },
+  "editor": {
+    "size": "Größe",
+    "sizeCompact": "Kompakt",
+    "sizeDefault": "Standard",
+    "dock": "Schaltfläche Zurück zur Station",
+    "dockHint": "Eine runde Schaltfläche neben Start oder Pause. Gedimmt, solange der Staubsauger in der Station ist oder zurückfährt.",
+    "fan": "Lüfterstufen-Chip",
+    "fanHint": "Öffnet die Liste der Lüfterstufen. Ausgeblendet, wenn der Staubsauger keine Lüfterstufen hat.",
+    "fanNone": "Dieser Staubsauger listet keine Lüfterstufen.",
+    "battery": "Akku in der Unterzeile",
+    "batteryHint": "Zeigt \"Akku 80%\" nach dem Status. Ausgeblendet, wenn kein Akkusensor gefunden wird.",
+    "batteryEntity": "Akkusensor",
+    "batteryEntityPlaceholder": "Am Gerät gefunden",
+    "batteryEntityHint": "Optional. Leer verwendet den Akkusensor des Geräts des Staubsaugers."
+  }
+}

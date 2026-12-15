@@ -1,0 +1,42 @@
+{
+  "card": {
+    "name": "Ventilkarte",
+    "description": "Glaskarte für ein Ventil: öffnen und schließen, mit Positionsregler für Ventile mit Positionsangabe.",
+    "loading": "Wird geladen",
+    "entityNotFound": "Entität nicht gefunden: {entity}"
+  },
+  "aria": {
+    "card": "{name} Ventil",
+    "open": "{name} öffnen",
+    "close": "{name} schließen",
+    "stop": "{name} stoppen",
+    "position": "Position von {name}",
+    "group": "Bedienung von {name}"
+  },
+  "state": {
+    "open": "Offen",
+    "closed": "Geschlossen"
+  },
+  "action": {
+    "close": "Schließen",
+    "open": "Öffnen"
+  },
+  "editor": {
+    "controls": "Bedienung",
+    "controlsHint": "Automatisch: der Positionsregler, wenn das Ventil ihn unterstützt, sonst Zu und Auf.",
+    "controlsAuto": "Automatisch",
+    "controlsPair": "Schließen / Öffnen",
+    "controlsPosition": "Position",
+    "stop": "Beim Fahren stoppen",
+    "stopHint": "Nur für Ventile, die Stoppen unterstützen",
+    "size": "Größe",
+    "sizeDefault": "Standard",
+    "sizeCompact": "Kompakt",
+    "sizeHint": "Kompakt ist eine Zeile: das Symbol öffnet und schließt das Ventil.",
+    "icon": "Symbol",
+    "iconAuto": "Automatisch",
+    "iconDrop": "Tropfen",
+    "iconGauge": "Anzeige",
+    "iconHint": "Automatisch zeigt eine Anzeige für Gasventile und einen Tropfen für alle anderen."
+  }
+}

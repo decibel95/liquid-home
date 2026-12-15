@@ -1,7 +1,7 @@
 {
   "product": {
     "name": "Liquid Home",
-    "description": "Glaskarten für Lichter, Rollläden, Ventilatoren, Mediaplayer, Sensoren, Geräte, Schalter, Schlösser und Alarmzentralen in Home Assistant"
+    "description": "Glaskarten für Lichter, Rollläden, Ventilatoren, Mediaplayer, Sensoren, Geräte, Schalter, Schlösser, Alarmzentralen, Personen, Staubsauger, Rasenmäher, Ventile, Updates, Wetter, Kameras, Bilder und To-do-Listen in Home Assistant"
   },
   "common": {
     "commandFailed": "Befehl fehlgeschlagen"

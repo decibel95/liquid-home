@@ -136,6 +136,11 @@
     "updating": "Mise à jour",
     "panelLabel": "Options de {name}"
   },
+  "fan": {
+    "group": "Mode ventilateur",
+    "button": "Ventilateur {mode}",
+    "chip": "Mode ventilateur, {mode}"
+  },
   "editor": {
     "sections": "Sections de l'éditeur",
     "tabSetup": "Réglages",
@@ -287,6 +292,12 @@
     "listEntity": "Entité {n} pour {label}",
     "listRemove": "Supprimer l'entité {n} pour {label}",
     "customValue": "{label}, en secondes",
-    "customRange": "{min} à {max} s"
+    "customRange": "{min} à {max} s",
+    "fanModes": "Modes ventilateur",
+    "fanModesHint": "Une rangée de boutons pour le mode ventilateur. Les cartes étroites montrent une seule puce.",
+    "fanLabels": "Libellés du ventilateur",
+    "fanLabelsAuto": "Automatique",
+    "fanLabelsFull": "Complets",
+    "fanLabelsHint": "Automatique : noms complets, puis courts (A, S, 1 à 5), puis une puce."
   }
 }

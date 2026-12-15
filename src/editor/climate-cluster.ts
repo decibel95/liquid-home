@@ -23,6 +23,8 @@ import { clusterGroups, defaultClusterTitle, type RoomRef } from '../climate/clu
 import { LiquidClimateCardEditor, type ControlCaps, type ControlsWrite, type RegistryLookup, type SensorRole, type SensorWrite } from './climate-dial';
 import { DOMAINS, SENSOR_LISTS, currentSensor, domainOf, type Domain } from '../climate/domain';
 import { MODES, modeLabel } from '../climate/ui/modes';
+import { fanModesOf } from '../climate/ui/fan-row';
+import { fanFields } from './climate-fan-fields';
 import { TAGS } from '../const';
 
 const DOMAIN_LABELS: Record<Domain, string> = {
@@ -335,6 +337,24 @@ export class LiquidClimateClusterEditor extends LiquidClimateCardEditor {
     </div>`;
   }
 
+  /** Fan modes switch and labels; the switch needs a room that offers fan modes, and says "n of m rooms" when only some do. */
+  private _clusterFanFields(cfg: ClusterConfig) {
+    const rooms = this._allRefs(cfg).filter((r) => domainOf(r.room.entity) === 'climate');
+    const n = rooms.filter((r) => {
+      const a = this.hass?.states[r.room.entity]?.attributes;
+      return fanModesOf(a?.supported_features, a?.fan_modes).length > 0;
+    }).length;
+    return fanFields({
+      t: (k, v) => this._t(k, v),
+      seg: (label, opts, current, pick) => this._seg(label, opts, current, pick),
+      show: cfg.show_fan_modes,
+      labels: cfg.fan_labels,
+      supported: n > 0,
+      note: n > 0 && n < rooms.length ? this._t('editor.clusterRooms', { n, total: rooms.length }) : undefined,
+      set: (patch) => this._set((c) => ({ ...c, ...patch })),
+    });
+  }
+
   /** The outdoor sensor for all rooms, and the rooms whose own outdoor sensor wins over it. */
   private _clusterOutdoor(cfg: ClusterConfig) {
     const setting = cfg.sensors.outdoor;
@@ -592,6 +612,7 @@ export class LiquidClimateClusterEditor extends LiquidClimateCardEditor {
         ${this._roomSensors(cfg)}
         <span class="hint">${this._t('editor.yamlHint')}</span>
         ${this._clusterControls(cfg)}
+        ${this._clusterFanFields(cfg)}
         ${this._historySwitch(this._config!, 'editor.historyHintCluster')}
         ${this._writeDelay(this._config!)}
         ${this._head('look', 'editor.tabLook')}

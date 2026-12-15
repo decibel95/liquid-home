@@ -6,5 +6,6 @@
   "currentSub": "{word}, {temp} now",
   "ariaWaterHeater": "{name} water heater",
   "ariaHumidifier": "{name} humidifier",
-  "ariaDehumidifier": "{name} dehumidifier"
+  "ariaDehumidifier": "{name} dehumidifier",
+  "fanSub": "{word}, fan {value}"
 }

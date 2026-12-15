@@ -1,0 +1,20 @@
+{
+  "card": {
+    "name": "Carte image",
+    "description": "Une image comme carte, issue d'une image, d'une caméra ou d'une URL, avec un badge d'état en option.",
+    "loading": "Chargement",
+    "entityNotFound": "Entité introuvable : {entity}",
+    "noImage": "Pas d'image",
+    "imageUnavailable": "Image indisponible"
+  },
+  "picture": "Image",
+  "editor": {
+    "image": "URL de l'image",
+    "imageHint": "Une URL ou un chemin /local (pas un identifiant media-source). Prime sur l'image de l'entité.",
+    "entityHint": "Une entité image ou caméra, ou toute entité pour le badge d'état.",
+    "ratio": "Format",
+    "ratioAuto": "Image",
+    "showState": "Badge d'état",
+    "showStateHint": "L'état de l'entité, en bas à gauche. Demande une entité."
+  }
+}

@@ -44,6 +44,8 @@ With no options it shows every climate entity, grouped under the floors set in H
 | `write_delay` | `1.5` | Seconds to collect presses before sending, `0` sends immediately. Use `0` or `1` for local devices |
 | `write_hold` | `10` | Seconds a sent value stays on screen while the device has not reported it back |
 | `show_history` | `true` | History button in the dial sheet of a room. `false` hides it |
+| `show_fan_modes` | `false` | A row of fan mode buttons in the strip, for a selected room that offers fan modes. See [Fan modes](#climate-cluster-show-fan-modes) |
+| `fan_labels` | `auto` | Labels of that row: `auto` (full, then short, then one chip) or `full` (full, then one chip) |
 | `look` | `glass: theme`, `tint: 0.09`, `blur: 30`, `motion: rich` | `glass`, `blur` and `motion` as for the dial. `tint` has no effect on the cluster, it is passed to the dial sheet of a room |
 | `config_version` | `1` | Written by the editor |
 
@@ -161,6 +163,20 @@ Modes on the cards and the fan, swing and preset switches, for every room. The e
 ### History button {#climate-cluster-history}
 
 When you open a room, its dial has a button next to the power button that opens Home Assistant's history page for that room's entity. The sheet closes first. On by default, for every room. Option: `show_history`.
+
+### Fan modes {#climate-cluster-show-fan-modes}
+
+A row of fan mode buttons in the strip of the selected room, under the modes (to the right of the room name on a wide card). It shows for a climate entity that supports fan modes and has at least two of them. Off by default: switch on Fan modes in the editor, or set `show_fan_modes: true`.
+
+- The current fan mode takes the neutral tint, never the colour of the hvac mode. The other buttons are plain.
+- While the hvac mode is off the row stays, dimmed and disabled, with nothing pressed. The status line then reads for example `Off, fan auto kept`.
+- The status line adds the fan mode: `Cooling, fan low`.
+- A press goes through the same write queue as the other controls, so it shows at once and is sent after `write_delay`. It calls `climate.set_fan_mode`.
+- Names come from Home Assistant's translation of the fan mode, then from ours.
+- With `fan_labels: auto` (the default) the row shows the full names with a fan glyph in front. When they do not fit, it shortens the names (numbers stay, words become their first letter) and drops the glyph. When even that does not fit, one chip shows the current mode and opens a menu. `fan_labels: full` never shortens: full names, then the chip.
+- A room without fan modes shows no row. A room that becomes unavailable keeps the row it last had, disabled with nothing pressed, in the dimmed strip (a room that was never seen with fan modes shows none). The editor switch is disabled when no room has fan modes, and says how many rooms do when only some do.
+
+Options: `show_fan_modes`, `fan_labels`.
 
 ### Write delay {#climate-cluster-write-delay}
 

@@ -9,17 +9,19 @@ import { runtimeDetection, type RuntimeDetection } from '../../climate/detect/ru
 import { resolveGlass } from '../../climate/ui/glass';
 import { glassTokens } from '../../climate/ui/glass-styles';
 import { START, SWEEP, arcPath, fanSegments, fractionToAngle, litFanSegments, pt, valueToFraction } from '../../climate/ui/geometry';
-import { ICONS, STATUS_COLORS, TINT, domainModeLabel, entityModeInfo, fanIntensity, rgba, spinSeconds, tone } from '../../climate/ui/modes';
+import { ICONS, STATUS_COLORS, TINT, domainModeLabel, entityModeInfo, fanIntensity, optionLabel, rgba, spinSeconds, tone } from '../../climate/ui/modes';
+import { fanCurrentOf, fanDisabled, fanModesOf } from '../../climate/ui/fan-row';
+import { FanRowController, fanRowStyles, renderFanChoice, renderFanRow, type FanRowView } from '../../climate/ui/fan-view';
 import { num, numAuto, t } from '../../climate/i18n';
 import type { HomeAssistant } from '../../climate/types';
-import { isSupportedEntity } from '../../climate/domain';
+import { domainOf, isSupportedEntity } from '../../climate/domain';
 import { setpointPatch, steppedTarget } from '../../climate/capabilities';
 import { WriterLease, type ClimateWriter } from '../../climate/shared/writer';
 import { hassNeedsRender } from '../../climate/shared/render-gate';
 import '../climate-sheet/liquid-climate-sheet';
 import type { LiquidClimateSheet } from '../climate-sheet/liquid-climate-sheet';
 import { clusterGroups, defaultClusterTitle, type RoomGroup } from '../../climate/cluster/grouping';
-import { clusterFigures, clusterSummary, roomFooter, roomModel, type RoomModel } from '../../climate/cluster/model';
+import { clusterFigures, clusterSummary, fanWord, roomFooter, roomModel, type RoomModel } from '../../climate/cluster/model';
 import { TAGS } from '../../const';
 
 /** Mini dial radii in the shared 400 x 400 geometry: setpoint track, fan ring, spin ring. */
@@ -45,6 +47,10 @@ export class LiquidClimateCluster extends LitElement {
   private _awaiting: string[] = [];
   /** Auto modes: climate ids from the last render plus the registry; one appearing or going away re-renders. */
   private _climateIds: string[] = [];
+  /** The fan row of the selected room: its measured width and the menu of its chip. */
+  private _fan?: FanRowController;
+  /** The fan modes each room last reported, so an unavailable room keeps its (disabled) row. */
+  private _fanModes = new Map<string, string[]>();
 
   // ---- Lovelace API ----------------------------------------------------
 
@@ -54,6 +60,10 @@ export class LiquidClimateCluster extends LitElement {
     const bad = next.entities.find((r) => !isSupportedEntity(r.entity));
     if (bad) throw new Error(`Liquid Climate: "${bad.entity}" in entities is not a climate entity (climate, water_heater or humidifier)`);
     this._config = next;
+    if (!next.show_fan_modes && this._fan) {
+      this._fan.dispose();
+      this._fan = undefined;
+    }
     this._watched = [];
     this._awaiting = [];
     this._climateIds = [];
@@ -177,6 +187,7 @@ export class LiquidClimateCluster extends LitElement {
 
   private _select(id: string) {
     if (this._selected === id) return;
+    this._fan?.choice.close('outside');
     this._selected = id;
     this.requestUpdate();
   }
@@ -194,6 +205,29 @@ export class LiquidClimateCluster extends LitElement {
   private _step(r: RoomModel, dir: 1 | -1) {
     const next = r.view && r.caps ? steppedTarget(r.view, r.caps, dir) : null;
     if (next != null) this._writeVia(r.dial.entity).set(setpointPatch(r.caps!, next));
+  }
+
+  /** The fan row of a room: only with show_fan_modes, for an available climate entity that offers fan modes. */
+  private _fanView(r: RoomModel, glass: 'dark' | 'light'): FanRowView | null {
+    const cfg = this._config;
+    const s = r.stateObj;
+    if (!cfg?.show_fan_modes || domainOf(r.dial.entity) !== 'climate') return null;
+    // Available: what the entity offers now (remembered). Unavailable: the modes it last offered, as a disabled row.
+    if (s && r.available) this._fanModes.set(r.dial.entity, fanModesOf(s.attributes.supported_features, s.attributes.fan_modes));
+    const modes = this._fanModes.get(r.dial.entity) ?? [];
+    if (!modes.length) return null;
+    const pending = this._leases.get(r.dial.entity)?.current?.local.fan_mode;
+    return {
+      hass: this.hass,
+      stateObj: s,
+      modes,
+      current: r.available && s ? fanCurrentOf(pending, s.attributes.fan_mode) : null,
+      disabled: !r.available || fanDisabled(r.mode),
+      glass,
+      labels: cfg.fan_labels,
+      controller: (this._fan ??= new FanRowController(this)),
+      onPick: (mode) => this._writeVia(r.dial.entity).set({ fan_mode: mode }),
+    };
   }
 
   private _sheet(): LiquidClimateSheet | null {
@@ -317,19 +351,27 @@ export class LiquidClimateCluster extends LitElement {
     </button>`;
   }
 
-  private _strip(r: RoomModel, glass: 'dark' | 'light') {
+  private _strip(r: RoomModel, glass: 'dark' | 'light', fan: FanRowView | null) {
     const tg = this._target(r);
     const caps = r.caps;
     const single = r.on && !!r.view?.hasSetpoint && !r.view.dual && r.view.target != null;
     const atMin = single && r.view!.target! <= caps!.min;
     const atMax = single && r.view!.target! >= caps!.max;
     const err = this._leases.get(r.dial.entity)?.current?.error;
-    const verb = err ?? (r.kind === 'error' || r.kind === 'paused' || r.kind === 'battery' ? roomFooter(r, this.hass) : r.verb);
+    const warned = r.kind === 'error' || r.kind === 'paused' || r.kind === 'battery';
+    let verb = err ?? (warned ? roomFooter(r, this.hass) : r.verb);
+    // With the fan row the line says the fan mode too, also while off ("Off, fan auto kept").
+    if (fan && !err && !warned && fan.current !== null) {
+      const word = fanWord(this.hass, optionLabel(this.hass, 'fan_mode', fan.current, r.stateObj));
+      verb = `${verb}, ${t(this.hass, fan.disabled ? 'cluster.fanKept' : 'cluster.fan', { value: word })}`;
+    }
     const modes = caps?.modes ?? [];
     const name = r.ref.name;
     const sym = caps?.symbol ?? '°';
     const hum = caps?.domain === 'humidifier';
-    return html`<div class="strip ${modes.length ? '' : 'nomodes'}" role="group" aria-label=${t(this.hass, 'cluster.controls', { name })}>
+    // An unavailable room keeps its row, but the whole strip is dimmed and inert.
+    const gone = !!fan && !r.available;
+    return html`<div class="strip ${modes.length ? '' : 'nomodes'}${fan ? ' hasfans' : ''}" ?inert=${gone} aria-disabled=${gone ? 'true' : nothing} style=${gone ? 'opacity: 0.5' : nothing} role="group" aria-label=${t(this.hass, 'cluster.controls', { name })}>
       <button
         class="who"
         aria-haspopup="dialog"
@@ -394,6 +436,7 @@ export class LiquidClimateCluster extends LitElement {
                 ${this._icon(ICONS.plus, 18, 2)}
               </button>`}
       </div>
+      ${fan ? renderFanRow(fan) : nothing}
     </div>`;
   }
 
@@ -411,6 +454,9 @@ export class LiquidClimateCluster extends LitElement {
     const w = selected ? this._leases.get(selected.dial.entity)?.current : undefined;
     // Emptied while a new attempt is in flight, so the alert speaks again when that one fails too.
     const announce = w?.error && !w.sending ? `${selected!.ref.name}: ${w.error}` : '';
+    const fan = selected ? this._fanView(selected, glass) : null;
+    // The row went away (option off, room changed to one without fan modes) while its menu is open.
+    if (!fan && this._fan?.choice.isOpen) queueMicrotask(() => this._fan?.choice.close('outside'));
 
     return html`
       <section class="cluster rim g-${glass} m-${motion}" style=${styleMap({ '--_blur': `${cfg.look.blur}px` })} aria-label=${title}>
@@ -434,8 +480,9 @@ export class LiquidClimateCluster extends LitElement {
           </div>`,
         )}
         ${rooms.length ? nothing : html`<p class="empty">${t(this.hass, 'cluster.empty')}</p>`}
-        ${selected ? this._strip(selected, glass) : nothing}
+        ${selected ? this._strip(selected, glass, fan) : nothing}
       </section>
+      ${fan ? renderFanChoice(fan, motion === 'minimal' ? 'minimal' : undefined) : nothing}
       <span class="sr" role="alert">${announce}</span>
       <liquid-climate-sheet .hass=${this.hass}></liquid-climate-sheet>
     `;
@@ -446,7 +493,25 @@ export class LiquidClimateCluster extends LitElement {
   static override styles = [
     glassTokens,
     clusterChrome,
+    ...fanRowStyles,
     css`
+      .fans {
+        grid-area: fans;
+      }
+      .strip.hasfans {
+        grid-template-areas: 'who steps' 'modes modes' 'fans fans';
+      }
+      .strip.hasfans.nomodes {
+        grid-template-areas: 'who steps' 'fans fans';
+      }
+      @container (min-width: 720px) {
+        .strip.hasfans {
+          grid-template-areas: 'who modes steps' '. fans fans';
+        }
+        .strip.hasfans.nomodes {
+          grid-template-areas: 'who . steps' '. fans fans';
+        }
+      }
       button:focus-visible {
         outline: 2px solid var(--lc-bright);
         outline-offset: 2px;

@@ -1,0 +1,42 @@
+{
+  "card": {
+    "name": "Scheda valvola",
+    "description": "Scheda in vetro per una valvola: apri e chiudi, con un cursore di posizione per le valvole che lo supportano.",
+    "loading": "Caricamento",
+    "entityNotFound": "Entità non trovata: {entity}"
+  },
+  "aria": {
+    "card": "Valvola {name}",
+    "open": "Apri {name}",
+    "close": "Chiudi {name}",
+    "stop": "Ferma {name}",
+    "position": "Posizione di {name}",
+    "group": "Comandi di {name}"
+  },
+  "state": {
+    "open": "Aperta",
+    "closed": "Chiusa"
+  },
+  "action": {
+    "close": "Chiudi",
+    "open": "Apri"
+  },
+  "editor": {
+    "controls": "Comandi",
+    "controlsHint": "Automatico: il cursore di posizione se la valvola lo supporta, altrimenti Chiudi e Apri.",
+    "controlsAuto": "Automatico",
+    "controlsPair": "Chiudi / Apri",
+    "controlsPosition": "Posizione",
+    "stop": "Ferma durante il movimento",
+    "stopHint": "Solo per valvole che supportano l'arresto",
+    "size": "Dimensione",
+    "sizeDefault": "Predefinita",
+    "sizeCompact": "Compatta",
+    "sizeHint": "Compatta è una riga: l'icona apre e chiude la valvola.",
+    "icon": "Icona",
+    "iconAuto": "Automatico",
+    "iconDrop": "Goccia",
+    "iconGauge": "Indicatore",
+    "iconHint": "Automatico disegna un indicatore per le valvole del gas e una goccia per le altre."
+  }
+}

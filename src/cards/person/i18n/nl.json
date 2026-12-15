@@ -1,0 +1,16 @@
+{
+  "card": {
+    "name": "Persoonskaart",
+    "description": "Tegel voor één persoon: de foto of het gebruikerssymbool, met thuis, de naam van een zone of weg en sinds wanneer.",
+    "loading": "Laden",
+    "entityNotFound": "Entiteit niet gevonden: {entity}",
+    "since": "{state}, sinds {time}",
+    "batteryLabel": "Batterij {percent}%"
+  },
+  "editor": {
+    "showPicture": "Afbeelding",
+    "showPictureHint": "De afbeelding van de persoon, anders het gebruikerspictogram.",
+    "batteryEntity": "Batterij-entiteit",
+    "batteryHint": "Optioneel. De standaardgrootte toont dit als een pil. Leeg gebruikt de batterijsensor van de telefoon van de persoon."
+  }
+}

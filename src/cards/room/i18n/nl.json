@@ -23,5 +23,18 @@
   "ariaHumidity": "Luchtvochtigheid {value}",
   "attentionTriggered": "Geactiveerd",
   "attentionJammed": "Vastgelopen",
-  "attentionUnlocked": "Ontgrendeld"
+  "attentionUnlocked": "Ontgrendeld",
+  "compactHalf": "{n} van {total}",
+  "compactOpenRoom": "kamer openen",
+  "compactOn": "Zet de lampen in {name} aan",
+  "compactOff": "Zet de lampen in {name} uit",
+  "editor": {
+    "layout": "Indeling",
+    "layoutFull": "Volledig",
+    "layoutCompact": "Compact",
+    "layoutHint": "Compact: één tegel voor een thuisoverzicht.",
+    "navigationPath": "Tik opent",
+    "navigationPathLabel": "Navigatiepad",
+    "navigationPathHint": "Een pad zoals /lovelace/woonkamer. Leeg: een tik opent het eerste apparaat."
+  }
 }

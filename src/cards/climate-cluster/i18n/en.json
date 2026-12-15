@@ -26,5 +26,6 @@
   "rangeAria": "Target range {range} {unit}, open controls",
   "valve": "valve {value}%",
   "batteryLow": "Battery low: {n}",
-  "ariaCurrent": "now {value} {unit}"
+  "ariaCurrent": "now {value} {unit}",
+  "fanKept": "fan {value} kept"
 }

@@ -3,6 +3,8 @@ import { defaultLook, pruneDefaults, withLook, type LookConfig, type RawConfig }
 import { migrateConfig } from '../../migrate';
 
 export type RoomSource = 'area' | 'list';
+/** `full` is the card as before; `compact` is one tile for a home overview (1.0, P7-CHO-20 A). */
+export type RoomLayout = 'full' | 'compact';
 
 /**
  * The domains a room can hold (P2-CHO-17, P3-CHO-22), in display order: lights, covers, fans, media players, then (0.8)
@@ -28,6 +30,10 @@ export interface RoomConfig {
   /** Area rooms only: the temperature and humidity line and the alert chips (P4-CHO-19 A). Default true; only `false` is written. */
   show_sensors?: boolean;
   power_entity?: string;
+  /** `full` (default) or `compact`: one tile for a home overview. Only `compact` is written. */
+  layout?: RoomLayout;
+  /** Compact only: the path a tap on the tile goes to (a Home Assistant path such as `/lovelace/living-room`). Without one the tap opens the first member's card in the sheet. */
+  navigation_path?: string;
   entities?: (string | RoomEntry)[];
   exclude?: string[];
   look?: LookConfig;
@@ -52,15 +58,28 @@ export function roomDomains(raw: unknown): RoomDomain[] {
   return out.length ? out : [...DEFAULT_DOMAINS];
 }
 
+/** The `layout` option: `compact` only when it says so, anything else (missing, unknown) is the full card. */
+export const roomLayout = (raw: unknown): RoomLayout => (raw === 'compact' ? 'compact' : 'full');
+
+/** The `navigation_path` option as a trimmed path, or undefined when it is missing, not a string or blank. */
+export function navigationPath(raw: unknown): string | undefined {
+  const path = typeof raw === 'string' ? raw.trim() : '';
+  return path || undefined;
+}
+
 /** `source` is inferred when missing: `entities` present gives `list`, otherwise `area`. */
 export function normalizeConfig(raw: RawConfig): RoomConfig {
   const cfg = migrateConfig({ type: defaultConfig.type, ...raw });
   const source: RoomSource = cfg.source === 'area' || cfg.source === 'list' ? cfg.source : Array.isArray(cfg.entities) ? 'list' : 'area';
+  const { layout, navigation_path, ...rest } = cfg;
+  const path = navigationPath(navigation_path);
   return {
-    ...cfg,
+    ...rest,
     type: cfg.type,
     source,
     domains: roomDomains(cfg.domains),
+    // Only a compact room carries the compact options: a full room reads, and writes, exactly as before 1.0.
+    ...(roomLayout(layout) === 'compact' ? { layout: 'compact' as const, ...(path ? { navigation_path: path } : {}) } : {}),
     exclude: Array.isArray(cfg.exclude) ? cfg.exclude : [],
     look: withLook(cfg.look),
     config_version: typeof cfg.config_version === 'number' ? cfg.config_version : CONFIG_VERSION,
@@ -69,13 +88,15 @@ export function normalizeConfig(raw: RawConfig): RoomConfig {
 
 /**
  * What an editor writes: only non-default options. A room card has no `entity`, so `source` is kept explicitly.
- * `domains` is written only when it is not lights only; it stays out of defaultConfig, so a 0.2 config and its pruned
+ * `layout` only when it is `compact`, `navigation_path` only with it and when it holds a path; `domains` is written only when it is not lights only; it stays out of defaultConfig, so a 0.2 config and its pruned
  * form are unchanged.
  */
 export const pruneConfig = (config: RoomConfig): Partial<RoomConfig> => {
-  const { domains, show_sensors, ...rest } = pruneDefaults(config, defaultConfig);
+  const { domains, show_sensors, layout, navigation_path, ...rest } = pruneDefaults(config, defaultConfig);
   const own = roomDomains(domains);
-  return { ...rest, ...(show_sensors === false ? { show_sensors } : {}), ...(domains && own.join() !== DEFAULT_DOMAINS.join() ? { domains: own } : {}), source: config.source };
+  const compact = roomLayout(layout) === 'compact';
+  const path = navigationPath(navigation_path);
+  return { ...rest, ...(compact ? { layout: 'compact' as const } : {}), ...(compact && path ? { navigation_path: path } : {}), ...(show_sensors === false ? { show_sensors } : {}), ...(domains && own.join() !== DEFAULT_DOMAINS.join() ? { domains: own } : {}), source: config.source };
 };
 
 /** The `entities` list as entries: a string is an entity id, an object carries an optional name. Anything else is dropped. */

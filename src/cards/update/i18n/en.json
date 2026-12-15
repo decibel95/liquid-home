@@ -1,0 +1,54 @@
+{
+  "card": {
+    "name": "Update card",
+    "description": "Glass card for one update: its versions, install with progress, skip and release notes.",
+    "loading": "Loading",
+    "entityNotFound": "Entity not found: {entity}"
+  },
+  "aria": {
+    "card": "{name} update",
+    "install": "Install {name}",
+    "skip": "Skip {name}",
+    "installing": "{name} installing"
+  },
+  "action": {
+    "notes": "Release notes",
+    "skip": "Skip",
+    "install": "Install"
+  },
+  "progress": {
+    "installing": "Installing"
+  },
+  "sub": {
+    "available": "Update {version} available",
+    "availableNoVersion": "Update available",
+    "installing": "Installing {version}",
+    "installingNoVersion": "Installing",
+    "upToDate": "Up to date, {version}",
+    "skipped": "{version} skipped"
+  },
+  "dialog": {
+    "install": "Install {version}?",
+    "installNoVersion": "Install this update?",
+    "now": "{name}, now {version}",
+    "backup": "Back up first",
+    "cancel": "Cancel",
+    "close": "Close",
+    "skip": "Skip this update"
+  },
+  "notes": {
+    "loading": "Loading release notes",
+    "none": "No release notes available."
+  },
+  "editor": {
+    "controls": "Controls",
+    "ask": "Ask before installing",
+    "askHint": "The confirm dialog with Back up first",
+    "backup": "Back up first, default",
+    "backupHint": "Only for updates that support backups",
+    "skip": "Skip button",
+    "skipHint": "Next to Install, for updates that are available",
+    "hide": "Hide when up to date",
+    "hideHint": "The card is empty while the update is up to date; the editor preview still shows it"
+  }
+}

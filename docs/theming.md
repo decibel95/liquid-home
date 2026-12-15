@@ -1,6 +1,6 @@
 # Theming {#theming}
 
-All fifteen cards, the eleven Liquid Home cards and the four climate cards, use the same glass and the same theme variables. One theme setting moves them all together. card-mod is not required.
+All twenty-seven cards, the twenty-three Liquid Home cards and the four climate cards, use the same glass and the same theme variables. One theme setting moves them all together. card-mod is not required.
 
 ## Look options {#theming-look}
 
@@ -54,7 +54,7 @@ Set these in your Home Assistant theme (or on a card with card-mod). One theme s
 
 | Variable | Effect |
 |----------|--------|
-| `--lc-blur` | Backdrop blur, for example `30px`, overrides `look.blur`. Applies to all fifteen cards |
+| `--lc-blur` | Backdrop blur, for example `30px`, overrides `look.blur`. Applies to all twenty-seven cards |
 | `--lc-radius` | Card corner radius. Defaults: light card `40px`, tile `26px`, room card `36px`. The sensor and device cards use the same radius as the light card. The badge does not use it. The climate dial uses `40px`, the climate tile `26px` and the climate cluster `36px` |
 | `--lc-tint` | Mode tint of the climate dial and its sheet, overrides `look.tint`. No effect on the Liquid Home cards |
 
@@ -96,3 +96,13 @@ The climate cards read these Home Assistant variables, so a theme changes them t
 | `--ha-font-size-xs`, `--ha-font-size-s`, `--ha-font-weight-medium`, `--ha-line-height-condensed`, `--ha-space-2` | Climate badge type and spacing |
 
 The card faces themselves are drawn from the `look` options and the dark or light mode of Home Assistant. Other `--lc-*` variables exist inside the cards. They are internal and can change between releases.
+
+## Liquid Mist theme {#theming-mist}
+
+Liquid Mist is a separate, optional Home Assistant theme that goes with the Liquid cards. It lives in its own repository, [decibel95/liquid-mist](https://github.com/decibel95/liquid-mist) (release v1.0.0). The cards do not need it: they work with any theme.
+
+To install it:
+
+1. Open HACS and search for **Liquid Mist** under Themes, then download it.
+2. If it does not show up in the search yet, add `https://github.com/decibel95/liquid-mist` as a custom repository: open the menu (three dots), choose Custom repositories, enter the URL and pick the type Theme. Then download it.
+3. Set the theme in your profile (your name at the bottom of the sidebar, Theme).

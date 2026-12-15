@@ -1,0 +1,34 @@
+{
+  "card": {
+    "name": "Stofzuigerkaart",
+    "description": "Glazen kaart voor één stofzuiger: starten, pauzeren, terug naar het dock en de ventilatorsnelheid.",
+    "loading": "Laden",
+    "entityNotFound": "Entiteit niet gevonden: {entity}"
+  },
+  "sub": "{word}, batterij {battery}%",
+  "subCompact": "{word}, {battery}%",
+  "fan": "Ventilator",
+  "fanSpeed": "Ventilatorsnelheid",
+  "aria": {
+    "start": "{name} starten",
+    "pause": "{name} pauzeren",
+    "stop": "{name} stoppen",
+    "dock": "{name} terug naar het dock sturen",
+    "fan": "{name}, ventilator {value}"
+  },
+  "editor": {
+    "size": "Grootte",
+    "sizeCompact": "Compact",
+    "sizeDefault": "Standaard",
+    "dock": "Knop Terug naar dock",
+    "dockHint": "Een ronde knop naast Starten of Pauzeren. Gedimd zolang de stofzuiger gedockt is of terugkeert.",
+    "fan": "Ventilatorchip",
+    "fanHint": "Opent de lijst met ventilatorsnelheden. Verborgen als de stofzuiger geen ventilatorsnelheden heeft.",
+    "fanNone": "Deze stofzuiger heeft geen ventilatorsnelheden.",
+    "battery": "Batterij in de ondertitel",
+    "batteryHint": "Toont \"batterij 80%\" achter de status. Verborgen als er geen batterijsensor is.",
+    "batteryEntity": "Batterijsensor",
+    "batteryEntityPlaceholder": "Gevonden op het apparaat",
+    "batteryEntityHint": "Optioneel. Leeg gebruikt de batterijsensor van het apparaat van de stofzuiger."
+  }
+}

@@ -136,6 +136,11 @@
     "updating": "Aktualisiere",
     "panelLabel": "Optionen für {name}"
   },
+  "fan": {
+    "group": "Lüfterstufe",
+    "button": "Lüfter {mode}",
+    "chip": "Lüfterstufe, {mode}"
+  },
   "editor": {
     "sections": "Editor-Bereiche",
     "tabSetup": "Einrichtung",
@@ -287,6 +292,12 @@
     "listEntity": "Entität {n} für {label}",
     "listRemove": "Entität {n} für {label} entfernen",
     "customValue": "{label}, in Sekunden",
-    "customRange": "{min} bis {max} s"
+    "customRange": "{min} bis {max} s",
+    "fanModes": "Lüfterstufen",
+    "fanModesHint": "Eine Reihe von Tasten für die Lüfterstufe. Schmale Karten zeigen einen Chip.",
+    "fanLabels": "Lüfterbeschriftung",
+    "fanLabelsAuto": "Automatisch",
+    "fanLabelsFull": "Vollständig",
+    "fanLabelsHint": "Automatisch: volle Namen, dann kurze (A, S, 1 bis 5), dann ein Chip."
   }
 }

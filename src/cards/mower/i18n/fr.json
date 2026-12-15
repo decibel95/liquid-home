@@ -1,0 +1,27 @@
+{
+  "card": {
+    "name": "Carte tondeuse",
+    "description": "Carte en verre pour une tondeuse : démarrer, mettre en pause et retour à la base.",
+    "loading": "Chargement",
+    "entityNotFound": "Entité introuvable : {entity}"
+  },
+  "sub": "{word}, batterie {battery} %",
+  "subCompact": "{word}, {battery} %",
+  "aria": {
+    "start": "Démarrer la tonte avec {name}",
+    "pause": "Mettre {name} en pause",
+    "dock": "Renvoyer {name} à la base"
+  },
+  "editor": {
+    "size": "Taille",
+    "sizeCompact": "Compact",
+    "sizeDefault": "Par défaut",
+    "dock": "Bouton base",
+    "dockHint": "Un bouton rond à côté de Démarrer ou Pause. Atténué quand la tondeuse est à la base ou en retour.",
+    "battery": "Batterie dans la sous-ligne",
+    "batteryHint": "Affiche « batterie 80 % » après l'état. Masquée quand aucun capteur de batterie n'est trouvé.",
+    "batteryEntity": "Capteur de batterie",
+    "batteryEntityPlaceholder": "Trouvé sur l'appareil",
+    "batteryEntityHint": "Facultatif. Vide : le capteur de batterie de l'appareil de la tondeuse."
+  }
+}

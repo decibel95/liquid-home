@@ -1,0 +1,54 @@
+{
+  "card": {
+    "name": "Scheda aggiornamento",
+    "description": "Scheda in vetro per un aggiornamento: le versioni, installazione con avanzamento, salta e note di rilascio.",
+    "loading": "Caricamento",
+    "entityNotFound": "Entità non trovata: {entity}"
+  },
+  "aria": {
+    "card": "Aggiornamento di {name}",
+    "install": "Installa {name}",
+    "skip": "Salta {name}",
+    "installing": "Installazione di {name}"
+  },
+  "action": {
+    "notes": "Note di rilascio",
+    "skip": "Salta",
+    "install": "Installa"
+  },
+  "progress": {
+    "installing": "Installazione"
+  },
+  "sub": {
+    "available": "Aggiornamento {version} disponibile",
+    "availableNoVersion": "Aggiornamento disponibile",
+    "installing": "Installazione di {version}",
+    "installingNoVersion": "Installazione",
+    "upToDate": "Aggiornato, {version}",
+    "skipped": "{version} saltata"
+  },
+  "dialog": {
+    "install": "Installare {version}?",
+    "installNoVersion": "Installare questo aggiornamento?",
+    "now": "{name}, ora {version}",
+    "backup": "Esegui prima un backup",
+    "cancel": "Annulla",
+    "close": "Chiudi",
+    "skip": "Salta questo aggiornamento"
+  },
+  "notes": {
+    "loading": "Caricamento delle note di rilascio",
+    "none": "Nessuna nota di rilascio disponibile."
+  },
+  "editor": {
+    "controls": "Comandi",
+    "ask": "Chiedi prima di installare",
+    "askHint": "La finestra di conferma con Esegui prima un backup",
+    "backup": "Backup prima, predefinito",
+    "backupHint": "Solo per aggiornamenti che supportano i backup",
+    "skip": "Pulsante Salta",
+    "skipHint": "Accanto a Installa, per gli aggiornamenti disponibili",
+    "hide": "Nascondi se aggiornato",
+    "hideHint": "La scheda resta vuota finché l'aggiornamento è aggiornato; l'anteprima dell'editor la mostra comunque"
+  }
+}

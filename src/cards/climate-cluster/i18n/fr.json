@@ -26,5 +26,6 @@
   "rangeAria": "Plage cible {range} {unit}, ouvrir les commandes",
   "valve": "vanne {value}%",
   "batteryLow": "Batterie faible : {n}",
-  "ariaCurrent": "actuel {value} {unit}"
+  "ariaCurrent": "actuel {value} {unit}",
+  "fanKept": "ventilateur {value} conservé"
 }

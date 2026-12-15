@@ -1,0 +1,33 @@
+{
+  "card": {
+    "name": "Aufgabenlistenkarte",
+    "description": "Glaskarte für eine Aufgabenliste: Einträge abhaken, neue hinzufügen und entfernen, mit Fälligkeitsdaten und eingeklapptem Abschnitt Erledigt.",
+    "loading": "Wird geladen",
+    "entityNotFound": "Entität nicht gefunden: {entity}"
+  },
+  "unavailable": "Nicht verfügbar",
+  "listUnavailable": "Liste nicht verfügbar",
+  "toDo": "{count} zu erledigen",
+  "nothingToDo": "Nichts zu erledigen",
+  "addItem": "Eintrag hinzufügen",
+  "addAnItem": "Eintrag hinzufügen",
+  "add": "Hinzufügen",
+  "allDone": "Alles erledigt",
+  "completed": "Erledigt",
+  "clearCompleted": "Erledigte löschen",
+  "markDone": "Als erledigt markieren: {item}",
+  "markNotDone": "Als nicht erledigt markieren: {item}",
+  "remove": "{item} entfernen",
+  "dueToday": "Heute fällig",
+  "overdue": "Überfällig, {date}",
+  "failed": "Befehl fehlgeschlagen",
+  "editor": {
+    "completed": "Erledigt",
+    "completedCollapsed": "Eingeklappt",
+    "completedHidden": "Ausgeblendet",
+    "showAdd": "Hinzufügen-Feld",
+    "showAddHint": "Die Plus-Taste in der Kopfzeile. Braucht eine Liste, die Hinzufügen unterstützt.",
+    "showDue": "Fälligkeitsdaten",
+    "showDueHint": "Das Fälligkeitsdatum neben einem Eintrag; überfällige in der Warnfarbe."
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "card": {
+    "name": "Überschrift",
+    "description": "Eine Überschrift für einen Dashboard-Bereich, direkt auf dem Dashboard-Hintergrund, mit optionalem Link und rechts Text, Werten oder Badges.",
+    "loading": "Wird geladen",
+    "entityNotFound": "Entität nicht gefunden: {entity}",
+    "xOfYOn": "{on} von {total} an"
+  },
+  "editor": {
+    "title": "Titel",
+    "titleHint": "Der Text der Überschrift.",
+    "style": "Stil",
+    "styleTitle": "Titel",
+    "styleSubtitle": "Untertitel",
+    "navigationPath": "Tippen öffnet",
+    "navigationHint": "Ein Pfad in Home Assistant. Mit Pfad ist der ganze Titel der Link und erhält den Pfeil.",
+    "right": "Rechte Seite",
+    "rightNone": "Keine",
+    "rightText": "Text",
+    "rightFigures": "Werte",
+    "rightBadges": "Badges",
+    "textEntity": "Text aus Entität",
+    "textEntityHint": "Der Zustand ist der Text. Eine Gruppe oder Lichtgruppe liest \"3 von 12 an\".",
+    "figures": "Werte",
+    "addFigure": "Sensor hinzufügen",
+    "figuresHint": "Jeder Sensor erscheint mit seinem Symbol und seinem Wert.",
+    "badges": "Badges"
+  }
+}

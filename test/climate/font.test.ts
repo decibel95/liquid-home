@@ -127,7 +127,12 @@ describe('font stack', () => {
     ];
     for (const [css, root] of roots) {
       const stacks = [...css.matchAll(/([^{}]+)\{[^}]*font-family:\s*([^;]+);/g)].map((m) => [m[1].replace(/\/\*[^]*?\*\//g, '').trim(), m[2].trim()]);
-      expect(stacks, root).toEqual([[root, STACK]]);
+      // The tile and the cluster also carry core's choice list sheet (the fan chip menu), which sets the same stack on .lc-pop.
+      expect(
+        stacks.filter(([sel]) => sel !== '.lc-pop'),
+        root,
+      ).toEqual([[root, STACK]]);
+      for (const [sel, stack] of stacks) if (sel === '.lc-pop') expect(stack).toBe(STACK);
     }
   });
 });

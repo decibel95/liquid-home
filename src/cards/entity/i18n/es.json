@@ -1,0 +1,34 @@
+{
+  "card": {
+    "name": "Tarjeta de entidad",
+    "description": "Una tesela para cada dominio sin tarjeta Liquid: un interruptor, un botón o un valor, según el dominio.",
+    "loading": "Cargando",
+    "entityNotFound": "Entidad no encontrada: {entity}"
+  },
+  "aria": "{name}",
+  "actionName": "{action}, {name}",
+  "press": "Pulsar",
+  "run": "Ejecutar",
+  "activate": "Activar",
+  "pause": "Pausar",
+  "resume": "Reanudar",
+  "cancel": "Cancelar",
+  "decrement": "Disminuir",
+  "increment": "Aumentar",
+  "running": "En ejecución",
+  "script": "Script",
+  "scriptRan": "Script, última ejecución {time}",
+  "pressed": "Pulsado {time}",
+  "neverPressed": "Nunca pulsado",
+  "timerEnds": "Activo, termina {time}",
+  "last": "Último {time}",
+  "never": "Nunca",
+  "editor": {
+    "behaviour": "Comportamiento",
+    "behaviour_toggle": "Interruptor (del dominio {domain})",
+    "behaviour_press": "Botón (del dominio {domain})",
+    "behaviour_value": "Valor (del dominio {domain})",
+    "behaviourHint": "Solo lectura: interruptor, botón o valor sigue el dominio.",
+    "sizeHint": "El tamaño predeterminado añade los botones de un temporizador (pausar o reanudar, cancelar) y de un contador (menos, más). Cualquier otro dominio sigue compacto."
+  }
+}

@@ -1,6 +1,7 @@
 import { css, html, nothing, svg, unsafeCSS, type CSSResult, type TemplateResult } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
-import { ICONS, UNAVAILABLE_POWER_OPACITY } from '@decibel95/liquid-core';
+import { UNAVAILABLE_POWER_OPACITY } from '@decibel95/liquid-core';
+import { LH_ICONS, type LhIconKey } from '../../icons';
 
 /** How the header device icon is drawn: on, open, opening and closing use the entity colour (plan 2.8). */
 export type HeaderIconState = 'active' | 'inactive' | 'unavailable';
@@ -15,8 +16,8 @@ const STROKE = 1.9;
  * of a cover or fan; without one, the foreground), `inactive` the quiet `--lc-fg3` (off, closed), `unavailable`
  * `--lc-fg3` at the unavailable power opacity (class `un`). Put it before `.titles` in the header.
  */
-export function renderHeaderIcon(glyph: keyof typeof ICONS, state: HeaderIconState, colour?: string): TemplateResult | typeof nothing {
-  const path = ICONS[glyph];
+export function renderHeaderIcon(glyph: LhIconKey, state: HeaderIconState, colour?: string): TemplateResult | typeof nothing {
+  const path = LH_ICONS[glyph];
   if (!path) return nothing;
   const color = state === 'active' ? (colour ?? 'var(--lc-fg)') : 'var(--lc-fg3)';
   return html`<span class="hicon ${state === 'unavailable' ? 'un' : ''}" aria-hidden="true" style=${styleMap({ color })}

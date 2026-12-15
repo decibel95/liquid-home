@@ -1,0 +1,54 @@
+{
+  "card": {
+    "name": "Carte mise à jour",
+    "description": "Carte en verre pour une mise à jour : ses versions, installation avec progression, ignorer et notes de version.",
+    "loading": "Chargement",
+    "entityNotFound": "Entité introuvable : {entity}"
+  },
+  "aria": {
+    "card": "Mise à jour {name}",
+    "install": "Installer {name}",
+    "skip": "Ignorer {name}",
+    "installing": "Installation de {name}"
+  },
+  "action": {
+    "notes": "Notes de version",
+    "skip": "Ignorer",
+    "install": "Installer"
+  },
+  "progress": {
+    "installing": "Installation"
+  },
+  "sub": {
+    "available": "Mise à jour {version} disponible",
+    "availableNoVersion": "Mise à jour disponible",
+    "installing": "Installation de {version}",
+    "installingNoVersion": "Installation",
+    "upToDate": "À jour, {version}",
+    "skipped": "{version} ignorée"
+  },
+  "dialog": {
+    "install": "Installer {version} ?",
+    "installNoVersion": "Installer cette mise à jour ?",
+    "now": "{name}, actuellement {version}",
+    "backup": "Sauvegarder d'abord",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "skip": "Ignorer cette mise à jour"
+  },
+  "notes": {
+    "loading": "Chargement des notes de version",
+    "none": "Aucune note de version disponible."
+  },
+  "editor": {
+    "controls": "Commandes",
+    "ask": "Demander avant d'installer",
+    "askHint": "La fenêtre de confirmation avec Sauvegarder d'abord",
+    "backup": "Sauvegarder d'abord, par défaut",
+    "backupHint": "Uniquement pour les mises à jour qui permettent une sauvegarde",
+    "skip": "Bouton Ignorer",
+    "skipHint": "À côté d'Installer, pour les mises à jour disponibles",
+    "hide": "Masquer quand à jour",
+    "hideHint": "La carte reste vide tant que la mise à jour est à jour ; l'aperçu de l'éditeur l'affiche quand même"
+  }
+}

@@ -1,11 +1,13 @@
-import { num, PALETTE, tone, type HassEntity, type HomeAssistant, type ICONS } from '@decibel95/liquid-core';
+import { iconFor, ICONS, num, PALETTE, TILE, tone, type HassEntity, type HomeAssistant } from '@decibel95/liquid-core';
 import { t } from '../../i18n';
 import { colourOf, COLOUR_MODES, lightView, membersOn, neutralColour, type Glass, type LightPatch, type LightView } from '../../lights';
 import { coverColour, coverGlyph, coverSub, coverTileSub, hasPositionBit, isCoverActive, isCoverUnavailable, positionOf } from '../../covers';
 import { fanColour, fanReadout, fanSub, fanView, type FanPatch, type FanView } from '../../fans';
 import { isMediaLit, mediaStateWord, mediaTileSub, mediaView, type MediaPending, type MediaView } from '../../media';
 import { climateFace } from '../tile/climate';
+import { DEFAULT_DOMAINS, type RoomDomain } from './config';
 import type { RoomMember } from './members';
+import type { AlertChip, AttentionChip, SensorLineItem } from './sensors';
 
 type Hass = Pick<HomeAssistant, 'states'> & { language?: string; locale?: { language?: string } };
 
@@ -265,4 +267,115 @@ export function powerState(hass: Hass, views: MemberView[], powerEntity?: string
   }
   const ids = views.filter((v) => v.available).map((v) => v.member.entity);
   return { on, disabled: ids.length === 0, call: ids.length ? { service, entity_id: ids } : null };
+}
+
+/**
+ * Whether the room has a power button: the lights domain is shown and there is a light (or a power entity). Rooms
+ * without lights have none (P2-CHO-17); the compact tile follows the same rule (P7-COL-10).
+ */
+export function showsPower(domains: readonly RoomDomain[] | undefined, lightCount: number, powerEntity?: string): boolean {
+  return (domains ?? DEFAULT_DOMAINS).includes('light') && (lightCount > 0 || !!powerEntity);
+}
+
+// ---- Compact layout (1.0, P7-CHO-20 A) --------------------------------------------------------------------------
+
+/** Below this card width (px) the compact tile is the half width variant: the slot is the lights button, the alert a glyph. The tile's own fold width. */
+export const COMPACT_HALF_BELOW = TILE.foldBelow;
+
+/** The alert the compact tile shows: the most severe one of the room (CHO-20 A). */
+export interface CompactAlert {
+  entity: string;
+  /** The alert's own name, the first part of the pill's accessible name. */
+  name: string;
+  /** The state word the pill shows ("Wet", "Jammed"). */
+  state: string;
+  /** `alert` or `warn`: the glyph colour (a threshold colour, never the text). */
+  kind: 'alert' | 'warn';
+  /** The glyph path. */
+  icon: string;
+  /** The card its tap opens in the sheet. */
+  card: 'sensor' | 'alarm' | 'lock';
+}
+
+/**
+ * The one alert of the compact tile (CHO-20 A): the first alert of the binary sensors (all `alert`, by name), else the
+ * first attention chip of kind `alert` (triggered alarm, jammed lock), else the first of kind `warn` (unlocked lock),
+ * each list in the order the full card draws it. `iconOf` gives the glyph of a binary sensor chip. Null without any.
+ */
+export function compactAlert(hass: Hass, chips: readonly AlertChip[], attention: readonly AttentionChip[], iconOf: (entity: string) => string): CompactAlert | null {
+  const sensor = chips[0];
+  if (sensor) return { entity: sensor.entity, name: sensor.name, state: sensor.state, kind: 'alert', icon: iconOf(sensor.entity), card: 'sensor' };
+  const chip = attention.find((c) => c.kind === 'alert') ?? attention.find((c) => c.kind === 'warn');
+  if (!chip) return null;
+  return { entity: chip.entity, name: chip.name, state: chip.state || t(hass, chip.wordKey), kind: chip.kind, icon: chip.icon, card: chip.card };
+}
+
+/**
+ * The compact sub line: "2 of 3 on" (half width: "2 of 3") of the room's lights, and only while at least one is on, so a
+ * room with its lights off, or without lights, has none (CHO-20 A).
+ */
+export function compactSub(hass: Hass, lights: readonly Pick<MemberView, 'on'>[], half: boolean): string {
+  const n = lights.filter((v) => v.on).length;
+  if (n === 0) return '';
+  return t(hass, half ? 'room.compactHalf' : 'room.summary', { n, total: lights.length });
+}
+
+/** The figures of the compact tile: temperature, then humidity; the half width variant keeps the temperature only. */
+export function compactFigures(items: readonly SensorLineItem[], half: boolean): SensorLineItem[] {
+  return items.filter((i) => !half || i.kind === 'temperature');
+}
+
+/** Whether a measured card width (px) is the half width variant. Zero (not measured yet) is the full width variant. */
+export const compactHalf = (width: number): boolean => width > 0 && width < COMPACT_HALF_BELOW;
+
+/** The glyph of the compact slot: the area's own icon when it is one of ours, else the house. */
+export function compactGlyph(hass: Pick<HomeAssistant, 'areas'>, area: string | undefined): string {
+  const icon = (area ? (hass.areas?.[area] as { icon?: string | null } | undefined)?.icon : undefined) ?? undefined;
+  const key = iconFor(icon);
+  return ICONS[key ?? 'house'];
+}
+
+/** The compact tile's heights: one grid row (56) without figures and alert, else the default two rows (120). */
+export const COMPACT_HEIGHT = { plain: TILE.compact.height, full: TILE.default.height } as const;
+
+export interface CompactView {
+  /** Empty while no light is on. */
+  sub: string;
+  figures: SensorLineItem[];
+  alert: CompactAlert | null;
+  /** The power button (right side, or the slot at half width) exists. */
+  power: boolean;
+  /** The power state, the tint (one accent per state, neutral) and the call; shared with the full card's power. */
+  powerState: ReturnType<typeof powerState>;
+  /** 56 without figures and alert, else 120. */
+  height: number;
+  /** The half width variant. */
+  half: boolean;
+}
+
+/** What the compact tile shows, from the room's lights and its sensor reads (CHO-20 A, COL-10). */
+export function compactView(
+  hass: Hass,
+  o: {
+    lights: MemberView[];
+    domains: readonly RoomDomain[] | undefined;
+    powerEntity?: string;
+    figures: readonly SensorLineItem[];
+    chips: readonly AlertChip[];
+    attention: readonly AttentionChip[];
+    iconOf: (entity: string) => string;
+    half: boolean;
+  },
+): CompactView {
+  const figures = compactFigures(o.figures, o.half);
+  const alert = compactAlert(hass, o.chips, o.attention, o.iconOf);
+  return {
+    sub: compactSub(hass, o.lights, o.half),
+    figures,
+    alert,
+    power: showsPower(o.domains, o.lights.length, o.powerEntity),
+    powerState: powerState(hass, o.lights, o.powerEntity),
+    height: figures.length || alert ? COMPACT_HEIGHT.full : COMPACT_HEIGHT.plain,
+    half: o.half,
+  };
 }

@@ -17,9 +17,30 @@ const SRC = join(__dirname, '../src');
 /**
  * The single allowlist: file (relative to src/), the exact matched text (whitespace folded), how often it occurs and
  * why it may stay. A literal inside another finding (a colour inside a shadow) counts once, as the outer finding.
- * Empty today: the card chrome (dial, tile, badge, cluster) and every size the cards draw come from liquid-core.
+ * The card chrome (dial, tile, badge, cluster) and most sizes come from liquid-core; what stays is a Liquid Home 1.0
+ * card-local size that has no core token (camera, heading, picture, to-do, update, weather).
  */
-const ALLOW: { file: string; text: string; count: number; why: string }[] = [];
+const ALLOW: { file: string; text: string; count: number; why: string }[] = [
+  { file: 'cards/entity/frame.ts', text: '${PRESS_WRAP_BELOW}px', count: 1, why: 'entity press and value tiles move the chip or value under the name below this tile width so the name keeps the line' },
+  { file: 'cards/camera/styles.ts', text: '--lc-radius-default: 40px', count: 1, why: 'Camera card radius 40 with 8 px padding (P7-COL-9, P7-TOK-10); no core token has this radius' },
+  { file: 'cards/camera/styles.ts', text: 'border-radius: 32px', count: 1, why: 'Camera image radius, the card radius 40 less the 8 px padding (P7-TOK-10); no core token' },
+  { file: 'cards/camera/styles.ts', text: 'box-shadow: inset 0 1px 0 var(--lc-shine)', count: 1, why: 'Inset top shine on the camera image, the existing --lc-shine token; core has no shadow token for it' },
+  { file: 'cards/camera/styles.ts', text: 'font-size: 12px', count: 1, why: 'Camera sub line (.sb) size (P7-TOK-10); not a core text token' },
+  { file: 'cards/camera/styles.ts', text: 'font-size: 13px', count: 1, why: 'Camera snapshot text (.shot) size (P7-TOK-10); not a core text token' },
+  { file: 'cards/camera/styles.ts', text: 'font-size: 15px', count: 1, why: 'Camera name (.nm) size (P7-TOK-10); not a core text token' },
+  { file: 'cards/heading/styles.ts', text: 'border-radius: 8px', count: 1, why: 'Heading link (.hdl) focus radius; no core token for a text link radius' },
+  { file: 'cards/heading/styles.ts', text: 'font-size: 13px', count: 1, why: 'Heading figure (.fig) size; no core token for a heading scale' },
+  { file: 'cards/heading/styles.ts', text: 'font-size: 15px', count: 1, why: 'Heading subtitle label size; no core token for a heading scale' },
+  { file: 'cards/heading/styles.ts', text: 'font-size: 22px', count: 1, why: 'Heading title size; no core token for a heading scale' },
+  { file: 'cards/picture/styles.ts', text: 'box-shadow: inset 0 1px 0 var(--lc-shine)', count: 2, why: 'Inset top shine on the picture and its placeholder, the existing --lc-shine token; core has no shadow token for it' },
+  { file: 'cards/picture/styles.ts', text: 'font-size: 12px', count: 1, why: 'Picture badge (.badge) size; not a core text token' },
+  { file: 'cards/picture/styles.ts', text: 'font-size: 13px', count: 1, why: 'Picture placeholder message size; not a core text token' },
+  { file: 'cards/picture/styles.ts', text: 'max-width: calc(100% - 24px)', count: 1, why: 'Picture badge keeps 12 px clear of both edges; a calc on the card width, not a size token' },
+  { file: 'cards/todo/styles.ts', text: 'font-size: 12px', count: 3, why: 'To-do small text (.mg row meta, .exp, .clr); not a core text token' },
+  { file: 'cards/update/styles.ts', text: '${SKIP_HIDDEN_BELOW}px', count: 1, why: 'The Skip button container query, 384 px (P7-TOK-8); a card-local constant, no core token' },
+  { file: 'cards/update/styles.ts', text: 'rgba(0, 0, 0, 0.5)', count: 1, why: 'Dialog scrim behind the release notes; core has no scrim token' },
+  { file: 'cards/weather/styles.ts', text: 'font-size: 28px', count: 2, why: 'Weather board: the conditions icon row and the header temperature, 28 / 300' },
+];
 
 /** The climate code: the folders Liquid Climate's cards moved into (Liquid Home 0.8). */
 const isClimate = (file: string) => /^(climate\/|cards\/climate-|editor\/climate-)/.test(file);
@@ -54,6 +75,12 @@ const CLIMATE_PINNED: Record<string, number> = {
   "cards/climate-dial/styles.ts | max-width: 400px": 1,
   "cards/climate-tile/liquid-climate-tile.ts | border-radius: 22px": 1,
   "cards/climate-tile/liquid-climate-tile.ts | font-size: 20px": 1,
+  "climate/ui/fan-view.ts | ${FAN_ROW.gap}px": 1,
+  "climate/ui/fan-view.ts | ${FAN_ROW.height}px": 1,
+  "climate/ui/fan-view.ts | ${FAN_ROW.minWidth}px": 1,
+  "climate/ui/fan-view.ts | ${FAN_ROW.padX}px": 1,
+  "climate/ui/fan-view.ts | border-radius: 14px": 1,
+  "climate/ui/fan-view.ts | font-size: 13px": 1,
   "climate/ui/menu.ts | --mdc-icon-size: 18px": 1,
   "climate/ui/menu.ts | border-radius: 12px": 1,
   "climate/ui/menu.ts | border-radius: 999px": 1,

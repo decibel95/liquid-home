@@ -1,6 +1,8 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { defaultConfig, normalizeTileConfig, type LiquidClimateConfig, type TapAction, type TileConfig } from '../climate/config';
 import { domainOf } from '../climate/domain';
+import { fanModesOf } from '../climate/ui/fan-row';
+import { fanFields } from './climate-fan-fields';
 import { migrateConfig } from '../migrate';
 import { LiquidClimateCardEditor } from './climate-dial';
 import { TAGS } from '../const';
@@ -9,6 +11,20 @@ import { TAGS } from '../const';
 export class LiquidClimateTileEditor extends LiquidClimateCardEditor {
   protected override _card = 'tile';
 
+  /** Fan modes switch and labels: climate entities only; the switch needs an entity that offers fan modes. */
+  private _fanFields(cfg: TileConfig) {
+    if (domainOf(cfg.entity) !== 'climate') return nothing;
+    const a = this.hass?.states[cfg.entity]?.attributes;
+    return fanFields({
+      t: (k, v) => this._t(k, v),
+      seg: (label, opts, current, pick) => this._seg(label, opts, current, pick),
+      show: cfg.show_fan_modes,
+      labels: cfg.fan_labels,
+      supported: fanModesOf(a?.supported_features, a?.fan_modes).length > 0,
+      set: (patch) => this._fire((c) => ({ ...c, ...patch }) as LiquidClimateConfig),
+    });
+  }
+
   override setConfig(raw: Record<string, unknown>): void {
     const migrated = migrateConfig(raw ?? {});
     this._config = normalizeTileConfig(migrated);
@@ -16,7 +32,7 @@ export class LiquidClimateTileEditor extends LiquidClimateCardEditor {
   }
 
   protected override _defaults(entity: string): Record<string, unknown> {
-    return { ...defaultConfig(entity), type: 'custom:liquid-climate-tile', tap_action: 'sheet' };
+    return { ...defaultConfig(entity), type: 'custom:liquid-climate-tile', tap_action: 'sheet', show_fan_modes: false, fan_labels: 'auto' };
   }
 
   protected override render(): TemplateResult {
@@ -43,6 +59,7 @@ export class LiquidClimateTileEditor extends LiquidClimateCardEditor {
         ${this._head('controls', 'editor.tabControls')}
         <span class="hint">${this._t('editor.tileControlsHint')}</span>
         ${domainOf(cfg.entity) === 'climate' ? this._modesToggles(this._capsOf(cfg.entity, cfg), cfg.controls, this._setControls) : nothing}
+        ${this._fanFields(cfg)}
         ${this._historySwitch(cfg)}
         ${this._writeDelay(cfg)}
         ${this._statusRows(cfg)}

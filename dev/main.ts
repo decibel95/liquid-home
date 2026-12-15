@@ -13,6 +13,18 @@ import { mount as sensor } from './slots/sensor';
 import { mount as device } from './slots/device';
 import { mount as lock } from './slots/lock';
 import { mount as alarm } from './slots/alarm';
+import { mount as person } from './slots/person';
+import { mount as chips } from './slots/chips';
+import { mount as heading } from './slots/heading';
+import { mount as entity } from './slots/entity';
+import { mount as vacuum } from './slots/vacuum';
+import { mount as mower } from './slots/mower';
+import { mount as valve } from './slots/valve';
+import { mount as update } from './slots/update';
+import { mount as weather } from './slots/weather';
+import { mount as camera } from './slots/camera';
+import { mount as picture } from './slots/picture';
+import { mount as todo } from './slots/todo';
 import { mount as editors } from './editors';
 
 const log = document.getElementById('log')!;
@@ -45,6 +57,18 @@ const slots: [string, SlotMount][] = [
   ['device', device],
   ['lock', lock],
   ['alarm', alarm],
+  ['person', person],
+  ['chips', chips],
+  ['heading', heading],
+  ['entity', entity],
+  ['vacuum', vacuum],
+  ['mower', mower],
+  ['valve', valve],
+  ['update', update],
+  ['weather', weather],
+  ['camera', camera],
+  ['picture', picture],
+  ['todo', todo],
   ['tile', tile],
   ['badge', badge],
   ['room', room],

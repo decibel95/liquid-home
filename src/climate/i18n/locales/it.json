@@ -136,6 +136,11 @@
     "updating": "Aggiornamento",
     "panelLabel": "Opzioni di {name}"
   },
+  "fan": {
+    "group": "Modalità ventola",
+    "button": "Ventola {mode}",
+    "chip": "Modalità ventola, {mode}"
+  },
   "editor": {
     "sections": "Sezioni dell'editor",
     "tabSetup": "Impostazioni",
@@ -287,6 +292,12 @@
     "listEntity": "Entità {n} per {label}",
     "listRemove": "Rimuovi l'entità {n} per {label}",
     "customValue": "{label}, in secondi",
-    "customRange": "Da {min} a {max} s"
+    "customRange": "Da {min} a {max} s",
+    "fanModes": "Modalità ventola",
+    "fanModesHint": "Una riga di pulsanti per la modalità ventola. Le schede strette mostrano un solo chip.",
+    "fanLabels": "Etichette ventola",
+    "fanLabelsAuto": "Automatiche",
+    "fanLabelsFull": "Complete",
+    "fanLabelsHint": "Automatiche: nomi completi, poi brevi (A, S, 1 a 5), poi un chip."
   }
 }

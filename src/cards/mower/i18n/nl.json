@@ -1,0 +1,27 @@
+{
+  "card": {
+    "name": "Grasmaaierkaart",
+    "description": "Glazen kaart voor één grasmaaier: starten, pauzeren en terug naar het dock.",
+    "loading": "Laden",
+    "entityNotFound": "Entiteit niet gevonden: {entity}"
+  },
+  "sub": "{word}, batterij {battery}%",
+  "subCompact": "{word}, {battery}%",
+  "aria": {
+    "start": "Maaien starten met {name}",
+    "pause": "{name} pauzeren",
+    "dock": "{name} naar het dock sturen"
+  },
+  "editor": {
+    "size": "Grootte",
+    "sizeCompact": "Compact",
+    "sizeDefault": "Standaard",
+    "dock": "Dockknop",
+    "dockHint": "Een ronde knop naast Starten of Pauzeren. Gedimd zolang de maaier gedockt is of terugkeert.",
+    "battery": "Batterij in de ondertitel",
+    "batteryHint": "Toont \"batterij 80%\" achter de status. Verborgen als er geen batterijsensor is.",
+    "batteryEntity": "Batterijsensor",
+    "batteryEntityPlaceholder": "Gevonden op het apparaat",
+    "batteryEntityHint": "Optioneel. Leeg gebruikt de batterijsensor van het apparaat van de maaier."
+  }
+}

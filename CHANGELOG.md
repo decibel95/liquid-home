@@ -3,6 +3,27 @@
 All notable changes to Liquid Home. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 <!-- #region entries -->
+## 1.0.0
+
+### Added
+- **Twelve new cards**, each with a visual editor:
+  - **[Person card](https://decibel95.github.io/liquid-home/cards/person)**: the picture of a person with home, a zone name or away, and since when.
+  - **[Chips](https://decibel95.github.io/liquid-home/cards/chips)**: a row of badges without a card behind them.
+  - **[Heading](https://decibel95.github.io/liquid-home/cards/heading)**: a heading for a dashboard section, with an optional link and badges on the right.
+  - **[Entity card](https://decibel95.github.io/liquid-home/cards/entity)**: one tile for every entity that has no Liquid card of its own.
+  - **[Vacuum card](https://decibel95.github.io/liquid-home/cards/vacuum)**: start, pause, return to dock and fan speed.
+  - **[Lawn mower card](https://decibel95.github.io/liquid-home/cards/mower)**: start, pause and return to dock.
+  - **[Valve card](https://decibel95.github.io/liquid-home/cards/valve)**: open and close, and a position slider for valves that report a position.
+  - **[Update card](https://decibel95.github.io/liquid-home/cards/update)**: versions, install with progress, skip and release notes.
+  - **[Weather card](https://decibel95.github.io/liquid-home/cards/weather)**: the weather now, rain in the next hour, an hourly strip and the daily forecast.
+  - **[Camera card](https://decibel95.github.io/liquid-home/cards/camera)**: a live stream or a refreshing snapshot, and full screen.
+  - **[Picture card](https://decibel95.github.io/liquid-home/cards/picture)**: a picture from an image, a camera or a URL, with an optional state badge.
+  - **[To-do card](https://decibel95.github.io/liquid-home/cards/todo)**: check items off, add new ones and remove them, with due dates.
+- **Room card, compact layout** ([room card](https://decibel95.github.io/liquid-home/cards/room)): `layout: compact` makes the room card a small tile. `navigation_path` sets the page a tap on it goes to.
+- **Fan modes on the climate cluster and tile** ([cluster](https://decibel95.github.io/liquid-home/cards/climate-cluster), [tile](https://decibel95.github.io/liquid-home/cards/climate-tile)): a row of fan mode buttons for climate entities that offer fan modes. It is off by default: switch on `show_fan_modes`.
+- **Liquid Mist**: a separate, optional theme for Home Assistant, in its own [repository](https://github.com/decibel95/liquid-mist). See [Theming](https://decibel95.github.io/liquid-home/theming#theming-mist).
+- Translations of every new text in English, Dutch, German, French, Spanish and Italian.
+
 ## 0.8.0
 
 ### Added

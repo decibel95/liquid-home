@@ -1,0 +1,16 @@
+{
+  "card": {
+    "name": "Personenkarte",
+    "description": "Kachel für eine Person: ihr Bild oder das Benutzersymbol, mit Zuhause, einem Zonennamen oder Unterwegs und seit wann.",
+    "loading": "Wird geladen",
+    "entityNotFound": "Entität nicht gefunden: {entity}",
+    "since": "{state}, seit {time}",
+    "batteryLabel": "Akku {percent} %"
+  },
+  "editor": {
+    "showPicture": "Bild",
+    "showPictureHint": "Das Bild der Person, sonst das Benutzersymbol.",
+    "batteryEntity": "Akku-Entität",
+    "batteryHint": "Optional. Die Standardgröße zeigt sie als Pille. Leer nutzt den Akkusensor des Telefons der Person."
+  }
+}

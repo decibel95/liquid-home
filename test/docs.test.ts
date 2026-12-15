@@ -174,7 +174,7 @@ const OPTIONAL = {
   light: ['name', 'controls.modes'],
   tile: ['name', 'card_controls.modes', 'card_controls.presets', 'card_controls.sources', 'card_controls.sound_modes', 'thresholds', 'hours_to_show', 'size', 'icon', 'icon_type', 'primary_info', 'secondary_info', 'show_sparkline', 'hold_action', 'double_tap_action', 'icon_tap_action', 'icon_hold_action', 'icon_double_tap_action', 'card_controls'],
   badge: ['name', 'icon', 'show_name', 'show_state', 'show_icon', 'show_entity_picture', 'color', 'thresholds', 'hold_action', 'double_tap_action'],
-  room: ['title', 'area', 'entities', 'power_entity', 'domains', 'show_sensors'],
+  room: ['title', 'area', 'entities', 'power_entity', 'domains', 'show_sensors', 'layout', 'navigation_path'],
   cover: ['name'],
   fan: ['name'],
   media: ['name'],
@@ -331,6 +331,18 @@ describe('docs content', () => {
     for (const entry of DOCUMENTED_PICKER) {
       const page = entry.documentationURL.slice(DOCS_URL.length);
       expect(source(page), page).toContain(`"${entry.name}"`);
+    }
+  });
+
+  it('every 1.0 card page has its example, its entity and look anchors and an Options table', () => {
+    for (const card of ['person', 'chips', 'heading', 'entity', 'vacuum', 'mower', 'valve', 'update', 'weather', 'camera', 'picture', 'todo'] as const) {
+      const text = source(`/cards/${card}`);
+      expect(text, card).toContain(`type: ${CARD_TYPES[card]}`);
+      expect(text, card).toContain('## Options');
+      for (const slug of ['entity', 'look']) {
+        expect(anchorMap.anchors[`${card}.${slug}` as keyof typeof anchorMap.anchors], `${card}.${slug}`).toBe(`/cards/${card}#${card}-${slug}`);
+        expect(ids.get(`/cards/${card}`)!.has(`${card}-${slug}`), `${card}-${slug}`).toBe(true);
+      }
     }
   });
 

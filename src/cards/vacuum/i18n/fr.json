@@ -1,0 +1,34 @@
+{
+  "card": {
+    "name": "Carte aspirateur",
+    "description": "Carte en verre pour un aspirateur : démarrer, mettre en pause, retour à la base et vitesse du ventilateur.",
+    "loading": "Chargement",
+    "entityNotFound": "Entité introuvable : {entity}"
+  },
+  "sub": "{word}, batterie {battery} %",
+  "subCompact": "{word}, {battery} %",
+  "fan": "Ventilateur",
+  "fanSpeed": "Vitesse du ventilateur",
+  "aria": {
+    "start": "Démarrer {name}",
+    "pause": "Mettre {name} en pause",
+    "stop": "Arrêter {name}",
+    "dock": "Renvoyer {name} à la base",
+    "fan": "{name}, ventilateur {value}"
+  },
+  "editor": {
+    "size": "Taille",
+    "sizeCompact": "Compact",
+    "sizeDefault": "Par défaut",
+    "dock": "Bouton retour à la base",
+    "dockHint": "Un bouton rond à côté de Démarrer ou Pause. Atténué quand l'aspirateur est à la base ou en retour.",
+    "fan": "Puce vitesse du ventilateur",
+    "fanHint": "Ouvre la liste des vitesses. Masquée quand l'aspirateur n'a pas de vitesses.",
+    "fanNone": "Cet aspirateur n'indique aucune vitesse de ventilateur.",
+    "battery": "Batterie dans la sous-ligne",
+    "batteryHint": "Affiche « batterie 80 % » après l'état. Masquée quand aucun capteur de batterie n'est trouvé.",
+    "batteryEntity": "Capteur de batterie",
+    "batteryEntityPlaceholder": "Trouvé sur l'appareil",
+    "batteryEntityHint": "Facultatif. Vide : le capteur de batterie de l'appareil de l'aspirateur."
+  }
+}

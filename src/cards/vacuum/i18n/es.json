@@ -1,0 +1,34 @@
+{
+  "card": {
+    "name": "Tarjeta de aspiradora",
+    "description": "Tarjeta de cristal para una aspiradora: iniciar, pausar, volver a la base y velocidad del ventilador.",
+    "loading": "Cargando",
+    "entityNotFound": "Entidad no encontrada: {entity}"
+  },
+  "sub": "{word}, batería {battery}%",
+  "subCompact": "{word}, {battery}%",
+  "fan": "Ventilador",
+  "fanSpeed": "Velocidad del ventilador",
+  "aria": {
+    "start": "Iniciar {name}",
+    "pause": "Pausar {name}",
+    "stop": "Detener {name}",
+    "dock": "Enviar {name} a la base",
+    "fan": "{name}, ventilador {value}"
+  },
+  "editor": {
+    "size": "Tamaño",
+    "sizeCompact": "Compacto",
+    "sizeDefault": "Predeterminado",
+    "dock": "Botón volver a la base",
+    "dockHint": "Un botón redondo junto a Iniciar o Pausar. Atenuado mientras la aspiradora está en la base o volviendo.",
+    "fan": "Chip de velocidad del ventilador",
+    "fanHint": "Abre la lista de velocidades. Oculto si la aspiradora no tiene velocidades.",
+    "fanNone": "Esta aspiradora no indica velocidades de ventilador.",
+    "battery": "Batería en la línea secundaria",
+    "batteryHint": "Muestra \"batería 80%\" tras el estado. Oculta si no se encuentra un sensor de batería.",
+    "batteryEntity": "Sensor de batería",
+    "batteryEntityPlaceholder": "Encontrado en el dispositivo",
+    "batteryEntityHint": "Opcional. Vacío usa el sensor de batería del dispositivo de la aspiradora."
+  }
+}

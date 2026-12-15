@@ -1,0 +1,22 @@
+{
+  "card": {
+    "name": "Kamerakarte",
+    "description": "Glaskarte für eine Kamera: ein Livestream, wenn die Kamera ihn unterstützt, sonst ein Standbild, das sich aktualisiert, und Vollbild.",
+    "loading": "Wird geladen",
+    "entityNotFound": "Entität nicht gefunden: {entity}",
+    "unavailable": "Kamera nicht verfügbar"
+  },
+  "aria": "Kamera {name}",
+  "unavailable": "Nicht verfügbar",
+  "live": "Live",
+  "snapshot": "Standbild, {time}",
+  "fullScreen": "Vollbild",
+  "editor": {
+    "view": "Ansicht",
+    "viewLive": "Live",
+    "viewSnapshot": "Standbild",
+    "viewHint": "Live fällt auf ein Standbild alle 10 s zurück, wenn die Kamera keinen Stream hat.",
+    "showName": "Namenszeile",
+    "showNameHint": "Name und Status unter dem Bild. Die Vollbild-Taste bleibt."
+  }
+}

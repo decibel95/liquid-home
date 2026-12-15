@@ -1,0 +1,54 @@
+{
+  "card": {
+    "name": "Updatekaart",
+    "description": "Glazen kaart voor één update: de versies, installeren met voortgang, overslaan en release-opmerkingen.",
+    "loading": "Laden",
+    "entityNotFound": "Entiteit niet gevonden: {entity}"
+  },
+  "aria": {
+    "card": "Update van {name}",
+    "install": "{name} installeren",
+    "skip": "{name} overslaan",
+    "installing": "{name} wordt geïnstalleerd"
+  },
+  "action": {
+    "notes": "Release-opmerkingen",
+    "skip": "Overslaan",
+    "install": "Installeren"
+  },
+  "progress": {
+    "installing": "Installeren"
+  },
+  "sub": {
+    "available": "Update {version} beschikbaar",
+    "availableNoVersion": "Update beschikbaar",
+    "installing": "{version} wordt geïnstalleerd",
+    "installingNoVersion": "Wordt geïnstalleerd",
+    "upToDate": "Bijgewerkt, {version}",
+    "skipped": "{version} overgeslagen"
+  },
+  "dialog": {
+    "install": "{version} installeren?",
+    "installNoVersion": "Deze update installeren?",
+    "now": "{name}, nu {version}",
+    "backup": "Eerst een back-up maken",
+    "cancel": "Annuleren",
+    "close": "Sluiten",
+    "skip": "Deze update overslaan"
+  },
+  "notes": {
+    "loading": "Release-opmerkingen laden",
+    "none": "Geen release-opmerkingen beschikbaar."
+  },
+  "editor": {
+    "controls": "Bediening",
+    "ask": "Eerst bevestigen bij installeren",
+    "askHint": "Het bevestigingsvenster met Eerst een back-up maken",
+    "backup": "Standaard eerst een back-up",
+    "backupHint": "Alleen voor updates met back-upondersteuning",
+    "skip": "Overslaanknop",
+    "skipHint": "Naast Installeren, voor updates die beschikbaar zijn",
+    "hide": "Verbergen als bijgewerkt",
+    "hideHint": "De kaart is leeg zolang de update bijgewerkt is; het voorbeeld in de editor toont haar wel"
+  }
+}

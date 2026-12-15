@@ -1,7 +1,7 @@
 {
   "name": "liquid-home",
-  "version": "0.8.0",
-  "description": "Liquid Home: glass light, cover, fan, media, sensor, device, lock and alarm cards, tile, badge and room card, and climate, water heater and humidifier cards, for Home Assistant lights, covers, fans, media players, sensors, devices, switches, locks, alarm panels, climate, water heaters and humidifiers",
+  "version": "1.0.0",
+  "description": "Liquid Home: glass light, cover, fan, media, sensor, device, lock, alarm, person, vacuum, mower, valve, update, weather, camera, picture and to-do cards, tile, badge, chips, heading, entity and room card, and climate, water heater and humidifier cards, for Home Assistant lights, covers, fans, media players, sensors, devices, switches, locks, alarm panels, people, vacuums, lawn mowers, valves, updates, weather, cameras, pictures, to-do lists, climate, water heaters and humidifiers",
   "license": "MIT",
   "type": "module",
   "private": true,

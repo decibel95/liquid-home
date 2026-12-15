@@ -1,0 +1,33 @@
+{
+  "card": {
+    "name": "Tarjeta de lista de tareas",
+    "description": "Tarjeta de cristal para una lista de tareas: marcar, añadir y quitar elementos, con fechas límite y una sección Completadas plegada.",
+    "loading": "Cargando",
+    "entityNotFound": "Entidad no encontrada: {entity}"
+  },
+  "unavailable": "No disponible",
+  "listUnavailable": "Lista no disponible",
+  "toDo": "{count} por hacer",
+  "nothingToDo": "Nada por hacer",
+  "addItem": "Añadir elemento",
+  "addAnItem": "Añade un elemento",
+  "add": "Añadir",
+  "allDone": "Todo hecho",
+  "completed": "Completadas",
+  "clearCompleted": "Borrar completadas",
+  "markDone": "Marcar como hecho: {item}",
+  "markNotDone": "Marcar como no hecho: {item}",
+  "remove": "Quitar {item}",
+  "dueToday": "Para hoy",
+  "overdue": "Vencida, {date}",
+  "failed": "Error en el comando",
+  "editor": {
+    "completed": "Completadas",
+    "completedCollapsed": "Plegadas",
+    "completedHidden": "Ocultas",
+    "showAdd": "Campo de añadir",
+    "showAddHint": "El botón más en la cabecera. Necesita una lista que admita añadir.",
+    "showDue": "Fechas límite",
+    "showDueHint": "La fecha límite junto a un elemento; las vencidas en el color de aviso."
+  }
+}

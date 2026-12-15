@@ -1,0 +1,54 @@
+{
+  "card": {
+    "name": "Tarjeta de actualización",
+    "description": "Tarjeta de cristal para una actualización: sus versiones, instalar con progreso, omitir y notas de la versión.",
+    "loading": "Cargando",
+    "entityNotFound": "Entidad no encontrada: {entity}"
+  },
+  "aria": {
+    "card": "Actualización de {name}",
+    "install": "Instalar {name}",
+    "skip": "Omitir {name}",
+    "installing": "Instalando {name}"
+  },
+  "action": {
+    "notes": "Notas de la versión",
+    "skip": "Omitir",
+    "install": "Instalar"
+  },
+  "progress": {
+    "installing": "Instalando"
+  },
+  "sub": {
+    "available": "Actualización {version} disponible",
+    "availableNoVersion": "Actualización disponible",
+    "installing": "Instalando {version}",
+    "installingNoVersion": "Instalando",
+    "upToDate": "Al día, {version}",
+    "skipped": "{version} omitida"
+  },
+  "dialog": {
+    "install": "¿Instalar {version}?",
+    "installNoVersion": "¿Instalar esta actualización?",
+    "now": "{name}, ahora {version}",
+    "backup": "Hacer copia de seguridad primero",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "skip": "Omitir esta actualización"
+  },
+  "notes": {
+    "loading": "Cargando las notas de la versión",
+    "none": "No hay notas de la versión disponibles."
+  },
+  "editor": {
+    "controls": "Controles",
+    "ask": "Preguntar antes de instalar",
+    "askHint": "El cuadro de confirmación con Hacer copia de seguridad primero",
+    "backup": "Copia de seguridad primero, por defecto",
+    "backupHint": "Solo para actualizaciones que admiten copias de seguridad",
+    "skip": "Botón Omitir",
+    "skipHint": "Junto a Instalar, para actualizaciones disponibles",
+    "hide": "Ocultar cuando está al día",
+    "hideHint": "La tarjeta queda vacía mientras la actualización está al día; la vista previa del editor la muestra igualmente"
+  }
+}

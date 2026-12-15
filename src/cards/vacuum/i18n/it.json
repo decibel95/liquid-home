@@ -1,0 +1,34 @@
+{
+  "card": {
+    "name": "Scheda aspirapolvere",
+    "description": "Scheda in vetro per un aspirapolvere: avvio, pausa, ritorno alla base e velocità della ventola.",
+    "loading": "Caricamento",
+    "entityNotFound": "Entità non trovata: {entity}"
+  },
+  "sub": "{word}, batteria {battery}%",
+  "subCompact": "{word}, {battery}%",
+  "fan": "Ventola",
+  "fanSpeed": "Velocità della ventola",
+  "aria": {
+    "start": "Avvia {name}",
+    "pause": "Metti in pausa {name}",
+    "stop": "Ferma {name}",
+    "dock": "Rimanda {name} alla base",
+    "fan": "{name}, ventola {value}"
+  },
+  "editor": {
+    "size": "Dimensione",
+    "sizeCompact": "Compatta",
+    "sizeDefault": "Predefinita",
+    "dock": "Pulsante ritorno alla base",
+    "dockHint": "Un pulsante rotondo accanto ad Avvia o Pausa. Attenuato mentre l'aspirapolvere è alla base o sta tornando.",
+    "fan": "Chip velocità ventola",
+    "fanHint": "Apre l'elenco delle velocità. Nascosto se l'aspirapolvere non ha velocità.",
+    "fanNone": "Questo aspirapolvere non elenca velocità della ventola.",
+    "battery": "Batteria nella riga secondaria",
+    "batteryHint": "Mostra \"batteria 80%\" dopo lo stato. Nascosta se non si trova un sensore di batteria.",
+    "batteryEntity": "Sensore della batteria",
+    "batteryEntityPlaceholder": "Trovato sul dispositivo",
+    "batteryEntityHint": "Facoltativo. Vuoto usa il sensore di batteria del dispositivo dell'aspirapolvere."
+  }
+}

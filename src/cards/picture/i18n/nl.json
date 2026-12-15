@@ -1,0 +1,20 @@
+{
+  "card": {
+    "name": "Afbeeldingskaart",
+    "description": "Een afbeelding als kaart, van een afbeelding, een camera of een URL, met een optionele statusbadge erop.",
+    "loading": "Laden",
+    "entityNotFound": "Entiteit niet gevonden: {entity}",
+    "noImage": "Geen afbeelding",
+    "imageUnavailable": "Afbeelding niet beschikbaar"
+  },
+  "picture": "Afbeelding",
+  "editor": {
+    "image": "Afbeeldings-URL",
+    "imageHint": "Een URL of een /local-pad (geen media-source-id). Gaat voor op de afbeelding van de entiteit.",
+    "entityHint": "Een afbeelding- of cameraentiteit, of elke entiteit voor de statusbadge.",
+    "ratio": "Beeldverhouding",
+    "ratioAuto": "Afbeelding",
+    "showState": "Statusbadge",
+    "showStateHint": "De status van de entiteit, linksonder. Vereist een entiteit."
+  }
+}

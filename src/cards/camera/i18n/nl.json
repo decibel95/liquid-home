@@ -1,0 +1,22 @@
+{
+  "card": {
+    "name": "Camerakaart",
+    "description": "Glaskaart voor één camera: een livestream als de camera dat ondersteunt, anders een momentopname die ververst, en volledig scherm.",
+    "loading": "Laden",
+    "entityNotFound": "Entiteit niet gevonden: {entity}",
+    "unavailable": "Camera niet beschikbaar"
+  },
+  "aria": "Camera {name}",
+  "unavailable": "Niet beschikbaar",
+  "live": "Live",
+  "snapshot": "Momentopname, {time}",
+  "fullScreen": "Volledig scherm",
+  "editor": {
+    "view": "Weergave",
+    "viewLive": "Live",
+    "viewSnapshot": "Momentopname",
+    "viewHint": "Live valt terug op een momentopname elke 10 s als de camera geen stream heeft.",
+    "showName": "Naamrij",
+    "showNameHint": "De naam en status onder de afbeelding. De knop voor volledig scherm blijft."
+  }
+}

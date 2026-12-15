@@ -23,5 +23,18 @@
   "ariaHumidity": "Umidità {value}",
   "attentionTriggered": "Attivato",
   "attentionJammed": "Inceppata",
-  "attentionUnlocked": "Sbloccata"
+  "attentionUnlocked": "Sbloccata",
+  "compactHalf": "{n} su {total}",
+  "compactOpenRoom": "apri la stanza",
+  "compactOn": "Accendi le luci in {name}",
+  "compactOff": "Spegni le luci in {name}",
+  "editor": {
+    "layout": "Layout",
+    "layoutFull": "Completo",
+    "layoutCompact": "Compatto",
+    "layoutHint": "Compatto: un solo riquadro per la panoramica della casa.",
+    "navigationPath": "Il tocco apre",
+    "navigationPathLabel": "Percorso di navigazione",
+    "navigationPathHint": "Un percorso come /lovelace/soggiorno. Vuoto: il tocco apre il primo dispositivo."
+  }
 }

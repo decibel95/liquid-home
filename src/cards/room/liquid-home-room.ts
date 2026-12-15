@@ -13,6 +13,7 @@ import {
   callEntityService,
   focusRing,
   glassTokens,
+  handleAction,
   hassNeedsRender,
   resolveGlass,
   rgba,
@@ -27,16 +28,22 @@ import { defaultConfig as coverDefaults } from '../cover/config';
 import { defaultConfig as fanDefaults } from '../fan/config';
 import { defaultConfig as mediaDefaults } from '../media/config';
 import { closeLightSheet, lightSheet, openEntitySheet, openLightSheet, reconfigureLightSheet, type EntitySheetConfig, type LightSheetOptions } from '../sheet/open';
+import { actionHost } from '../tile/host';
 import { DEFAULT_DOMAINS, normalizeConfig, roomEntries, type RoomConfig } from './config';
 import { domainOf, entryError, firstAreaWithLights, isClimateRoomDomain, isLight, needsSetup, roomMembers, roomTitle, type RoomMember } from './members';
 import {
   climateMemberView,
+  compactGlyph,
+  compactHalf,
+  compactView,
   coverMemberView,
   fanMemberView,
   mediaMemberView,
   memberView,
   powerState,
   roomSummary,
+  showsPower,
+  type CompactAlert,
   type CoverMemberView,
   type FanMemberView,
   type MediaMemberView,
@@ -101,6 +108,9 @@ export class LiquidHomeRoom extends LitElement {
    */
   private _leases = new Map<string, WriterLease<AnyWriter>>();
   private _watched: string[] = [];
+  /** The measured card width (compact layout: the half width variant below COMPACT_HALF_BELOW). */
+  @state() private _width = 0;
+  private _resize?: ResizeObserver;
   /** A failed header power call, spoken through the alert span. Emptied when the next press starts. */
   @state() private _powerError = '';
 
@@ -125,11 +135,14 @@ export class LiquidHomeRoom extends LitElement {
 
   /** As the Liquid Climate cluster: the full section width, height from the content. */
   getGridOptions() {
+    // Compact: a tile of one section column pair at least, two rows (one when it has no figures and no alert, 56 px).
+    if (this._config?.layout === 'compact') return { columns: 12, rows: 2, min_columns: 3, min_rows: 1 };
     return { columns: 'full', rows: 'auto', min_columns: 12 };
   }
 
   /** About 330px in the wide layout (header, one row of room tiles, the strip) at 50px per unit. */
   getCardSize(): number {
+    if (this._config?.layout === 'compact') return 2;
     return 7;
   }
 
@@ -145,12 +158,21 @@ export class LiquidHomeRoom extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    if (typeof ResizeObserver !== 'undefined') {
+      this._resize ??= new ResizeObserver((entries) => {
+        const e = entries[entries.length - 1];
+        const w = e.borderBoxSize?.[0]?.inlineSize ?? e.contentRect.width;
+        if (this._config?.layout === 'compact' && Math.abs(w - this._width) >= 0.5) this._width = w;
+      });
+      this._resize.observe(this);
+    }
     // Re-attached (a dashboard edit, a view switch): render again so the leases released on disconnect come back.
     this.requestUpdate();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this._resize?.disconnect();
     // Releasing sends whatever is still pending, so a change is never lost.
     for (const lease of this._leases.values()) lease.release();
     this._leases.clear();
@@ -691,6 +713,93 @@ export class LiquidHomeRoom extends LitElement {
     return this._strip(v);
   }
 
+
+  // ---- Compact layout (1.0, P7-CHO-20 A) ---------------------------------------------------------------------
+
+  /** The tap on the compact tile: the configured path (core navigate action), else the first member's card in the sheet. */
+  private _openCompact(e: Event): void {
+    const cfg = this._config;
+    if (!cfg || !this.hass) return;
+    const el = e.currentTarget as HTMLElement;
+    if (cfg.navigation_path) {
+      void handleAction(el, this.hass, undefined, { action: 'navigate', navigation_path: cfg.navigation_path }, actionHost(this, () => undefined, cfg.look));
+      return;
+    }
+    const first = roomMembers(this.hass, cfg)[0];
+    if (!first) return;
+    el.focus({ preventScroll: true });
+    this._open(first);
+  }
+
+  private _openCompactAlert(a: CompactAlert, e: Event): void {
+    openEntitySheet(this, { type: CARD_TYPES[a.card], entity: a.entity, look: this._config?.look }, { returnTo: this._chipReturn(e) });
+  }
+
+  /**
+   * One tile for a home overview (P7-CHO-20 A): the area slot (plain), the name with a chevron and the "x of y on" line
+   * while a light is on, the figures and the one alert in the second row, the lights power on the right (P7-COL-10: one
+   * accent, the neutral tint while a light is on). Half width: the slot is the lights button, the alert only a glyph.
+   */
+  private _renderCompact(cfg: RoomConfig, glass: Glass, title: string, views: RoomView[], lights: MemberView[]): TemplateResult {
+    const half = compactHalf(this._width);
+    const sensors = this._sensorsShown(cfg);
+    const v = compactView(this.hass, {
+      lights,
+      domains: cfg.domains,
+      powerEntity: cfg.power_entity,
+      figures: sensors ? roomSensorLine(this.hass, cfg.area) : [],
+      chips: sensors ? roomAlerts(this.hass, cfg.area) : [],
+      attention: cfg.source === 'area' ? roomAttention(this.hass, cfg.area) : [],
+      iconOf: (id) => ICONS[classIcon('binary_sensor', this.hass.states[id]?.attributes.device_class as string | undefined)],
+      half,
+    });
+    const neutral = neutralColour(glass);
+    const on = v.powerState.on;
+    const tint = on ? styleMap({ background: rgba(neutral, TINT.tile), borderColor: rgba(neutral, TINT.tileEdge), color: 'var(--lc-bright)' }) : styleMap({});
+    const powerLabel = t(this.hass, on ? 'room.compactOff' : 'room.compactOn', { name: title });
+    const glyph = compactGlyph(this.hass, cfg.area);
+    const slotButton = half && v.power;
+    const small = v.height < 120;
+    const slotIcon = this._icon(glyph, small ? { size: 18, stroke: 2 } : { size: 22, stroke: 1.9 });
+    const slot = slotButton
+      ? html`<button class="press cslot" aria-label=${powerLabel} aria-pressed=${on ? 'true' : 'false'} ?disabled=${v.powerState.disabled} style=${tint} @click=${() => this._power(lights)}>${slotIcon}</button>`
+      : html`<span class="cslot static" aria-hidden="true">${slotIcon}</span>`;
+    const sub = needsSetup(cfg) ? t(this.hass, 'room.chooseArea') : views.length ? v.sub : '';
+    const figures = v.figures.length
+      ? html`<span class="cfig" role="group" aria-label=${v.figures.map((i) => t(this.hass, i.kind === 'temperature' ? 'room.ariaTemperature' : 'room.ariaHumidity', { value: i.text })).join(', ')}>
+          ${v.figures.map((i) => html`<span class="rsi">${this._icon(i.kind === 'temperature' ? ICONS.thermometer : ICONS.drop, { size: 16, stroke: 2 })}<bdi dir="ltr">${i.text}</bdi></span>`)}
+        </span>`
+      : nothing;
+    const a = v.alert;
+    const pill = a
+      ? html`<button class="press cpill ${half ? 'glyph' : ''}" data-kind=${a.kind} data-entity=${a.entity} aria-haspopup="dialog" aria-label=${`${a.name}, ${a.state}`} @click=${(e: Event) => this._openCompactAlert(a, e)}>
+          <span class="chip-icon" style=${styleMap({ color: thresholdColour(a.kind, glass) })}>${this._icon(a.icon, { size: 18, stroke: 2 })}</span>${half ? nothing : html`<span>${a.state}</span>`}
+        </button>`
+      : nothing;
+    const right =
+      v.power && !half
+        ? html`<button class="press step cpower" aria-label=${powerLabel} aria-pressed=${on ? 'true' : 'false'} ?disabled=${v.powerState.disabled} style=${tint} @click=${() => this._power(lights)}>
+            ${this._icon(ICONS.power, CLUSTER_ICON.step)}
+          </button>`
+        : nothing;
+    const announce = this._powerError;
+    return html`
+      <section class="cluster ctile rim g-${glass} m-${cfg.look?.motion ?? 'rich'} ${small ? 'small' : 'two'} ${half ? 'half' : ''}" style=${styleMap({ '--_blur': `${cfg.look?.blur ?? defaultLook.blur}px` })} aria-label=${title}>
+        <div class="chd">
+          ${slot}
+          <button class="cbody" @click=${(e: Event) => this._openCompact(e)}>
+            <span class="cname"><span class="cw">${title}</span>${this._icon(CHEVRON, { size: 16, stroke: 2 })}</span>
+            ${sub ? html`<span class="sr">, </span><span class="csub">${sub}</span>` : nothing}
+            <span class="sr">, ${t(this.hass, 'room.compactOpenRoom')}</span>
+          </button>
+          ${right}
+        </div>
+        ${small ? nothing : html`<div class="cr2">${figures}${pill}</div>`}
+      </section>
+      <span class="sr" role="alert">${announce}</span>
+    `;
+  }
+
   protected override render(): TemplateResult {
     const cfg = this._config;
     if (!cfg || !this.hass) return html`<section class="cluster g-dark"></section>`;
@@ -701,9 +810,10 @@ export class LiquidHomeRoom extends LitElement {
     const selected = views.find((v) => v.member.entity === this._selected) ?? views[0];
     this._selected = selected?.member.entity;
     const lights = views.filter((v): v is MemberView => v.domain === 'light');
+    if (cfg.layout === 'compact') return this._renderCompact(cfg, glass, title, views, lights);
     const power = powerState(this.hass, lights, cfg.power_entity);
     // P2-CHO-17: the header power switches lights only, so it shows only in a room with lights (or a power entity).
-    const showPower = (cfg.domains ?? DEFAULT_DOMAINS).includes('light') && (lights.length > 0 || !!cfg.power_entity);
+    const showPower = showsPower(cfg.domains, lights.length, cfg.power_entity);
     const lightsOnly = (cfg.domains ?? DEFAULT_DOMAINS).every((d) => d === 'light');
     const powerName = (cfg.power_entity && this.hass.states[cfg.power_entity]?.attributes.friendly_name) || title;
     const neutral = neutralColour(glass);

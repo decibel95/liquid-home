@@ -15,6 +15,18 @@ import { CARD_LOCALES as sensor } from '../cards/sensor/i18n';
 import { CARD_LOCALES as device } from '../cards/device/i18n';
 import { CARD_LOCALES as lock } from '../cards/lock/i18n';
 import { CARD_LOCALES as alarm } from '../cards/alarm/i18n';
+import { CARD_LOCALES as person } from '../cards/person/i18n';
+import { CARD_LOCALES as chips } from '../cards/chips/i18n';
+import { CARD_LOCALES as heading } from '../cards/heading/i18n';
+import { CARD_LOCALES as entity } from '../cards/entity/i18n';
+import { CARD_LOCALES as vacuum } from '../cards/vacuum/i18n';
+import { CARD_LOCALES as mower } from '../cards/mower/i18n';
+import { CARD_LOCALES as valve } from '../cards/valve/i18n';
+import { CARD_LOCALES as update } from '../cards/update/i18n';
+import { CARD_LOCALES as weather } from '../cards/weather/i18n';
+import { CARD_LOCALES as camera } from '../cards/camera/i18n';
+import { CARD_LOCALES as picture } from '../cards/picture/i18n';
+import { CARD_LOCALES as todo } from '../cards/todo/i18n';
 import { CLIMATE_LOCALES as climate } from '../climate/i18n/locales';
 import { CARD_LOCALES as climateDial } from '../cards/climate-dial/i18n';
 import { CARD_LOCALES as climateTile } from '../cards/climate-tile/i18n';
@@ -44,7 +56,7 @@ function layer(trees: Record<string, Tree>, prefix = '', languages: readonly str
 }
 
 /** Card strings live under their card name: `light.card.name`, `tile.card.name`. */
-const CARDS = { light, tile, badge, room, cover, fan, media, sensor, device, lock, alarm } as const;
+const CARDS = { light, tile, badge, room, cover, fan, media, sensor, device, lock, alarm, person, chips, heading, entity, vacuum, mower, valve, update, weather, camera, picture, todo } as const;
 
 /**
  * The climate strings, in CLIMATE_LANGUAGES: the shared tree under `climate.` (modes, options, menu, editor), each

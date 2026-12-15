@@ -26,5 +26,6 @@
   "rangeAria": "Intervallo target {range} {unit}, apri i controlli",
   "valve": "valvola {value}%",
   "batteryLow": "Batteria scarica: {n}",
-  "ariaCurrent": "ora {value} {unit}"
+  "ariaCurrent": "ora {value} {unit}",
+  "fanKept": "ventola {value} mantenuta"
 }

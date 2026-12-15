@@ -1,0 +1,33 @@
+{
+  "card": {
+    "name": "To-do list card",
+    "description": "Glass card for one to-do list: check items off, add new ones and remove them, with due dates and a collapsed Completed section.",
+    "loading": "Loading",
+    "entityNotFound": "Entity not found: {entity}"
+  },
+  "unavailable": "Unavailable",
+  "listUnavailable": "List unavailable",
+  "toDo": "{count} to do",
+  "nothingToDo": "Nothing to do",
+  "addItem": "Add item",
+  "addAnItem": "Add an item",
+  "add": "Add",
+  "allDone": "All done",
+  "completed": "Completed",
+  "clearCompleted": "Clear completed",
+  "markDone": "Mark done: {item}",
+  "markNotDone": "Mark not done: {item}",
+  "remove": "Remove {item}",
+  "dueToday": "Due today",
+  "overdue": "Overdue, {date}",
+  "failed": "Command failed",
+  "editor": {
+    "completed": "Completed",
+    "completedCollapsed": "Collapsed",
+    "completedHidden": "Hidden",
+    "showAdd": "Add field",
+    "showAddHint": "The plus button in the header. Needs a list that supports adding.",
+    "showDue": "Due dates",
+    "showDueHint": "The due date next to an item; overdue ones in the warning colour."
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "card": {
+    "name": "Mähroboterkarte",
+    "description": "Glaskarte für einen Mähroboter: Start, Pause und Zurück zur Station.",
+    "loading": "Wird geladen",
+    "entityNotFound": "Entität nicht gefunden: {entity}"
+  },
+  "sub": "{word}, Akku {battery}%",
+  "subCompact": "{word}, {battery}%",
+  "aria": {
+    "start": "Mähen mit {name} starten",
+    "pause": "{name} pausieren",
+    "dock": "{name} zur Station schicken"
+  },
+  "editor": {
+    "size": "Größe",
+    "sizeCompact": "Kompakt",
+    "sizeDefault": "Standard",
+    "dock": "Schaltfläche Station",
+    "dockHint": "Eine runde Schaltfläche neben Start oder Pause. Gedimmt, solange der Mähroboter in der Station ist oder zurückfährt.",
+    "battery": "Akku in der Unterzeile",
+    "batteryHint": "Zeigt \"Akku 80%\" nach dem Status. Ausgeblendet, wenn kein Akkusensor gefunden wird.",
+    "batteryEntity": "Akkusensor",
+    "batteryEntityPlaceholder": "Am Gerät gefunden",
+    "batteryEntityHint": "Optional. Leer verwendet den Akkusensor des Geräts des Mähroboters."
+  }
+}

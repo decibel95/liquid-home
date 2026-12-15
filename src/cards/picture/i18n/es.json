@@ -1,0 +1,20 @@
+{
+  "card": {
+    "name": "Tarjeta de imagen",
+    "description": "Una imagen como tarjeta, de una imagen, una cámara o una URL, con una insignia de estado opcional.",
+    "loading": "Cargando",
+    "entityNotFound": "Entidad no encontrada: {entity}",
+    "noImage": "Sin imagen",
+    "imageUnavailable": "Imagen no disponible"
+  },
+  "picture": "Imagen",
+  "editor": {
+    "image": "URL de la imagen",
+    "imageHint": "Una URL o una ruta /local (no un id de media-source). Tiene prioridad sobre la imagen de la entidad.",
+    "entityHint": "Una entidad de imagen o cámara, o cualquier entidad para la insignia de estado.",
+    "ratio": "Relación de aspecto",
+    "ratioAuto": "Imagen",
+    "showState": "Insignia de estado",
+    "showStateHint": "El estado de la entidad, abajo a la izquierda. Necesita una entidad."
+  }
+}

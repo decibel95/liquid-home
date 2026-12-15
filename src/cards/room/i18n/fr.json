@@ -23,5 +23,18 @@
   "ariaHumidity": "Humidité {value}",
   "attentionTriggered": "Déclenchée",
   "attentionJammed": "Bloqué",
-  "attentionUnlocked": "Déverrouillé"
+  "attentionUnlocked": "Déverrouillé",
+  "compactHalf": "{n} sur {total}",
+  "compactOpenRoom": "ouvrir la pièce",
+  "compactOn": "Allumer les lumières de {name}",
+  "compactOff": "Éteindre les lumières de {name}",
+  "editor": {
+    "layout": "Disposition",
+    "layoutFull": "Complète",
+    "layoutCompact": "Compacte",
+    "layoutHint": "Compacte : une seule tuile pour l'aperçu de la maison.",
+    "navigationPath": "Un appui ouvre",
+    "navigationPathLabel": "Chemin de navigation",
+    "navigationPathHint": "Un chemin comme /lovelace/salon. Vide : un appui ouvre le premier appareil."
+  }
 }

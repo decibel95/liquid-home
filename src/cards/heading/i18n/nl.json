@@ -1,0 +1,29 @@
+{
+  "card": {
+    "name": "Kop",
+    "description": "Een kop voor een sectie van het dashboard, op de achtergrond van het dashboard, met een optionele link en rechts een tekst, cijfers of badges.",
+    "loading": "Laden",
+    "entityNotFound": "Entiteit niet gevonden: {entity}",
+    "xOfYOn": "{on} van {total} aan"
+  },
+  "editor": {
+    "title": "Titel",
+    "titleHint": "De tekst van de kop.",
+    "style": "Stijl",
+    "styleTitle": "Titel",
+    "styleSubtitle": "Ondertitel",
+    "navigationPath": "Tik opent",
+    "navigationHint": "Een pad in Home Assistant. Met een pad is de hele titel de link en krijgt hij het pijltje.",
+    "right": "Rechterkant",
+    "rightNone": "Geen",
+    "rightText": "Tekst",
+    "rightFigures": "Cijfers",
+    "rightBadges": "Badges",
+    "textEntity": "Tekst uit entiteit",
+    "textEntityHint": "De status is de tekst. Een groep of lampgroep leest \"3 van 12 aan\".",
+    "figures": "Cijfers",
+    "addFigure": "Sensor toevoegen",
+    "figuresHint": "Elke sensor toont zijn pictogram en zijn waarde.",
+    "badges": "Badges"
+  }
+}

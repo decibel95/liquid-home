@@ -202,7 +202,7 @@ export abstract class LiquidHomeEditor<C extends RawConfig> extends LitElement {
    * old entity's domain that are defaults there (a light tile's effects switch) are not carried over as explicit
    * values to a fan. Clearing the field writes nothing: a card always has an entity.
    */
-  protected _entity(entity: string, domains: readonly EntityDomain[] = ['light']): TemplateResult | typeof nothing {
+  protected _entity(entity: string, domains: readonly string[] = ['light']): TemplateResult | typeof nothing {
     return this._picker('entity', entity || undefined, {
       label: this._t('editor.entity'),
       domains,

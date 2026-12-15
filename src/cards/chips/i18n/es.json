@@ -1,0 +1,15 @@
+{
+  "card": {
+    "name": "Chips",
+    "description": "Una fila de insignias Liquid sin tarjeta detrás, una por cada entidad elegida.",
+    "loading": "Cargando",
+    "entityNotFound": "Entidad no encontrada: {entity}"
+  },
+  "editor": {
+    "entities": "Insignias",
+    "addEntity": "Añadir entidad",
+    "removeN": "Quitar {name}",
+    "hint": "Cualquier insignia Liquid; usa las flechas para reordenar. Las opciones de la insignia, como name, icon o tap_action, se definen en YAML.",
+    "yamlOptions": "(opciones en YAML)"
+  }
+}

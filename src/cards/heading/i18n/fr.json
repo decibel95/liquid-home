@@ -1,0 +1,29 @@
+{
+  "card": {
+    "name": "Titre",
+    "description": "Un titre pour une section du tableau de bord, posé sur le fond du tableau de bord, avec un lien facultatif et à droite un texte, des valeurs ou des badges.",
+    "loading": "Chargement",
+    "entityNotFound": "Entité introuvable : {entity}",
+    "xOfYOn": "{on} sur {total} allumés"
+  },
+  "editor": {
+    "title": "Titre",
+    "titleHint": "Le texte du titre.",
+    "style": "Style",
+    "styleTitle": "Titre",
+    "styleSubtitle": "Sous-titre",
+    "navigationPath": "Un appui ouvre",
+    "navigationHint": "Un chemin dans Home Assistant. Avec un chemin, tout le titre est le lien et reçoit la flèche.",
+    "right": "Côté droit",
+    "rightNone": "Aucun",
+    "rightText": "Texte",
+    "rightFigures": "Valeurs",
+    "rightBadges": "Badges",
+    "textEntity": "Texte d'une entité",
+    "textEntityHint": "Son état est le texte. Un groupe ou groupe de lumières affiche « 3 sur 12 allumés ».",
+    "figures": "Valeurs",
+    "addFigure": "Ajouter un capteur",
+    "figuresHint": "Chaque capteur s'affiche avec son symbole et sa valeur.",
+    "badges": "Badges"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "card": {
+    "name": "Takenlijstkaart",
+    "description": "Glaskaart voor één takenlijst: items afvinken, nieuwe toevoegen en verwijderen, met vervaldatums en een ingeklapte sectie Voltooid.",
+    "loading": "Laden",
+    "entityNotFound": "Entiteit niet gevonden: {entity}"
+  },
+  "unavailable": "Niet beschikbaar",
+  "listUnavailable": "Lijst niet beschikbaar",
+  "toDo": "{count} te doen",
+  "nothingToDo": "Niets te doen",
+  "addItem": "Item toevoegen",
+  "addAnItem": "Voeg een item toe",
+  "add": "Toevoegen",
+  "allDone": "Alles gedaan",
+  "completed": "Voltooid",
+  "clearCompleted": "Voltooide wissen",
+  "markDone": "Markeer als klaar: {item}",
+  "markNotDone": "Markeer als niet klaar: {item}",
+  "remove": "Verwijder {item}",
+  "dueToday": "Vandaag",
+  "overdue": "Verlopen, {date}",
+  "failed": "Opdracht mislukt",
+  "editor": {
+    "completed": "Voltooid",
+    "completedCollapsed": "Ingeklapt",
+    "completedHidden": "Verborgen",
+    "showAdd": "Toevoegveld",
+    "showAddHint": "De plusknop in de kop. Vereist een lijst die toevoegen ondersteunt.",
+    "showDue": "Vervaldatums",
+    "showDueHint": "De vervaldatum naast een item; verlopen datums in de waarschuwingskleur."
+  }
+}

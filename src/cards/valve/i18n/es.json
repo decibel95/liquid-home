@@ -1,0 +1,42 @@
+{
+  "card": {
+    "name": "Tarjeta de válvula",
+    "description": "Tarjeta de cristal para una válvula: abrir y cerrar, con un control de posición para las válvulas que lo admiten.",
+    "loading": "Cargando",
+    "entityNotFound": "Entidad no encontrada: {entity}"
+  },
+  "aria": {
+    "card": "Válvula {name}",
+    "open": "Abrir {name}",
+    "close": "Cerrar {name}",
+    "stop": "Detener {name}",
+    "position": "Posición de {name}",
+    "group": "Controles de {name}"
+  },
+  "state": {
+    "open": "Abierta",
+    "closed": "Cerrada"
+  },
+  "action": {
+    "close": "Cerrar",
+    "open": "Abrir"
+  },
+  "editor": {
+    "controls": "Controles",
+    "controlsHint": "Automático: el control de posición si la válvula lo admite; si no, Cerrar y Abrir.",
+    "controlsAuto": "Automático",
+    "controlsPair": "Cerrar / Abrir",
+    "controlsPosition": "Posición",
+    "stop": "Detener al moverse",
+    "stopHint": "Solo para válvulas que admiten detener",
+    "size": "Tamaño",
+    "sizeDefault": "Predeterminado",
+    "sizeCompact": "Compacto",
+    "sizeHint": "Compacto es una fila: el icono abre y cierra la válvula.",
+    "icon": "Icono",
+    "iconAuto": "Automático",
+    "iconDrop": "Gota",
+    "iconGauge": "Medidor",
+    "iconHint": "Automático dibuja un medidor para las válvulas de gas y una gota para las demás."
+  }
+}

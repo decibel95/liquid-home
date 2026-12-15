@@ -23,5 +23,18 @@
   "ariaHumidity": "Humedad {value}",
   "attentionTriggered": "Disparada",
   "attentionJammed": "Atascado",
-  "attentionUnlocked": "Desbloqueado"
+  "attentionUnlocked": "Desbloqueado",
+  "compactHalf": "{n} de {total}",
+  "compactOpenRoom": "abrir la estancia",
+  "compactOn": "Encender las luces de {name}",
+  "compactOff": "Apagar las luces de {name}",
+  "editor": {
+    "layout": "Diseño",
+    "layoutFull": "Completo",
+    "layoutCompact": "Compacto",
+    "layoutHint": "Compacto: una sola tarjeta para la vista general de la casa.",
+    "navigationPath": "Al tocar se abre",
+    "navigationPathLabel": "Ruta de navegación",
+    "navigationPathHint": "Una ruta como /lovelace/salon. Vacío: al tocar se abre el primer dispositivo."
+  }
 }

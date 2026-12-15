@@ -136,6 +136,11 @@
     "updating": "Bijwerken",
     "panelLabel": "Opties voor {name}"
   },
+  "fan": {
+    "group": "Ventilatorstand",
+    "button": "Ventilator {mode}",
+    "chip": "Ventilatorstand, {mode}"
+  },
   "editor": {
     "sections": "Editorsecties",
     "tabSetup": "Instellen",
@@ -287,6 +292,12 @@
     "listEntity": "Entiteit {n} voor {label}",
     "listRemove": "Entiteit {n} voor {label} verwijderen",
     "customValue": "{label}, in seconden",
-    "customRange": "{min} tot {max} s"
+    "customRange": "{min} tot {max} s",
+    "fanModes": "Ventilatorstanden",
+    "fanModesHint": "Een rij knoppen voor de ventilatorstand. Smalle kaarten tonen één chip.",
+    "fanLabels": "Ventilatorlabels",
+    "fanLabelsAuto": "Automatisch",
+    "fanLabelsFull": "Volledig",
+    "fanLabelsHint": "Automatisch: volledige namen, dan korte (A, S, 1 tot 5), dan één chip."
   }
 }

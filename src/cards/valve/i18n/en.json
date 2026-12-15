@@ -1,0 +1,42 @@
+{
+  "card": {
+    "name": "Valve card",
+    "description": "Glass card for one valve: open and close, with a position slider for valves that support a position.",
+    "loading": "Loading",
+    "entityNotFound": "Entity not found: {entity}"
+  },
+  "aria": {
+    "card": "{name} valve",
+    "open": "Open {name}",
+    "close": "Close {name}",
+    "stop": "Stop {name}",
+    "position": "{name} position",
+    "group": "{name} controls"
+  },
+  "state": {
+    "open": "Open",
+    "closed": "Closed"
+  },
+  "action": {
+    "close": "Close",
+    "open": "Open"
+  },
+  "editor": {
+    "controls": "Controls",
+    "controlsHint": "Automatic: the position slider when the valve supports it, else Close and Open.",
+    "controlsAuto": "Automatic",
+    "controlsPair": "Close / Open",
+    "controlsPosition": "Position",
+    "stop": "Stop while moving",
+    "stopHint": "Only for valves that support stop",
+    "size": "Size",
+    "sizeDefault": "Default",
+    "sizeCompact": "Compact",
+    "sizeHint": "Compact is one row: the icon opens and closes the valve.",
+    "icon": "Icon",
+    "iconAuto": "Automatic",
+    "iconDrop": "Drop",
+    "iconGauge": "Gauge",
+    "iconHint": "Automatic draws a gauge for gas valves and a drop for the rest."
+  }
+}

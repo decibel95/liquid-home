@@ -30,6 +30,18 @@ async function load() {
     device: (await import('../src/cards/device/config')).normalizeConfig,
     lock: (await import('../src/cards/lock/config')).normalizeConfig,
     alarm: (await import('../src/cards/alarm/config')).normalizeConfig,
+    person: (await import('../src/cards/person/config')).normalizeConfig,
+    chips: (await import('../src/cards/chips/config')).normalizeConfig,
+    heading: (await import('../src/cards/heading/config')).normalizeConfig,
+    entity: (await import('../src/cards/entity/config')).normalizeConfig,
+    vacuum: (await import('../src/cards/vacuum/config')).normalizeConfig,
+    mower: (await import('../src/cards/mower/config')).normalizeConfig,
+    valve: (await import('../src/cards/valve/config')).normalizeConfig,
+    update: (await import('../src/cards/update/config')).normalizeConfig,
+    weather: (await import('../src/cards/weather/config')).normalizeConfig,
+    camera: (await import('../src/cards/camera/config')).normalizeConfig,
+    picture: (await import('../src/cards/picture/config')).normalizeConfig,
+    todo: (await import('../src/cards/todo/config')).normalizeConfig,
   } as unknown as Record<string, (raw: Record<string, unknown>) => Record<string, unknown>>;
   return { config, cards };
 }
@@ -51,6 +63,18 @@ const ENTITY: Record<string, Record<string, unknown>> = {
   device: { device: 'abc' },
   lock: { entity: 'lock.front_door' },
   alarm: { entity: 'alarm_control_panel.security' },
+  person: { entity: 'person.anna' },
+  chips: {},
+  heading: {},
+  entity: { entity: 'sensor.a' },
+  vacuum: { entity: 'vacuum.a' },
+  mower: { entity: 'lawn_mower.a' },
+  valve: { entity: 'valve.a' },
+  update: { entity: 'update.a' },
+  weather: { entity: 'weather.a' },
+  camera: { entity: 'camera.a' },
+  picture: { entity: 'camera.a' },
+  todo: { entity: 'todo.a' },
 };
 
 describe('a code key is dropped from every card config (plan 2.15)', () => {

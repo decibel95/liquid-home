@@ -23,7 +23,7 @@ async function withSteps(card: string, steps: Record<number, Step>) {
   return migrate;
 }
 
-const OWN_CARDS = ['light', 'tile', 'badge', 'room', 'cover', 'fan', 'media'] as const;
+const OWN_CARDS = ['light', 'tile', 'badge', 'room', 'cover', 'fan', 'media', 'person', 'chips', 'heading', 'entity', 'vacuum', 'mower', 'valve', 'update', 'weather', 'camera', 'picture', 'todo'] as const;
 const stalled = await withSteps('light', { 0: (c) => ({ ...c, config_version: 0, touched: true }) });
 const own: Record<string, typeof migrateConfig> = {};
 for (const card of OWN_CARDS) own[card] = await withSteps(card, { 0: (c) => ({ ...c, config_version: 1, own: card }) });

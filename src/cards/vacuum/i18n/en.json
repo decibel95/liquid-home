@@ -1,0 +1,34 @@
+{
+  "card": {
+    "name": "Vacuum card",
+    "description": "Glass card for one vacuum: start, pause, return to dock and fan speed.",
+    "loading": "Loading",
+    "entityNotFound": "Entity not found: {entity}"
+  },
+  "sub": "{word}, battery {battery}%",
+  "subCompact": "{word}, {battery}%",
+  "fan": "Fan",
+  "fanSpeed": "Fan speed",
+  "aria": {
+    "start": "Start {name}",
+    "pause": "Pause {name}",
+    "stop": "Stop {name}",
+    "dock": "Return {name} to dock",
+    "fan": "{name}, fan {value}"
+  },
+  "editor": {
+    "size": "Size",
+    "sizeCompact": "Compact",
+    "sizeDefault": "Default",
+    "dock": "Return to dock button",
+    "dockHint": "A round button next to Start or Pause. Dimmed while the vacuum is docked or returning.",
+    "fan": "Fan speed chip",
+    "fanHint": "Opens the list of fan speeds. Hidden when the vacuum has no fan speeds.",
+    "fanNone": "This vacuum lists no fan speeds.",
+    "battery": "Battery in the sub line",
+    "batteryHint": "Shows \"battery 80%\" after the state. Hidden when no battery sensor is found.",
+    "batteryEntity": "Battery sensor",
+    "batteryEntityPlaceholder": "Found on the device",
+    "batteryEntityHint": "Optional. Empty uses the battery sensor of the vacuum's device."
+  }
+}

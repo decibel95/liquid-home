@@ -1,0 +1,22 @@
+{
+  "card": {
+    "name": "Carte caméra",
+    "description": "Carte en verre pour une caméra : un flux en direct si la caméra le permet, sinon une capture qui se rafraîchit, et le plein écran.",
+    "loading": "Chargement",
+    "entityNotFound": "Entité introuvable : {entity}",
+    "unavailable": "Caméra indisponible"
+  },
+  "aria": "Caméra {name}",
+  "unavailable": "Indisponible",
+  "live": "En direct",
+  "snapshot": "Capture, {time}",
+  "fullScreen": "Plein écran",
+  "editor": {
+    "view": "Affichage",
+    "viewLive": "En direct",
+    "viewSnapshot": "Capture",
+    "viewHint": "Le direct bascule sur une capture toutes les 10 s si la caméra n'a pas de flux.",
+    "showName": "Ligne du nom",
+    "showNameHint": "Le nom et l'état sous l'image. Le bouton plein écran reste."
+  }
+}

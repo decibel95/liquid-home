@@ -1,6 +1,6 @@
 # Liquid Home
 
-Liquid glass cards for Home Assistant lights, covers, fans, media players, sensors, devices, switches, locks, alarms, people, vacuums, numbers, selects, climate, water heaters and humidifiers. Fifteen cards: a light card, a cover card, a fan card, a media card, a sensor card, a device card, a lock card, an alarm card, a tile, a badge and a room card, plus the climate dial, climate tile, climate badge and climate cluster (moved in from Liquid Climate).
+Liquid glass cards for Home Assistant lights, covers, fans, media players, sensors, devices, switches, locks, alarms, people, vacuums, lawn mowers, valves, updates, weather, cameras, pictures, to-do lists, numbers, selects, climate, water heaters and humidifiers. Twenty-seven cards: a light card, a cover card, a fan card, a media card, a sensor card, a device card, a lock card, an alarm card, a person card, a vacuum card, a lawn mower card, a valve card, an update card, a weather card, a camera card, a picture card, a to-do card, an entity card, a chips row, a heading, a tile, a badge and a room card, plus the climate dial, climate tile, climate badge and climate cluster (moved in from Liquid Climate).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/decibel95/liquid-home/main/docs/public/media/readme/hero-dark.png">
@@ -21,7 +21,7 @@ Requires Home Assistant 2025.1 or newer.
 
 **HACS (older versions).** Search for **Liquid Home** in HACS, download it and reload the browser.
 
-**If the search does not find it.** Add `https://github.com/decibel95/liquid-home` from a link (Marketplace: **Add from link**, type Dashboard) or as a custom repository in HACS (category Dashboard).
+**If the search does not find it.** Add `https://github.com/decibel95/liquid-home` from a link (Marketplace: **Add from link**, type Dashboard) or as a custom repository in HACS (three dots, Custom repositories, category Dashboard).
 
 **Manual (last resort).** Download `liquid-home.js`, `liquid-inter.woff2` and `liquid-inter-OFL.txt` from the [latest release](https://github.com/decibel95/liquid-home/releases/latest) into `/config/www/liquid-home/`. Under Settings, Dashboards, three dots, Resources, add `/local/liquid-home/liquid-home.js` as a JavaScript module and hard refresh. If the card does not update, see [Troubleshooting](https://decibel95.github.io/liquid-home/troubleshooting).
 <!-- ha-marketplace:exclude-end -->
@@ -32,6 +32,7 @@ Requires Home Assistant 2025.1 or newer.
 - Sensors: the value, a line of the last 24 hours you can scrub to read a past value, and colours for thresholds and low batteries.
 - Devices: every entity of one device in sections, with the battery in the header.
 - Locks and alarms: a lock card with Open door and a code field, an alarm card with the arm modes and a keypad. The code is never stored.
+- New in 1.0: person, chips, heading, entity, vacuum, lawn mower, valve, update (install with progress), weather (rain in the next hour, hourly and daily forecast), camera, picture and to-do cards. The room card has a compact layout, and the climate cluster and tile have an optional fan mode row.
 - Tile: two sizes (compact is one grid row), a slider for brightness, position and volume, plus and minus steps for numbers (the slider sets numbers too, and is a thin bar on a compact tile), a choice list for selects, your own tap, hold and double tap actions, and switches, scripts, scenes, locks and alarm panels. Pick the [Row control](https://decibel95.github.io/liquid-home/cards/tile#tile-controls) (slider, steps or none) and set the options of the card the tile opens with `card_controls`.
 - Badge: any entity. People with their picture and zone, vacuums, number and select helpers, and every other domain as a plain state badge. Choose what the pill shows (name, state, icon, picture), pick an icon and a colour, and lay the badges out in the header of a sections view, where the row can [wrap or scroll sideways](https://decibel95.github.io/liquid-home/cards/badge#badge-header) (`badges_wrap: scroll`).
 - Free values: any whole number of seconds from 0 to 3600 for how long a sent value stays on screen ([`write_hold`](https://decibel95.github.io/liquid-home/cards/tile#tile-write-hold)) and any [blur](https://decibel95.github.io/liquid-home/theming#theming-blur) strength (`blur`).
@@ -72,11 +73,11 @@ All options, theming, languages and troubleshooting: [decibel95.github.io/liquid
 
 ## On the roadmap
 
-What we are working on, in this order. Plans can change.
+What we plan next. Plans can change.
 
-**0.9, helpers, layout and devices.** A person card, a chips and heading row, a generic entity card for any domain without a card of its own, a vacuum card (start, pause, return and fan speed), lawn mower, valve and update (install with progress).
+**1.0 is out.** The person, chips, heading, entity, vacuum, lawn mower, valve, update, weather, camera, picture and to-do cards are built.
 
-**0.10, information.** Weather with forecast, camera and picture cards, and todo and calendar lists. Siren and remote only if wanted.
+**Next.** A calendar card, and siren and remote cards only if wanted.
 
 Missing something? Feature requests and ideas are welcome: [open an issue](https://github.com/decibel95/liquid-home/issues/new/choose).
 
@@ -87,7 +88,8 @@ Missing something? Feature requests and ideas are welcome: [open an issue](https
 | Project | What it is |
 | --- | --- |
 | [Liquid Climate](https://github.com/decibel95/liquid-climate) | Moved into Liquid Home from 0.8: the climate, water heater and humidifier cards live there now |
-| **Liquid Home** (this repo) | Glass cards for lights, covers, fans, media players, sensors, devices, switches, locks, alarms, people, vacuums, numbers, selects, climate, water heaters and humidifiers (Home Assistant, HACS) |
+| **Liquid Home** (this repo) | Glass cards for lights, covers, fans, media players, sensors, devices, switches, locks, alarms, people, vacuums, lawn mowers, valves, updates, weather, cameras, pictures, to-do lists, numbers, selects, climate, water heaters and humidifiers (Home Assistant, HACS) |
+| [Liquid Mist](https://github.com/decibel95/liquid-mist) | Optional Home Assistant theme that goes with the Liquid cards (HACS, Themes) |
 | [liquid-core](https://github.com/decibel95/liquid-core) | Shared design library behind the Liquid cards (npm) |
 
 ## License

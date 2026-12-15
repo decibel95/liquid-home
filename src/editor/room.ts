@@ -3,7 +3,7 @@ import { keyed } from 'lit/directives/keyed.js';
 import { state } from 'lit/decorators.js';
 import type { CardKey } from '../const';
 import type { RawConfig } from '../config';
-import { DEFAULT_DOMAINS, ROOM_DOMAINS, normalizeConfig, pruneConfig, roomDomains, type RoomConfig, type RoomDomain, type RoomSource } from '../cards/room/config';
+import { DEFAULT_DOMAINS, ROOM_DOMAINS, navigationPath, normalizeConfig, pruneConfig, roomDomains, type RoomConfig, type RoomDomain, type RoomLayout, type RoomSource } from '../cards/room/config';
 import { domainOf, firstAreaWithLights, roomMembers, roomTitle } from '../cards/room/members';
 import { LiquidHomeEditor } from './base';
 
@@ -147,6 +147,30 @@ export class LiquidHomeRoomEditor extends LiquidHomeEditor<RoomConfig> {
           @change=${(e: Event) => this._fire({ title: (e.target as HTMLInputElement).value.trim() || undefined })}
         />
       </label>
+      ${this._seg<RoomLayout>(
+        this._t('room.editor.layout'),
+        cfg.layout ?? 'full',
+        [
+          ['full', this._t('room.editor.layoutFull')],
+          ['compact', this._t('room.editor.layoutCompact')],
+        ],
+        (v) => this._fire({ layout: v }),
+        this._help('layout', 'room.editor.layout'),
+      )}
+      <span class="hint">${this._t('room.editor.layoutHint')}</span>
+      ${cfg.layout === 'compact'
+        ? html`<label class="field">
+            <div class="lblrow"><span class="lbl">${this._t('room.editor.navigationPath')}</span>${this._help('navigation-path', 'room.editor.navigationPath')}</div>
+            <input
+              type="text"
+              .value=${cfg.navigation_path ?? ''}
+              placeholder="/lovelace/living-room"
+              aria-label=${this._t('room.editor.navigationPathLabel')}
+              @change=${(e: Event) => this._fire({ navigation_path: navigationPath((e.target as HTMLInputElement).value) })}
+            />
+            <span class="hint">${this._t('room.editor.navigationPathHint')}</span>
+          </label>`
+        : nothing}
       ${this._domainField(cfg)}
       ${this._seg<RoomSource>(
         this._t('editor.source'),

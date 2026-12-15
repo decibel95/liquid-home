@@ -1,0 +1,15 @@
+{
+  "card": {
+    "name": "Chip",
+    "description": "Una riga di badge Liquid senza scheda dietro, uno per ogni entità scelta.",
+    "loading": "Caricamento",
+    "entityNotFound": "Entità non trovata: {entity}"
+  },
+  "editor": {
+    "entities": "Badge",
+    "addEntity": "Aggiungi entità",
+    "removeN": "Rimuovi {name}",
+    "hint": "Qualsiasi badge Liquid; usa le frecce per riordinare. Le opzioni del badge, come name, icon o tap_action, si impostano in YAML.",
+    "yamlOptions": "(opzioni in YAML)"
+  }
+}

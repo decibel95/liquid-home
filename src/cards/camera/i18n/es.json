@@ -1,0 +1,22 @@
+{
+  "card": {
+    "name": "Tarjeta de cámara",
+    "description": "Tarjeta de cristal para una cámara: transmisión en vivo si la cámara la admite, si no una instantánea que se actualiza, y pantalla completa.",
+    "loading": "Cargando",
+    "entityNotFound": "Entidad no encontrada: {entity}",
+    "unavailable": "Cámara no disponible"
+  },
+  "aria": "Cámara {name}",
+  "unavailable": "No disponible",
+  "live": "En vivo",
+  "snapshot": "Instantánea, {time}",
+  "fullScreen": "Pantalla completa",
+  "editor": {
+    "view": "Vista",
+    "viewLive": "En vivo",
+    "viewSnapshot": "Instantánea",
+    "viewHint": "En vivo pasa a una instantánea cada 10 s si la cámara no tiene transmisión.",
+    "showName": "Fila del nombre",
+    "showNameHint": "El nombre y el estado bajo la imagen. El botón de pantalla completa se queda."
+  }
+}

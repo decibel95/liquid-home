@@ -1,0 +1,54 @@
+{
+  "card": {
+    "name": "Update-Karte",
+    "description": "Glaskarte für ein Update: seine Versionen, Installieren mit Fortschritt, Überspringen und Versionshinweise.",
+    "loading": "Wird geladen",
+    "entityNotFound": "Entität nicht gefunden: {entity}"
+  },
+  "aria": {
+    "card": "Update {name}",
+    "install": "{name} installieren",
+    "skip": "{name} überspringen",
+    "installing": "{name} wird installiert"
+  },
+  "action": {
+    "notes": "Versionshinweise",
+    "skip": "Überspringen",
+    "install": "Installieren"
+  },
+  "progress": {
+    "installing": "Installation"
+  },
+  "sub": {
+    "available": "Update {version} verfügbar",
+    "availableNoVersion": "Update verfügbar",
+    "installing": "{version} wird installiert",
+    "installingNoVersion": "Wird installiert",
+    "upToDate": "Aktuell, {version}",
+    "skipped": "{version} übersprungen"
+  },
+  "dialog": {
+    "install": "{version} installieren?",
+    "installNoVersion": "Dieses Update installieren?",
+    "now": "{name}, jetzt {version}",
+    "backup": "Zuerst sichern",
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "skip": "Dieses Update überspringen"
+  },
+  "notes": {
+    "loading": "Versionshinweise werden geladen",
+    "none": "Keine Versionshinweise verfügbar."
+  },
+  "editor": {
+    "controls": "Bedienung",
+    "ask": "Vor dem Installieren fragen",
+    "askHint": "Das Bestätigungsfenster mit Zuerst sichern",
+    "backup": "Zuerst sichern, Vorgabe",
+    "backupHint": "Nur für Updates, die Sicherungen unterstützen",
+    "skip": "Überspringen-Schaltfläche",
+    "skipHint": "Neben Installieren, für verfügbare Updates",
+    "hide": "Ausblenden, wenn aktuell",
+    "hideHint": "Die Karte bleibt leer, solange das Update aktuell ist; die Editor-Vorschau zeigt sie trotzdem"
+  }
+}

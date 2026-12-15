@@ -23,5 +23,18 @@
   "ariaHumidity": "Humidity {value}",
   "attentionTriggered": "Triggered",
   "attentionJammed": "Jammed",
-  "attentionUnlocked": "Unlocked"
+  "attentionUnlocked": "Unlocked",
+  "compactHalf": "{n} of {total}",
+  "compactOpenRoom": "open room",
+  "compactOn": "Turn on the lights in {name}",
+  "compactOff": "Turn off the lights in {name}",
+  "editor": {
+    "layout": "Layout",
+    "layoutFull": "Full",
+    "layoutCompact": "Compact",
+    "layoutHint": "Compact: one tile for a home overview.",
+    "navigationPath": "Tap opens",
+    "navigationPathLabel": "Navigation path",
+    "navigationPathHint": "A path such as /lovelace/living-room. Empty: the tap opens the first device."
+  }
 }

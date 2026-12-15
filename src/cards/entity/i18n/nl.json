@@ -1,0 +1,34 @@
+{
+  "card": {
+    "name": "Entiteitskaart",
+    "description": "Eén tegel voor elk domein zonder eigen Liquid-kaart: een schakelaar, een drukknop of een waarde, afhankelijk van het domein.",
+    "loading": "Laden",
+    "entityNotFound": "Entiteit niet gevonden: {entity}"
+  },
+  "aria": "{name}",
+  "actionName": "{action}, {name}",
+  "press": "Indrukken",
+  "run": "Uitvoeren",
+  "activate": "Activeren",
+  "pause": "Pauzeren",
+  "resume": "Hervatten",
+  "cancel": "Annuleren",
+  "decrement": "Verlagen",
+  "increment": "Verhogen",
+  "running": "Bezig",
+  "script": "Script",
+  "scriptRan": "Script, laatst gestart {time}",
+  "pressed": "Ingedrukt {time}",
+  "neverPressed": "Nooit ingedrukt",
+  "timerEnds": "Actief, klaar om {time}",
+  "last": "Laatst {time}",
+  "never": "Nooit",
+  "editor": {
+    "behaviour": "Gedrag",
+    "behaviour_toggle": "Schakelaar (uit het domein {domain})",
+    "behaviour_press": "Knop (uit het domein {domain})",
+    "behaviour_value": "Waarde (uit het domein {domain})",
+    "behaviourHint": "Alleen lezen: schakelaar, knop of waarde volgt het domein.",
+    "sizeHint": "De standaardgrootte voegt de knoppen van een timer (pauzeren of hervatten, annuleren) en van een teller (min, plus) toe. Elk ander domein blijft compact."
+  }
+}

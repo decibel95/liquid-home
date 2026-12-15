@@ -40,6 +40,8 @@ entity: climate.living_room
 | `write_delay` | `1.5` | Seconds to collect presses before sending, `0` sends immediately. Use `0` or `1` for local devices |
 | `write_hold` | `10` | Seconds a sent value stays on screen while the device has not reported it back |
 | `show_history` | `true` | History button in the dial sheet. `false` hides it |
+| `show_fan_modes` | `false` | A second row of fan mode buttons, for a climate entity that offers fan modes. The tile grows from 96 to 120 high. See [Fan modes](#climate-tile-show-fan-modes) |
+| `fan_labels` | `auto` | Labels of that row: `auto` (full, then short, then one chip) or `full` (full, then one chip) |
 | `sensors.battery` | `auto` | `auto`, `false` or an entity id. A low battery shows on the status line |
 | `sensors.health` | `auto` | As on the dial: `auto`, `false` or entity ids. Decides the error state of the power button and status line |
 | `look` | | `glass`, `blur` and `motion` as for the dial. `motion: minimal` stops the flame. `look.tint` has no effect on the tile, it is passed to the dial sheet |
@@ -84,6 +86,19 @@ Tapping the name with `sheet` opens the dial in a sheet, a modal dialog above th
 A button next to the power button of the dial in the sheet opens Home Assistant's history page for the entity. The sheet closes first. On by default. Option: `show_history`.
 
 The switch only has effect when Tap on the name is Open dial (`tap_action: sheet`, the default).
+
+### Fan modes {#climate-tile-show-fan-modes}
+
+A second row under the tile with one button per fan mode, for a climate entity that supports fan modes and has at least two of them. The tile grows from 96 to 120 high to hold it. Off by default: switch on Fan modes in the editor, or set `show_fan_modes: true`. Without it, or for an entity without fan modes, the tile is as before.
+
+- The current fan mode takes the neutral tint, never the colour of the hvac mode.
+- While the hvac mode is off the row stays, dimmed and disabled, with nothing pressed.
+- With the row on, the status line names the fan mode instead of the room temperature while the unit is on: `Cooling, fan low`.
+- A press goes through the same write queue as the other controls and calls `climate.set_fan_mode`.
+- Names come from Home Assistant's translation of the fan mode, then from ours.
+- With `fan_labels: auto` (the default) the row shows the full names with a fan glyph in front. When they do not fit, it shortens the names (numbers stay, words become their first letter) and drops the glyph. When even that does not fit, as on a narrow tile, one chip shows the current mode and opens a menu. `fan_labels: full` never shortens: full names, then the chip.
+
+Options: `show_fan_modes`, `fan_labels`.
 
 ### Sensors {#climate-tile-sensors}
 

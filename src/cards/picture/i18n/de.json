@@ -1,0 +1,20 @@
+{
+  "card": {
+    "name": "Bildkarte",
+    "description": "Ein Bild als Karte, von einem Bild, einer Kamera oder einer URL, mit optionalem Status-Badge darauf.",
+    "loading": "Wird geladen",
+    "entityNotFound": "Entität nicht gefunden: {entity}",
+    "noImage": "Kein Bild",
+    "imageUnavailable": "Bild nicht verfügbar"
+  },
+  "picture": "Bild",
+  "editor": {
+    "image": "Bild-URL",
+    "imageHint": "Eine URL oder ein /local-Pfad (keine media-source-ID). Hat Vorrang vor dem Bild der Entität.",
+    "entityHint": "Eine Bild- oder Kameraentität, oder jede Entität für das Status-Badge.",
+    "ratio": "Seitenverhältnis",
+    "ratioAuto": "Bild",
+    "showState": "Status-Badge",
+    "showStateHint": "Der Status der Entität, unten links. Braucht eine Entität."
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "card": {
+    "name": "Tarjeta de persona",
+    "description": "Tesela para una persona: su foto o el símbolo de usuario, con en casa, el nombre de una zona o fuera, y desde cuándo.",
+    "loading": "Cargando",
+    "entityNotFound": "Entidad no encontrada: {entity}",
+    "since": "{state}, desde las {time}",
+    "batteryLabel": "Batería {percent} %"
+  },
+  "editor": {
+    "showPicture": "Imagen",
+    "showPictureHint": "La imagen de la persona; si no hay, el icono de usuario.",
+    "batteryEntity": "Entidad de batería",
+    "batteryHint": "Opcional. El tamaño predeterminado la muestra como una píldora. Vacío usa el sensor de batería del teléfono de la persona."
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "card": {
+    "name": "Chips",
+    "description": "A row of Liquid badges without a card behind them, one for each entity you choose.",
+    "loading": "Loading",
+    "entityNotFound": "Entity not found: {entity}"
+  },
+  "editor": {
+    "entities": "Badges",
+    "addEntity": "Add entity",
+    "removeN": "Remove {name}",
+    "hint": "Any Liquid badge; use the arrows to reorder. Badge options such as name, icon or tap_action are set in YAML.",
+    "yamlOptions": "(options in YAML)"
+  }
+}

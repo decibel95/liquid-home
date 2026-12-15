@@ -1,0 +1,16 @@
+{
+  "card": {
+    "name": "Carte personne",
+    "description": "Tuile pour une personne : sa photo ou le symbole utilisateur, avec à la maison, le nom d'une zone ou absent, et depuis quand.",
+    "loading": "Chargement",
+    "entityNotFound": "Entité introuvable : {entity}",
+    "since": "{state}, depuis {time}",
+    "batteryLabel": "Batterie {percent} %"
+  },
+  "editor": {
+    "showPicture": "Image",
+    "showPictureHint": "L'image de la personne, sinon l'icône utilisateur.",
+    "batteryEntity": "Entité batterie",
+    "batteryHint": "Facultatif. La taille par défaut l'affiche sous forme de pastille. Vide : le capteur de batterie du téléphone de la personne."
+  }
+}

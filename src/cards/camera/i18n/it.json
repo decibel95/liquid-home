@@ -1,0 +1,22 @@
+{
+  "card": {
+    "name": "Scheda videocamera",
+    "description": "Scheda in vetro per una videocamera: un flusso live se la videocamera lo supporta, altrimenti un'istantanea che si aggiorna, e schermo intero.",
+    "loading": "Caricamento",
+    "entityNotFound": "Entità non trovata: {entity}",
+    "unavailable": "Videocamera non disponibile"
+  },
+  "aria": "Videocamera {name}",
+  "unavailable": "Non disponibile",
+  "live": "Live",
+  "snapshot": "Istantanea, {time}",
+  "fullScreen": "Schermo intero",
+  "editor": {
+    "view": "Visualizzazione",
+    "viewLive": "Live",
+    "viewSnapshot": "Istantanea",
+    "viewHint": "Il live passa a un'istantanea ogni 10 s se la videocamera non ha un flusso.",
+    "showName": "Riga del nome",
+    "showNameHint": "Il nome e lo stato sotto l'immagine. Il pulsante schermo intero resta."
+  }
+}

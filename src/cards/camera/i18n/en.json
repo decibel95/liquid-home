@@ -1,0 +1,22 @@
+{
+  "card": {
+    "name": "Camera card",
+    "description": "Glass card for one camera: a live stream when the camera supports it, otherwise a snapshot that refreshes, and full screen.",
+    "loading": "Loading",
+    "entityNotFound": "Entity not found: {entity}",
+    "unavailable": "Camera unavailable"
+  },
+  "aria": "{name} camera",
+  "unavailable": "Unavailable",
+  "live": "Live",
+  "snapshot": "Snapshot, {time}",
+  "fullScreen": "Full screen",
+  "editor": {
+    "view": "View",
+    "viewLive": "Live",
+    "viewSnapshot": "Snapshot",
+    "viewHint": "Live falls back to a snapshot every 10 s when the camera has no stream.",
+    "showName": "Name row",
+    "showNameHint": "The name and state under the image. The full screen button stays."
+  }
+}

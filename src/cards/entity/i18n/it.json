@@ -1,0 +1,34 @@
+{
+  "card": {
+    "name": "Scheda entità",
+    "description": "Una tessera per ogni dominio senza scheda Liquid: un interruttore, un pulsante o un valore, secondo il dominio.",
+    "loading": "Caricamento",
+    "entityNotFound": "Entità non trovata: {entity}"
+  },
+  "aria": "{name}",
+  "actionName": "{action}, {name}",
+  "press": "Premi",
+  "run": "Esegui",
+  "activate": "Attiva",
+  "pause": "Pausa",
+  "resume": "Riprendi",
+  "cancel": "Annulla",
+  "decrement": "Diminuisci",
+  "increment": "Aumenta",
+  "running": "In esecuzione",
+  "script": "Script",
+  "scriptRan": "Script, ultima esecuzione {time}",
+  "pressed": "Premuto {time}",
+  "neverPressed": "Mai premuto",
+  "timerEnds": "Attivo, termina {time}",
+  "last": "Ultimo {time}",
+  "never": "Mai",
+  "editor": {
+    "behaviour": "Comportamento",
+    "behaviour_toggle": "Interruttore (dal dominio {domain})",
+    "behaviour_press": "Pulsante (dal dominio {domain})",
+    "behaviour_value": "Valore (dal dominio {domain})",
+    "behaviourHint": "Sola lettura: interruttore, pulsante o valore segue il dominio.",
+    "sizeHint": "La dimensione predefinita aggiunge i pulsanti di un timer (pausa o riprendi, annulla) e di un contatore (meno, più). Ogni altro dominio resta compatto."
+  }
+}

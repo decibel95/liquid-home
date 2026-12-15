@@ -27,6 +27,31 @@ const DOCUMENTED = [
   'liquid-home-alarm-card',
   'liquid-home-alarm-card-editor',
   'liquid-home-sheet',
+  // Liquid Home 1.0 cards and their editors.
+  'liquid-home-person-card',
+  'liquid-home-person-card-editor',
+  'liquid-home-chips',
+  'liquid-home-chips-editor',
+  'liquid-home-heading',
+  'liquid-home-heading-editor',
+  'liquid-home-entity-card',
+  'liquid-home-entity-card-editor',
+  'liquid-home-vacuum-card',
+  'liquid-home-vacuum-card-editor',
+  'liquid-home-mower-card',
+  'liquid-home-mower-card-editor',
+  'liquid-home-valve-card',
+  'liquid-home-valve-card-editor',
+  'liquid-home-update-card',
+  'liquid-home-update-card-editor',
+  'liquid-home-weather-card',
+  'liquid-home-weather-card-editor',
+  'liquid-home-camera-card',
+  'liquid-home-camera-card-editor',
+  'liquid-home-picture-card',
+  'liquid-home-picture-card-editor',
+  'liquid-home-todo-card',
+  'liquid-home-todo-card-editor',
   // The climate cards, their editors and sheet, with Liquid Climate's tags (Liquid Home 0.8).
   'liquid-climate-card',
   'liquid-climate-card-editor',
@@ -94,6 +119,18 @@ describe('custom elements (plan 2.3, 4.2)', () => {
       [TAGS.device, TAGS.deviceEditor],
       [TAGS.lock, TAGS.lockEditor],
       [TAGS.alarm, TAGS.alarmEditor],
+      [TAGS.person, TAGS.personEditor],
+      [TAGS.chips, TAGS.chipsEditor],
+      [TAGS.heading, TAGS.headingEditor],
+      [TAGS.entity, TAGS.entityEditor],
+      [TAGS.vacuum, TAGS.vacuumEditor],
+      [TAGS.mower, TAGS.mowerEditor],
+      [TAGS.valve, TAGS.valveEditor],
+      [TAGS.update, TAGS.updateEditor],
+      [TAGS.weather, TAGS.weatherEditor],
+      [TAGS.camera, TAGS.cameraEditor],
+      [TAGS.picture, TAGS.pictureEditor],
+      [TAGS.todo, TAGS.todoEditor],
       [TAGS.climateDial, TAGS.climateDialEditor],
       [TAGS.climateTile, TAGS.climateTileEditor],
       [TAGS.climateBadge, TAGS.climateBadgeEditor],
@@ -115,11 +152,11 @@ describe('custom elements (plan 2.3, 4.2)', () => {
 });
 
 describe('picker entries (plan 2.3, D-16)', () => {
-  it('lists eleven entries: the light, cover, fan, media, sensor, device, lock and alarm cards, tile, badge and room once each, next to Liquid Climate', async () => {
+  it('lists twenty three entries: the light, cover, fan, media, sensor, device, lock and alarm cards, the twelve 1.0 cards, tile, badge and room once each, next to Liquid Climate', async () => {
     vi.resetModules();
     await import('../src/register');
     const ours = window.customCards!.filter((c) => c.type.startsWith('liquid-home-'));
-    expect(ours.map((c) => c.type)).toEqual([TAGS.light, TAGS.cover, TAGS.fan, TAGS.media, TAGS.sensor, TAGS.device, TAGS.lock, TAGS.alarm, TAGS.tile, TAGS.badge, TAGS.room]);
+    expect(ours.map((c) => c.type)).toEqual([TAGS.light, TAGS.cover, TAGS.fan, TAGS.media, TAGS.sensor, TAGS.device, TAGS.lock, TAGS.alarm, TAGS.person, TAGS.chips, TAGS.heading, TAGS.entity, TAGS.vacuum, TAGS.mower, TAGS.valve, TAGS.update, TAGS.weather, TAGS.camera, TAGS.picture, TAGS.todo, TAGS.tile, TAGS.badge, TAGS.room]);
     expect(ours.map((c) => c.name)).toEqual([
       'Liquid Home light card',
       'Liquid Home cover card',
@@ -129,6 +166,18 @@ describe('picker entries (plan 2.3, D-16)', () => {
       'Liquid Home device card',
       'Liquid Home lock card',
       'Liquid Home alarm card',
+      'Liquid Home person card',
+      'Liquid Home chips',
+      'Liquid Home heading',
+      'Liquid Home entity card',
+      'Liquid Home vacuum card',
+      'Liquid Home mower card',
+      'Liquid Home valve card',
+      'Liquid Home update card',
+      'Liquid Home weather card',
+      'Liquid Home camera card',
+      'Liquid Home picture card',
+      'Liquid Home to-do card',
       'Liquid Home tile',
       'Liquid Home badge',
       'Liquid Home room',
@@ -163,8 +212,8 @@ describe('picker entries (plan 2.3, D-16)', () => {
   it('the package description names every domain, as the product description does', async () => {
     const pkg = (await import('../package.json')).default as { description: string };
     const en = (await import('../src/i18n/locales/en.json')).default as { product: { description: string } };
-    expect(pkg.description).toMatch(/lights, covers, fans, media players, sensors, devices, switches, locks, alarm panels, climate, water heaters and humidifiers$/);
-    expect(en.product.description).toBe('Glass cards for Home Assistant lights, covers, fans, media players, sensors, devices, switches, locks and alarm panels');
+    expect(pkg.description).toMatch(/lights, covers, fans, media players, sensors, devices, switches, locks, alarm panels, people, vacuums, lawn mowers, valves, updates, weather, cameras, pictures, to-do lists, climate, water heaters and humidifiers$/);
+    expect(en.product.description).toBe('Glass cards for Home Assistant lights, covers, fans, media players, sensors, devices, switches, locks, alarm panels, people, vacuums, lawn mowers, valves, updates, weather, cameras, pictures and to-do lists');
   });
 
   it('every card offers a stub config of its own type and domain for the picker preview', async () => {
@@ -183,6 +232,13 @@ describe('picker entries (plan 2.3, D-16)', () => {
     // Plan 2.11 stubs: the first lock and the first alarm panel, an example entity without one.
     expect(stub(TAGS.lock)).toMatchObject({ type: CARD_TYPES.lock, entity: expect.stringMatching(/^lock\./) });
     expect(stub(TAGS.alarm)).toMatchObject({ type: CARD_TYPES.alarm, entity: expect.stringMatching(/^alarm_control_panel\./) });
+    // The 1.0 cards: a stub of their own type, with the first entity of their domain when there is one.
+    for (const [key, domain] of [['person', 'person'], ['entity', ''], ['vacuum', 'vacuum'], ['mower', 'lawn_mower'], ['valve', 'valve'], ['update', 'update'], ['weather', 'weather'], ['camera', 'camera'], ['todo', 'todo']] as const) {
+      expect(stub(TAGS[key]), key).toMatchObject({ type: CARD_TYPES[key], entity: expect.stringMatching(new RegExp(`^${domain}`)), config_version: 1 });
+    }
+    expect(stub(TAGS.chips)).toMatchObject({ type: CARD_TYPES.chips, entities: expect.any(Array) });
+    expect(stub(TAGS.heading)).toMatchObject({ type: CARD_TYPES.heading, title: expect.any(String) });
+    expect(stub(TAGS.picture)).toMatchObject({ type: CARD_TYPES.picture, config_version: 1 });
     // Without hass (HA can call it before states are in): an example entity, still a valid config of that card.
     for (const tag of [TAGS.cover, TAGS.fan, TAGS.media]) expect(() => (customElements.get(tag) as any).getStubConfig(undefined)).not.toThrow();
     expect((customElements.get(TAGS.media) as any).getStubConfig(undefined)).toMatchObject({ type: CARD_TYPES.media, entity: 'media_player.example' });
@@ -191,7 +247,7 @@ describe('picker entries (plan 2.3, D-16)', () => {
   it('the picker preview is guarded: each card mounts its stub on a hass without its domain, and on none at all', async () => {
     const { makeHass } = await import('./cards/room/helpers');
     const { hass } = makeHass();
-    for (const tag of [TAGS.light, TAGS.cover, TAGS.fan, TAGS.media, TAGS.sensor, TAGS.device, TAGS.lock, TAGS.alarm, TAGS.tile, TAGS.badge, TAGS.room]) {
+    for (const tag of [TAGS.light, TAGS.cover, TAGS.fan, TAGS.media, TAGS.sensor, TAGS.device, TAGS.lock, TAGS.alarm, TAGS.person, TAGS.chips, TAGS.heading, TAGS.entity, TAGS.vacuum, TAGS.mower, TAGS.valve, TAGS.update, TAGS.weather, TAGS.camera, TAGS.picture, TAGS.todo, TAGS.tile, TAGS.badge, TAGS.room]) {
       const Card = customElements.get(tag) as unknown as { getStubConfig(h: unknown): Record<string, unknown> };
       for (const h of [hass, undefined]) {
         const el = document.createElement(tag) as HTMLElement & { setConfig(c: unknown): void; hass?: unknown; updateComplete: Promise<unknown> };
@@ -222,7 +278,7 @@ describe('picker entries (plan 2.3, D-16)', () => {
       [TAGS.climateCluster, 'Liquid Climate cluster', `${DOCS_URL}/cards/climate-cluster`],
     ]);
     for (const c of climate) expect(c.preview).toBe(true);
-    expect(window.customCards).toHaveLength(15);
+    expect(window.customCards).toHaveLength(27);
     expect(window.customBadges!.map((c) => c.type)).toEqual([TAGS.badge, TAGS.climateBadge]);
   });
 

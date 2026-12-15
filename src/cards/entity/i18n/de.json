@@ -1,0 +1,34 @@
+{
+  "card": {
+    "name": "Entitätskarte",
+    "description": "Eine Kachel für jede Domäne ohne eigene Liquid-Karte: ein Schalter, eine Taste oder ein Wert, je nach Domäne.",
+    "loading": "Wird geladen",
+    "entityNotFound": "Entität nicht gefunden: {entity}"
+  },
+  "aria": "{name}",
+  "actionName": "{action}, {name}",
+  "press": "Drücken",
+  "run": "Ausführen",
+  "activate": "Aktivieren",
+  "pause": "Pausieren",
+  "resume": "Fortsetzen",
+  "cancel": "Abbrechen",
+  "decrement": "Verringern",
+  "increment": "Erhöhen",
+  "running": "Läuft",
+  "script": "Skript",
+  "scriptRan": "Skript, zuletzt ausgeführt {time}",
+  "pressed": "Gedrückt {time}",
+  "neverPressed": "Nie gedrückt",
+  "timerEnds": "Aktiv, endet {time}",
+  "last": "Zuletzt {time}",
+  "never": "Nie",
+  "editor": {
+    "behaviour": "Verhalten",
+    "behaviour_toggle": "Schalter (aus der Domäne {domain})",
+    "behaviour_press": "Taste (aus der Domäne {domain})",
+    "behaviour_value": "Wert (aus der Domäne {domain})",
+    "behaviourHint": "Nur lesbar: Schalter, Taste oder Wert folgt der Domäne.",
+    "sizeHint": "Die Standardgröße ergänzt die Tasten eines Timers (Pause oder Fortsetzen, Abbrechen) und eines Zählers (Minus, Plus). Jede andere Domäne bleibt kompakt."
+  }
+}

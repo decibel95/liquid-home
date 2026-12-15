@@ -16,6 +16,20 @@ import { CARD_LOCALES as sensor } from '../src/cards/sensor/i18n';
 import { CARD_LOCALES as device } from '../src/cards/device/i18n';
 import { CARD_LOCALES as lock } from '../src/cards/lock/i18n';
 import { CARD_LOCALES as alarm } from '../src/cards/alarm/i18n';
+import { CARD_LOCALES as person } from '../src/cards/person/i18n';
+import { CARD_LOCALES as chips } from '../src/cards/chips/i18n';
+import { CARD_LOCALES as heading } from '../src/cards/heading/i18n';
+import { CARD_LOCALES as entity } from '../src/cards/entity/i18n';
+import { CARD_LOCALES as vacuum } from '../src/cards/vacuum/i18n';
+import { CARD_LOCALES as mower } from '../src/cards/mower/i18n';
+import { CARD_LOCALES as valve } from '../src/cards/valve/i18n';
+import { CARD_LOCALES as update } from '../src/cards/update/i18n';
+import { CARD_LOCALES as weather } from '../src/cards/weather/i18n';
+import { CARD_LOCALES as camera } from '../src/cards/camera/i18n';
+import { CARD_LOCALES as picture } from '../src/cards/picture/i18n';
+import { CARD_LOCALES as todo } from '../src/cards/todo/i18n';
+
+const CARDS_10 = { person, chips, heading, entity, vacuum, mower, valve, update, weather, camera, picture, todo };
 
 type Tree = { [key: string]: string | Tree };
 const flatten = (tree: Tree, prefix = ''): Record<string, string> =>
@@ -36,6 +50,18 @@ const sets: Record<string, Record<(typeof LANGS)[number], Tree>> = {
   device,
   lock,
   alarm,
+  person,
+  chips,
+  heading,
+  entity,
+  vacuum,
+  mower,
+  valve,
+  update,
+  weather,
+  camera,
+  picture,
+  todo,
 };
 
 describe.each(Object.entries(sets))('%s strings', (_name, locales) => {
@@ -119,6 +145,16 @@ describe('alarm locale (FX-H1 I3, E7)', () => {
     for (const l of ['en', 'de', 'es', 'fr', 'it', 'nl']) {
       const j = (await import(`../src/cards/alarm/i18n/${l}.json`)).default as unknown as Record<string, string>;
       for (const k of ['keypad', 'clearCode', 'codeCount']) expect(k in j, `${l}.${k}`).toBe(false);
+    }
+  });
+});
+
+describe('1.0 cards strings', () => {
+  it.each(Object.keys(CARDS_10))('%s has a name, a description, a loading and a not found string in every language', async (card) => {
+    const { t } = await import('../src/i18n');
+    for (const lang of LANGS) {
+      for (const key of ['card.name', 'card.description', 'card.loading']) expect(t({ language: lang }, `${card}.${key}`), `${lang} ${card}.${key}`).not.toBe(`${card}.${key}`);
+      expect(t({ language: lang }, `${card}.card.entityNotFound`, { entity: 'x.y' }), `${lang} ${card}`).toContain('x.y');
     }
   });
 });

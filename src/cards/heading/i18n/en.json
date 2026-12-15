@@ -1,0 +1,29 @@
+{
+  "card": {
+    "name": "Heading",
+    "description": "A heading for a dashboard section, set on the dashboard background, with an optional link and a text, figures or badges on the right.",
+    "loading": "Loading",
+    "entityNotFound": "Entity not found: {entity}",
+    "xOfYOn": "{on} of {total} on"
+  },
+  "editor": {
+    "title": "Title",
+    "titleHint": "The text of the heading.",
+    "style": "Style",
+    "styleTitle": "Title",
+    "styleSubtitle": "Subtitle",
+    "navigationPath": "Tap opens",
+    "navigationHint": "A path in Home Assistant. With a path the whole title is the link and gets the chevron.",
+    "right": "Right side",
+    "rightNone": "None",
+    "rightText": "Text",
+    "rightFigures": "Figures",
+    "rightBadges": "Badges",
+    "textEntity": "Text from entity",
+    "textEntityHint": "Its state is the text. A group or light group reads \"3 of 12 on\".",
+    "figures": "Figures",
+    "addFigure": "Add sensor",
+    "figuresHint": "Each sensor shows as its glyph and its value.",
+    "badges": "Badges"
+  }
+}

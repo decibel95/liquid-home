@@ -136,6 +136,11 @@
     "updating": "Actualizando",
     "panelLabel": "Opciones de {name}"
   },
+  "fan": {
+    "group": "Modo de ventilador",
+    "button": "Ventilador {mode}",
+    "chip": "Modo de ventilador, {mode}"
+  },
   "editor": {
     "sections": "Secciones del editor",
     "tabSetup": "Ajustes",
@@ -287,6 +292,12 @@
     "listEntity": "Entidad {n} de {label}",
     "listRemove": "Quitar la entidad {n} de {label}",
     "customValue": "{label}, en segundos",
-    "customRange": "{min} a {max} s"
+    "customRange": "{min} a {max} s",
+    "fanModes": "Modos de ventilador",
+    "fanModesHint": "Una fila de botones para el modo de ventilador. Las tarjetas estrechas muestran un solo chip.",
+    "fanLabels": "Etiquetas del ventilador",
+    "fanLabelsAuto": "Automático",
+    "fanLabelsFull": "Completas",
+    "fanLabelsHint": "Automático: nombres completos, luego cortos (A, S, 1 a 5), luego un chip."
   }
 }

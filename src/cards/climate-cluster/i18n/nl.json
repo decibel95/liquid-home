@@ -26,5 +26,6 @@
   "rangeAria": "Doelbereik {range} {unit}, bediening openen",
   "valve": "klep {value}%",
   "batteryLow": "Batterij laag: {n}",
-  "ariaCurrent": "nu {value} {unit}"
+  "ariaCurrent": "nu {value} {unit}",
+  "fanKept": "ventilator {value} bewaard"
 }

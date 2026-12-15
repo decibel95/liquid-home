@@ -1,4 +1,5 @@
 import { DOMAINS, type Domain } from './domain';
+import { fanLabelsOf, type FanLabels } from './ui/fan-row';
 
 export const CONFIG_VERSION = 1;
 
@@ -225,6 +226,10 @@ function tapAction(v: unknown, fallback: TapAction): TapAction {
 /** Tile: the dial options (used by its sheet) plus what a tap on the body does. */
 export interface TileConfig extends LiquidClimateConfig {
   tap_action: TapAction;
+  /** A row of fan mode buttons under the tile, for a climate entity with fan modes. Off by default. */
+  show_fan_modes: boolean;
+  /** automatic: full labels, then short, then one chip. full: never short labels. */
+  fan_labels: FanLabels;
 }
 
 /** Badge: the dial options (used by its sheet and for health) plus badge-only options. */
@@ -239,6 +244,8 @@ export function normalizeTileConfig(raw: Record<string, any>): TileConfig {
   return {
     ...normalizeConfig({ type: 'custom:liquid-climate-tile', ...raw }),
     tap_action: tapAction(raw.tap_action, 'sheet'),
+    show_fan_modes: raw.show_fan_modes === true,
+    fan_labels: fanLabelsOf(raw.fan_labels),
   };
 }
 
@@ -253,8 +260,8 @@ export function normalizeBadgeConfig(raw: Record<string, any>): BadgeConfig {
 
 /** The dial config a tile or badge opens as a sheet: its dial options without its own keys. */
 export function sheetConfig(cfg: TileConfig | BadgeConfig): LiquidClimateConfig {
-  const { tap_action: _tap, ...rest } = cfg as BadgeConfig;
-  const { pause_entity: _pause, icon_only: _icon, ...dial } = rest;
+  const { tap_action: _tap, ...rest } = cfg as BadgeConfig & Partial<Pick<TileConfig, 'show_fan_modes' | 'fan_labels'>>;
+  const { pause_entity: _pause, icon_only: _icon, show_fan_modes: _fan, fan_labels: _labels, ...dial } = rest;
   return { ...dial, type: 'custom:liquid-climate-card' };
 }
 
@@ -296,6 +303,10 @@ export interface ClusterConfig {
   write_hold: number;
   /** The history button in the dial a room opens. */
   show_history: boolean;
+  /** A row of fan mode buttons in the strip of the selected room, when it has fan modes. Off by default. */
+  show_fan_modes: boolean;
+  /** automatic: full labels, then short, then one chip. full: never short labels. */
+  fan_labels: FanLabels;
   look: LiquidClimateConfig['look'];
   config_version: number;
 }
@@ -327,6 +338,8 @@ export function defaultClusterConfig(): ClusterConfig {
     write_delay: d.write_delay,
     write_hold: d.write_hold,
     show_history: d.show_history,
+    show_fan_modes: false,
+    fan_labels: 'auto',
     look: d.look,
     config_version: CONFIG_VERSION,
   };
@@ -399,6 +412,8 @@ export function normalizeClusterConfig(raw: Record<string, any>): ClusterConfig 
     write_delay: dial.write_delay,
     write_hold: dial.write_hold,
     show_history: dial.show_history,
+    show_fan_modes: raw.show_fan_modes === true,
+    fan_labels: fanLabelsOf(raw.fan_labels),
     look: dial.look,
     config_version: dial.config_version,
   };

@@ -1,0 +1,15 @@
+{
+  "card": {
+    "name": "Chips",
+    "description": "Een rij Liquid-badges zonder kaart erachter, één voor elke entiteit die je kiest.",
+    "loading": "Laden",
+    "entityNotFound": "Entiteit niet gevonden: {entity}"
+  },
+  "editor": {
+    "entities": "Badges",
+    "addEntity": "Entiteit toevoegen",
+    "removeN": "{name} verwijderen",
+    "hint": "Elke Liquid-badge; gebruik de pijlen om te ordenen. Badge-opties zoals name, icon of tap_action stel je in via YAML.",
+    "yamlOptions": "(opties in YAML)"
+  }
+}

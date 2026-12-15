@@ -1,7 +1,7 @@
 {
   "product": {
     "name": "Liquid Home",
-    "description": "Glazen kaarten voor lampen, bedekkingen, ventilatoren, mediaspelers, sensoren, apparaten, schakelaars, sloten en beveiligingspanelen in Home Assistant"
+    "description": "Glazen kaarten voor lampen, bedekkingen, ventilatoren, mediaspelers, sensoren, apparaten, schakelaars, sloten, beveiligingspanelen, personen, stofzuigers, grasmaaiers, kleppen, updates, het weer, camera's, afbeeldingen en takenlijsten in Home Assistant"
   },
   "common": {
     "commandFailed": "Opdracht mislukt"

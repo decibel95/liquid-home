@@ -136,6 +136,18 @@ export const mount: SlotMount = ({ container, hass, ids, onHass }) => {
     ['Person badge', TAGS.badgeEditor, TAGS.badge, { type: CARD_TYPES.badge, entity: 'person.resident' }, 360],
     ['Lock card', TAGS.lockEditor, TAGS.lock, { type: CARD_TYPES.lock, entity: 'lock.lh_fixture_front_door' }, 360],
     ['Alarm card', TAGS.alarmEditor, TAGS.alarm, { type: CARD_TYPES.alarm, entity: 'alarm_control_panel.lh_fixture_security' }, 400],
+    ['Person card (1.0)', TAGS.personEditor, TAGS.person, { type: CARD_TYPES.person, entity: 'person.resident' }, 360],
+    ['Chips (1.0)', TAGS.chipsEditor, TAGS.chips, { type: CARD_TYPES.chips, entities: ['person.resident'] }, 360],
+    ['Heading (1.0)', TAGS.headingEditor, TAGS.heading, { type: CARD_TYPES.heading, title: 'Heading' }, 360],
+    ['Entity card (1.0)', TAGS.entityEditor, TAGS.entity, { type: CARD_TYPES.entity, entity: 'sensor.lh_fixture_ramp' }, 360],
+    ['Vacuum card (1.0)', TAGS.vacuumEditor, TAGS.vacuum, { type: CARD_TYPES.vacuum, entity: 'vacuum.robot' }, 360],
+    ['Mower card (1.0)', TAGS.mowerEditor, TAGS.mower, { type: CARD_TYPES.mower, entity: 'lawn_mower.garden' }, 360],
+    ['Valve card (1.0)', TAGS.valveEditor, TAGS.valve, { type: CARD_TYPES.valve, entity: 'valve.garden' }, 360],
+    ['Update card (1.0)', TAGS.updateEditor, TAGS.update, { type: CARD_TYPES.update, entity: 'update.core' }, 360],
+    ['Weather card (1.0)', TAGS.weatherEditor, TAGS.weather, { type: CARD_TYPES.weather, entity: 'weather.home' }, 360],
+    ['Camera card (1.0)', TAGS.cameraEditor, TAGS.camera, { type: CARD_TYPES.camera, entity: 'camera.front_door' }, 360],
+    ['Picture card (1.0)', TAGS.pictureEditor, TAGS.picture, { type: CARD_TYPES.picture, entity: 'camera.front_door' }, 360],
+    ['To-do card (1.0)', TAGS.todoEditor, TAGS.todo, { type: CARD_TYPES.todo, entity: 'todo.shopping' }, 360],
     ['Room card', TAGS.roomEditor, TAGS.room, { type: CARD_TYPES.room, source: 'area', area: 'living_room', power_entity: ids.group }, 560],
   ];
   const withAreas = (h: HomeAssistant) => withDomains(h, ids);

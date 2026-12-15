@@ -1,3 +1,4 @@
+import { NEW_ICONS } from '../icons';
 import { ICONS, STATUS_COLORS, iconFor, thresholdColour, tone, type HassEntity } from '@decibel95/liquid-core';
 import { stateWord, type PartsHass } from '../toggles';
 import { genericActive } from './active';
@@ -71,6 +72,15 @@ export function iconOverride(hass: PartsHass, entityId: string | undefined, stat
   return key ? ICONS[key] : undefined;
 }
 
+/** The glyph of a 1.0 domain that has a card of its own but only the generic badge: its card's glyph (the person and vacuum badges have producers). */
+export const DOMAIN_BADGE_GLYPH: Readonly<Record<string, string>> = {
+  lawn_mower: NEW_ICONS.sprout,
+  weather: NEW_ICONS.cloudSun,
+  camera: NEW_ICONS.cctv,
+  image: NEW_ICONS.cctv,
+  todo: NEW_ICONS.listTodo,
+};
+
 /**
  * The generic state badge for any other domain (D-15): HA's state word, a glyph only from the card `icon`, the registry
  * icon or the attribute icon (null otherwise, so the card draws the no-icon pill), and the tint per P6-CHO-3 A: without
@@ -82,9 +92,21 @@ export const genericBadgeParts: BadgeProducer = (hass, stateObj, glass, options)
   const unavailable = stateObj.state === 'unavailable' || stateObj.state === 'unknown';
   const kind = unavailable ? 'plain' : badgeTint('plain', options?.color, genericActive(domain, stateObj.state));
   return {
-    glyph: iconOverride(hass, stateObj.entity_id, stateObj, undefined) ?? null,
+    glyph: iconOverride(hass, stateObj.entity_id, stateObj, undefined) ?? DOMAIN_BADGE_GLYPH[domain] ?? null,
     tint: tintColour(kind, glass),
     value: stateWord(hass, stateObj),
     unavailable,
   };
 };
+
+/**
+ * The glyph path of an icon option that may name one of the 1.0 icons (`sprout`, `cloudSun`, `mdi:cloud-sun` and so on):
+ * a key of LH_ICONS that core's ICONS does not have, written as the key or as the `mdi:` name in kebab case. Undefined
+ * for anything else, so the caller goes on with core's `iconFor()`.
+ */
+export function lhIconPath(name: string | undefined): string | undefined {
+  if (typeof name !== 'string') return undefined;
+  const raw = name.trim().replace(/^mdi:/, '');
+  const key = raw.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase());
+  return Object.prototype.hasOwnProperty.call(NEW_ICONS, key) ? NEW_ICONS[key as keyof typeof NEW_ICONS] : undefined;
+}

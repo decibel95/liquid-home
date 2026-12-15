@@ -1,0 +1,42 @@
+{
+  "card": {
+    "name": "Klepkaart",
+    "description": "Glazen kaart voor één klep: openen en sluiten, met een positieschuif voor kleppen die een positie ondersteunen.",
+    "loading": "Laden",
+    "entityNotFound": "Entiteit niet gevonden: {entity}"
+  },
+  "aria": {
+    "card": "{name} klep",
+    "open": "{name} openen",
+    "close": "{name} sluiten",
+    "stop": "{name} stoppen",
+    "position": "Positie van {name}",
+    "group": "Bediening van {name}"
+  },
+  "state": {
+    "open": "Open",
+    "closed": "Gesloten"
+  },
+  "action": {
+    "close": "Sluiten",
+    "open": "Open"
+  },
+  "editor": {
+    "controls": "Bediening",
+    "controlsHint": "Automatisch: de positieschuif als de klep dat ondersteunt, anders Dicht en Open.",
+    "controlsAuto": "Automatisch",
+    "controlsPair": "Sluiten / Open",
+    "controlsPosition": "Positie",
+    "stop": "Stoppen tijdens bewegen",
+    "stopHint": "Alleen voor kleppen die stoppen ondersteunen",
+    "size": "Grootte",
+    "sizeDefault": "Standaard",
+    "sizeCompact": "Compact",
+    "sizeHint": "Compact is één rij: het icoon opent en sluit de klep.",
+    "icon": "Icoon",
+    "iconAuto": "Automatisch",
+    "iconDrop": "Druppel",
+    "iconGauge": "Meter",
+    "iconHint": "Automatisch tekent een meter voor gaskleppen en een druppel voor de rest."
+  }
+}

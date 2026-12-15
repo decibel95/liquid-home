@@ -5,6 +5,18 @@ import './cards/sheet/stub-light-card';
 import '../src/cards/light';
 import '../src/cards/badge';
 import '../src/cards/room';
+import '../src/cards/person';
+import '../src/cards/chips';
+import '../src/cards/heading';
+import '../src/cards/entity';
+import '../src/cards/vacuum';
+import '../src/cards/mower';
+import '../src/cards/valve';
+import '../src/cards/update';
+import '../src/cards/weather';
+import '../src/cards/camera';
+import '../src/cards/picture';
+import '../src/cards/todo';
 import { CARD_TYPES, TAGS } from '../src/const';
 import { LIGHT_FIXTURES, type LightFixtureName } from './fixtures/lights';
 import { makeHass } from './cards/room/helpers';
@@ -112,5 +124,17 @@ describe('accessible names hold the visible text (WCAG 2.5.3)', () => {
       expect(labelled(card).length).toBeGreaterThan(3);
       expect(mismatches(card)).toEqual([]);
     }
+  });
+});
+
+describe('the 1.0 card skeletons keep their labelled buttons honest', () => {
+  it.each(['person', 'chips', 'heading', 'entity', 'vacuum', 'mower', 'valve', 'update', 'weather', 'camera', 'picture', 'todo'] as const)('%s', async (key) => {
+    const card = document.createElement(TAGS[key]) as HTMLElement & { setConfig(c: unknown): void; hass?: HomeAssistant; updateComplete: Promise<boolean> };
+    const Card = customElements.get(TAGS[key]) as unknown as { getStubConfig(h: unknown): Record<string, unknown> };
+    card.setConfig(Card.getStubConfig(undefined));
+    card.hass = hassOf();
+    document.body.append(card);
+    await card.updateComplete;
+    expect(mismatches(card)).toEqual([]);
   });
 });

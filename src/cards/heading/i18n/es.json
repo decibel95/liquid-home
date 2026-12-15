@@ -1,0 +1,29 @@
+{
+  "card": {
+    "name": "Encabezado",
+    "description": "Un encabezado para una sección del panel, sobre el fondo del panel, con un enlace opcional y a la derecha un texto, cifras o insignias.",
+    "loading": "Cargando",
+    "entityNotFound": "Entidad no encontrada: {entity}",
+    "xOfYOn": "{on} de {total} encendidos"
+  },
+  "editor": {
+    "title": "Título",
+    "titleHint": "El texto del encabezado.",
+    "style": "Estilo",
+    "styleTitle": "Título",
+    "styleSubtitle": "Subtítulo",
+    "navigationPath": "Pulsar abre",
+    "navigationHint": "Una ruta en Home Assistant. Con una ruta, todo el título es el enlace y lleva la flecha.",
+    "right": "Lado derecho",
+    "rightNone": "Ninguno",
+    "rightText": "Texto",
+    "rightFigures": "Cifras",
+    "rightBadges": "Insignias",
+    "textEntity": "Texto de una entidad",
+    "textEntityHint": "Su estado es el texto. Un grupo o grupo de luces muestra \"3 de 12 encendidos\".",
+    "figures": "Cifras",
+    "addFigure": "Añadir sensor",
+    "figuresHint": "Cada sensor se muestra con su símbolo y su valor.",
+    "badges": "Insignias"
+  }
+}

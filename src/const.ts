@@ -10,7 +10,7 @@ export const CONFIG_VERSION = 1;
 
 /**
  * Docs base for the editor help links. Page scheme: `${DOCS_URL}/cards/<card>#<card>-<section>`,
- * with <card> one of light, cover, fan, media, sensor, device, lock, alarm, tile, badge, room, and for the climate cards
+ * with <card> one of light, cover, fan, media, sensor, device, lock, alarm, tile, badge, room, person, chips, heading, entity, vacuum, mower, valve, update, weather, camera, picture, todo, and for the climate cards
  * climate-dial, climate-tile, climate-badge, climate-cluster (src/editor/climate-dial.ts, helpLink).
  * Public docs site on GitHub Pages; must match the URLs in .github/ISSUE_TEMPLATE/config.yml
  */
@@ -64,6 +64,31 @@ export const TAGS = {
   alarm: 'liquid-home-alarm-card',
   alarmEditor: 'liquid-home-alarm-card-editor',
   sheet: 'liquid-home-sheet',
+  // Liquid Home 1.0 cards.
+  person: 'liquid-home-person-card',
+  personEditor: 'liquid-home-person-card-editor',
+  chips: 'liquid-home-chips',
+  chipsEditor: 'liquid-home-chips-editor',
+  heading: 'liquid-home-heading',
+  headingEditor: 'liquid-home-heading-editor',
+  entity: 'liquid-home-entity-card',
+  entityEditor: 'liquid-home-entity-card-editor',
+  vacuum: 'liquid-home-vacuum-card',
+  vacuumEditor: 'liquid-home-vacuum-card-editor',
+  mower: 'liquid-home-mower-card',
+  mowerEditor: 'liquid-home-mower-card-editor',
+  valve: 'liquid-home-valve-card',
+  valveEditor: 'liquid-home-valve-card-editor',
+  update: 'liquid-home-update-card',
+  updateEditor: 'liquid-home-update-card-editor',
+  weather: 'liquid-home-weather-card',
+  weatherEditor: 'liquid-home-weather-card-editor',
+  camera: 'liquid-home-camera-card',
+  cameraEditor: 'liquid-home-camera-card-editor',
+  picture: 'liquid-home-picture-card',
+  pictureEditor: 'liquid-home-picture-card-editor',
+  todo: 'liquid-home-todo-card',
+  todoEditor: 'liquid-home-todo-card-editor',
   // The climate cards keep Liquid Climate's tags and types, so existing dashboards keep working (Liquid Home 0.8).
   climateDial: 'liquid-climate-card',
   climateDialEditor: 'liquid-climate-card-editor',
@@ -77,7 +102,7 @@ export const TAGS = {
   ...PICKER_ENTRIES,
 } as const;
 
-export type CardKey = 'light' | 'tile' | 'badge' | 'room' | 'cover' | 'fan' | 'media' | 'sensor' | 'device' | 'lock' | 'alarm';
+export type CardKey = 'light' | 'tile' | 'badge' | 'room' | 'cover' | 'fan' | 'media' | 'sensor' | 'device' | 'lock' | 'alarm' | 'person' | 'chips' | 'heading' | 'entity' | 'vacuum' | 'mower' | 'valve' | 'update' | 'weather' | 'camera' | 'picture' | 'todo';
 
 /** The climate cards; their editors are Liquid Climate's (src/editor/climate-*.ts), not on the CardKey editor base. */
 export type ClimateCardKey = 'climateDial' | 'climateTile' | 'climateBadge' | 'climateCluster';
@@ -95,6 +120,18 @@ export const CARD_TYPES: Record<CardKey | ClimateCardKey, string> = {
   device: `custom:${TAGS.device}`,
   lock: `custom:${TAGS.lock}`,
   alarm: `custom:${TAGS.alarm}`,
+  person: `custom:${TAGS.person}`,
+  chips: `custom:${TAGS.chips}`,
+  heading: `custom:${TAGS.heading}`,
+  entity: `custom:${TAGS.entity}`,
+  vacuum: `custom:${TAGS.vacuum}`,
+  mower: `custom:${TAGS.mower}`,
+  valve: `custom:${TAGS.valve}`,
+  update: `custom:${TAGS.update}`,
+  weather: `custom:${TAGS.weather}`,
+  camera: `custom:${TAGS.camera}`,
+  picture: `custom:${TAGS.picture}`,
+  todo: `custom:${TAGS.todo}`,
   climateDial: `custom:${TAGS.climateDial}`,
   climateTile: `custom:${TAGS.climateTile}`,
   climateBadge: `custom:${TAGS.climateBadge}`,

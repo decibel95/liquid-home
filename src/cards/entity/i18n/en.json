@@ -1,0 +1,34 @@
+{
+  "card": {
+    "name": "Entity card",
+    "description": "One tile for every domain without a Liquid card: a switch, a press button or a value, depending on the domain.",
+    "loading": "Loading",
+    "entityNotFound": "Entity not found: {entity}"
+  },
+  "aria": "{name}",
+  "actionName": "{action}, {name}",
+  "press": "Press",
+  "run": "Run",
+  "activate": "Activate",
+  "pause": "Pause",
+  "resume": "Resume",
+  "cancel": "Cancel",
+  "decrement": "Decrement",
+  "increment": "Increment",
+  "running": "Running",
+  "script": "Script",
+  "scriptRan": "Script, last run {time}",
+  "pressed": "Pressed {time}",
+  "neverPressed": "Never pressed",
+  "timerEnds": "Active, ends {time}",
+  "last": "Last {time}",
+  "never": "Never",
+  "editor": {
+    "behaviour": "Behaviour",
+    "behaviour_toggle": "Switch (from the {domain} domain)",
+    "behaviour_press": "Press (from the {domain} domain)",
+    "behaviour_value": "Value (from the {domain} domain)",
+    "behaviourHint": "Read only: switch, press or value follows the domain.",
+    "sizeHint": "Default size adds the controls of a timer (pause or resume, cancel) and of a counter (minus, plus). Every other domain stays compact."
+  }
+}

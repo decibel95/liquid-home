@@ -1,7 +1,7 @@
 {
   "product": {
     "name": "Liquid Home",
-    "description": "Schede in vetro per le luci, le tapparelle, i ventilatori, i lettori multimediali, i sensori, i dispositivi, gli interruttori, le serrature e i pannelli allarme di Home Assistant"
+    "description": "Schede in vetro per le luci, le tapparelle, i ventilatori, i lettori multimediali, i sensori, i dispositivi, gli interruttori, le serrature, i pannelli allarme, le persone, gli aspirapolvere, i tosaerba, le valvole, gli aggiornamenti, il meteo, le telecamere, le immagini e le liste di cose da fare di Home Assistant"
   },
   "common": {
     "commandFailed": "Comando non riuscito"

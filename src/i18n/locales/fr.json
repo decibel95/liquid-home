@@ -1,7 +1,7 @@
 {
   "product": {
     "name": "Liquid Home",
-    "description": "Cartes en verre pour les lumières, volets, ventilateurs, lecteurs multimédias, capteurs, appareils, interrupteurs, verrous et centrales d'alarme de Home Assistant"
+    "description": "Cartes en verre pour les lumières, volets, ventilateurs, lecteurs multimédias, capteurs, appareils, interrupteurs, verrous, centrales d'alarme, personnes, aspirateurs, tondeuses, vannes, mises à jour, météo, caméras, images et listes de tâches de Home Assistant"
   },
   "common": {
     "commandFailed": "Échec de la commande"

@@ -11,6 +11,18 @@ import { STEPS as SENSOR_STEPS } from './cards/sensor/migrate';
 import { STEPS as DEVICE_STEPS } from './cards/device/migrate';
 import { STEPS as LOCK_STEPS } from './cards/lock/migrate';
 import { STEPS as ALARM_STEPS } from './cards/alarm/migrate';
+import { STEPS as PERSON_STEPS } from './cards/person/migrate';
+import { STEPS as CHIPS_STEPS } from './cards/chips/migrate';
+import { STEPS as HEADING_STEPS } from './cards/heading/migrate';
+import { STEPS as ENTITY_STEPS } from './cards/entity/migrate';
+import { STEPS as VACUUM_STEPS } from './cards/vacuum/migrate';
+import { STEPS as MOWER_STEPS } from './cards/mower/migrate';
+import { STEPS as VALVE_STEPS } from './cards/valve/migrate';
+import { STEPS as UPDATE_STEPS } from './cards/update/migrate';
+import { STEPS as WEATHER_STEPS } from './cards/weather/migrate';
+import { STEPS as CAMERA_STEPS } from './cards/camera/migrate';
+import { STEPS as PICTURE_STEPS } from './cards/picture/migrate';
+import { STEPS as TODO_STEPS } from './cards/todo/migrate';
 import { STEPS as CLIMATE_DIAL_STEPS } from './cards/climate-dial/migrate';
 import { STEPS as CLIMATE_TILE_STEPS } from './cards/climate-tile/migrate';
 import { STEPS as CLIMATE_BADGE_STEPS } from './cards/climate-badge/migrate';
@@ -31,6 +43,18 @@ const BY_TYPE: Record<string, StepMap> = {
   [CARD_TYPES.device]: DEVICE_STEPS,
   [CARD_TYPES.lock]: LOCK_STEPS,
   [CARD_TYPES.alarm]: ALARM_STEPS,
+  [CARD_TYPES.person]: PERSON_STEPS,
+  [CARD_TYPES.chips]: CHIPS_STEPS,
+  [CARD_TYPES.heading]: HEADING_STEPS,
+  [CARD_TYPES.entity]: ENTITY_STEPS,
+  [CARD_TYPES.vacuum]: VACUUM_STEPS,
+  [CARD_TYPES.mower]: MOWER_STEPS,
+  [CARD_TYPES.valve]: VALVE_STEPS,
+  [CARD_TYPES.update]: UPDATE_STEPS,
+  [CARD_TYPES.weather]: WEATHER_STEPS,
+  [CARD_TYPES.camera]: CAMERA_STEPS,
+  [CARD_TYPES.picture]: PICTURE_STEPS,
+  [CARD_TYPES.todo]: TODO_STEPS,
   [CARD_TYPES.climateDial]: CLIMATE_DIAL_STEPS,
   [CARD_TYPES.climateTile]: CLIMATE_TILE_STEPS,
   [CARD_TYPES.climateBadge]: CLIMATE_BADGE_STEPS,

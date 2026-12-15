@@ -9,7 +9,10 @@ import { Memo } from '../../climate/detect/cache';
 import { runtimeDetection, type RuntimeDetection } from '../../climate/detect/runtime';
 import { resolveGlass } from '../../climate/ui/glass';
 import { glassTokens } from '../../climate/ui/glass-styles';
-import { ICONS, STATUS_COLORS, TINT, entityModeInfo, rgba, tone } from '../../climate/ui/modes';
+import { ICONS, STATUS_COLORS, TINT, entityModeInfo, optionLabel, rgba, tone } from '../../climate/ui/modes';
+import { fanCurrentOf, fanDisabled, fanModesOf } from '../../climate/ui/fan-row';
+import { FanRowController, fanRowStyles, renderFanChoice, renderFanRow, type FanRowView } from '../../climate/ui/fan-view';
+import { fanWord } from '../../climate/cluster/model';
 import { num, numAuto, t } from '../../climate/i18n';
 import { ENTITY_ERROR, domainOf, isSupportedEntity } from '../../climate/domain';
 import type { HassEntity, HomeAssistant } from '../../climate/types';
@@ -37,6 +40,8 @@ export class LiquidClimateTile extends LitElement {
   private _detection = new Memo<RuntimeDetection>();
   private _watched: string[] = [];
   private _awaiting: string[] = [];
+  /** The fan row: its measured width and the menu of its chip. */
+  private _fan?: FanRowController;
 
   /** The shared writer of this tile's entity, with this tile's write delay. */
   private get _writer(): ClimateWriter {
@@ -55,11 +60,16 @@ export class LiquidClimateTile extends LitElement {
     // Pending writes belong to the old entity: releasing its writer sends them.
     if (this._config && this._config.entity !== next.entity) {
       this._lease.release();
+      this._fan?.choice.close('outside');
       this._detection.clear();
       this._watched = [];
       this._awaiting = [];
     }
     this._config = next;
+    if (!next.show_fan_modes && this._fan) {
+      this._fan.dispose();
+      this._fan = undefined;
+    }
     this._sheet()?.reconfigure(sheetConfig(next));
   }
 
@@ -103,6 +113,25 @@ export class LiquidClimateTile extends LitElement {
     if (!stateObj || !this._config || stateObj.state === 'unavailable' || stateObj.state === 'unknown') return null;
     const caps = getCapabilities(stateObj, this._config, this.hass);
     return { stateObj, caps, view: buildView(stateObj, caps, this._writer.local) };
+  }
+
+  /** The fan row: only with show_fan_modes, for an available climate entity that offers fan modes. */
+  private _fanView(ctx: Ctx | null, glass: 'dark' | 'light'): FanRowView | null {
+    const cfg = this._config;
+    if (!cfg?.show_fan_modes || !ctx || domainOf(cfg.entity) !== 'climate') return null;
+    const modes = fanModesOf(ctx.stateObj.attributes.supported_features, ctx.stateObj.attributes.fan_modes);
+    if (!modes.length) return null;
+    return {
+      hass: this.hass,
+      stateObj: ctx.stateObj,
+      modes,
+      current: fanCurrentOf(this._writer.local.fan_mode, ctx.stateObj.attributes.fan_mode),
+      disabled: fanDisabled(ctx.view.mode),
+      glass,
+      labels: cfg.fan_labels,
+      controller: (this._fan ??= new FanRowController(this)),
+      onPick: (mode) => this._writer.set({ fan_mode: mode }),
+    };
   }
 
   private _step(dir: 1 | -1) {
@@ -176,6 +205,9 @@ export class LiquidClimateTile extends LitElement {
     const problem = problems.length ? (details ? t(this.hass, 'common.errorDetail', { detail: details }) : t(this.hass, 'common.error')) : null;
     const lowBattery = sensors.battery?.low ? batteryText(this.hass, sensors.battery) : null;
 
+    const fan = this._fanView(ctx, glassKind);
+    // The row went away (option off, entity changed to one without fan modes) while its menu is open.
+    if (!fan && this._fan?.choice.isOpen) queueMicrotask(() => this._fan?.choice.close('outside'));
     const room = roomTemperatureOf(this.hass, cfg);
     const sym = ctx?.caps.symbol ?? '°';
     const climate = !ctx || ctx.caps.domain === 'climate';
@@ -188,6 +220,8 @@ export class LiquidClimateTile extends LitElement {
     else {
       const word = statusWord(this.hass, stateObj, mode, changing, view?.subMode);
       sub = room != null ? t(this.hass, climate ? 'tile.insideSub' : 'tile.currentSub', { word, temp: `${roomText}${sym}` }) : word;
+      // With the fan row the line names the fan mode instead of the room temperature.
+      if (fan && on && fan.current !== null) sub = t(this.hass, 'tile.fanSub', { word, value: fanWord(this.hass, optionLabel(this.hass, 'fan_mode', fan.current, stateObj)) });
     }
 
     const dec = ctx?.caps.decimals ?? 1;
@@ -205,8 +239,8 @@ export class LiquidClimateTile extends LitElement {
     const announce = err ? `${name}: ${err}` : problem ? `${name}: ${problem}` : lowBattery ? `${name}: ${lowBattery}` : '';
     const tint = problem ? tone(STATUS_COLORS.error, glassKind) : on ? tone(info.color, glassKind) : null;
 
-    return html`
-      <article class="tile rim ${glass}" style=${styleMap({ '--_blur': `${cfg.look.blur}px` })} aria-label=${t(this.hass, this._ariaKey(stateObj), { name })}>
+    // Power, name and steps: one row of their own when the fan row sits under them.
+    const row = html`
         <button
           class="press power"
           aria-label=${t(this.hass, 'tile.power', { name })}
@@ -242,7 +276,14 @@ export class LiquidClimateTile extends LitElement {
                   ${this._icon(ICONS.plus, 16, 2.2)}
                 </button>`}
         </div>
+    `;
+
+    return html`
+      <article class="tile rim ${glass}${fan ? ' withfans' : ''}" style=${styleMap({ '--_blur': `${cfg.look.blur}px` })} aria-label=${t(this.hass, this._ariaKey(stateObj), { name })}>
+        ${fan ? html`<div class="hd">${row}</div>` : row}
+        ${fan ? html`<div class="r2">${renderFanRow(fan)}</div>` : nothing}
       </article>
+      ${fan ? renderFanChoice(fan, cfg.look.motion === 'minimal' ? 'minimal' : undefined) : nothing}
       <span class="sr" aria-live="polite">${announce}</span>
       <liquid-climate-sheet .hass=${this.hass}></liquid-climate-sheet>
     `;
@@ -253,7 +294,30 @@ export class LiquidClimateTile extends LitElement {
   static override styles = [
     glassTokens,
     tileChrome,
+    ...fanRowStyles,
     css`
+      .tile.withfans {
+        height: 120px;
+        padding: 10px 12px 10px 14px;
+        gap: 6px;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: center;
+      }
+      .hd {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 50px;
+        min-width: 0;
+      }
+      .r2 {
+        display: flex;
+        min-width: 0;
+      }
+      .r2 .fans {
+        flex: 1 1 0;
+      }
       button:focus-visible {
         outline: 2px solid var(--lc-bright);
         outline-offset: 2px;

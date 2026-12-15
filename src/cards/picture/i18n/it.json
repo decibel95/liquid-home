@@ -1,0 +1,20 @@
+{
+  "card": {
+    "name": "Scheda immagine",
+    "description": "Un'immagine come scheda, da un'immagine, una videocamera o un URL, con un badge di stato opzionale.",
+    "loading": "Caricamento",
+    "entityNotFound": "Entità non trovata: {entity}",
+    "noImage": "Nessuna immagine",
+    "imageUnavailable": "Immagine non disponibile"
+  },
+  "picture": "Immagine",
+  "editor": {
+    "image": "URL immagine",
+    "imageHint": "Un URL o un percorso /local (non un id media-source). Ha la precedenza sull'immagine dell'entità.",
+    "entityHint": "Un'entità immagine o videocamera, o qualsiasi entità per il badge di stato.",
+    "ratio": "Proporzioni",
+    "ratioAuto": "Immagine",
+    "showState": "Badge di stato",
+    "showStateHint": "Lo stato dell'entità, in basso a sinistra. Richiede un'entità."
+  }
+}

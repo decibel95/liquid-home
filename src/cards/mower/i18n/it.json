@@ -1,0 +1,27 @@
+{
+  "card": {
+    "name": "Scheda tosaerba",
+    "description": "Scheda in vetro per un tosaerba: avvio, pausa e ritorno alla base.",
+    "loading": "Caricamento",
+    "entityNotFound": "Entità non trovata: {entity}"
+  },
+  "sub": "{word}, batteria {battery}%",
+  "subCompact": "{word}, {battery}%",
+  "aria": {
+    "start": "Avvia il taglio con {name}",
+    "pause": "Metti in pausa {name}",
+    "dock": "Rimanda {name} alla base"
+  },
+  "editor": {
+    "size": "Dimensione",
+    "sizeCompact": "Compatta",
+    "sizeDefault": "Predefinita",
+    "dock": "Pulsante base",
+    "dockHint": "Un pulsante rotondo accanto ad Avvia o Pausa. Attenuato mentre il tosaerba è alla base o sta tornando.",
+    "battery": "Batteria nella riga secondaria",
+    "batteryHint": "Mostra \"batteria 80%\" dopo lo stato. Nascosta se non si trova un sensore di batteria.",
+    "batteryEntity": "Sensore della batteria",
+    "batteryEntityPlaceholder": "Trovato sul dispositivo",
+    "batteryEntityHint": "Facoltativo. Vuoto usa il sensore di batteria del dispositivo del tosaerba."
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "card": {
+    "name": "Carte vanne",
+    "description": "Carte en verre pour une vanne : ouvrir et fermer, avec un curseur de position pour les vannes qui le permettent.",
+    "loading": "Chargement",
+    "entityNotFound": "Entité introuvable : {entity}"
+  },
+  "aria": {
+    "card": "Vanne {name}",
+    "open": "Ouvrir {name}",
+    "close": "Fermer {name}",
+    "stop": "Arrêter {name}",
+    "position": "Position de {name}",
+    "group": "Commandes de {name}"
+  },
+  "state": {
+    "open": "Ouverte",
+    "closed": "Fermée"
+  },
+  "action": {
+    "close": "Fermer",
+    "open": "Ouvrir"
+  },
+  "editor": {
+    "controls": "Commandes",
+    "controlsHint": "Automatique : le curseur de position si la vanne le permet, sinon Fermer et Ouvrir.",
+    "controlsAuto": "Automatique",
+    "controlsPair": "Fermer / Ouvrir",
+    "controlsPosition": "Position",
+    "stop": "Arrêt pendant le mouvement",
+    "stopHint": "Uniquement pour les vannes qui permettent l'arrêt",
+    "size": "Taille",
+    "sizeDefault": "Par défaut",
+    "sizeCompact": "Compacte",
+    "sizeHint": "Compacte tient sur une ligne : l'icône ouvre et ferme la vanne.",
+    "icon": "Icône",
+    "iconAuto": "Automatique",
+    "iconDrop": "Goutte",
+    "iconGauge": "Jauge",
+    "iconHint": "Automatique dessine une jauge pour les vannes de gaz et une goutte pour les autres."
+  }
+}

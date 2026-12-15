@@ -1,0 +1,34 @@
+{
+  "card": {
+    "name": "Carte entité",
+    "description": "Une tuile pour chaque domaine sans carte Liquid : un interrupteur, un bouton ou une valeur, selon le domaine.",
+    "loading": "Chargement",
+    "entityNotFound": "Entité introuvable : {entity}"
+  },
+  "aria": "{name}",
+  "actionName": "{action}, {name}",
+  "press": "Appuyer",
+  "run": "Exécuter",
+  "activate": "Activer",
+  "pause": "Pause",
+  "resume": "Reprendre",
+  "cancel": "Annuler",
+  "decrement": "Diminuer",
+  "increment": "Augmenter",
+  "running": "En cours",
+  "script": "Script",
+  "scriptRan": "Script, dernière exécution {time}",
+  "pressed": "Appuyé {time}",
+  "neverPressed": "Jamais appuyé",
+  "timerEnds": "Actif, se termine {time}",
+  "last": "Dernier {time}",
+  "never": "Jamais",
+  "editor": {
+    "behaviour": "Comportement",
+    "behaviour_toggle": "Interrupteur (du domaine {domain})",
+    "behaviour_press": "Bouton (du domaine {domain})",
+    "behaviour_value": "Valeur (du domaine {domain})",
+    "behaviourHint": "Lecture seule : interrupteur, bouton ou valeur suit le domaine.",
+    "sizeHint": "La taille par défaut ajoute les boutons d'une minuterie (pause ou reprise, annuler) et d'un compteur (moins, plus). Tout autre domaine reste compact."
+  }
+}

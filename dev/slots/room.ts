@@ -11,6 +11,12 @@ const WIDTHS = [
   { key: 'medium', px: 560 },
   { key: 'narrow', px: 360 },
 ] as const;
+/** The compact layout (1.0): a 384 px section, a half width column (six of twelve) and a phone width. */
+const COMPACT_WIDTHS = [
+  { key: 'section', px: 384 },
+  { key: 'half', px: 184 },
+  { key: 'phone', px: 320 },
+] as const;
 const GLASSES = ['dark', 'light'] as const;
 
 const AREA = 'living_room';
@@ -128,7 +134,10 @@ export function withAttention(hass: HomeAssistant): HomeAssistant {
  * - Sensors (0.5, plan 2.9): the area room with the derived area sensors: the temperature and humidity line under the
  *   title and one alert chip (Basement Floor Wet). The plain Area room above has no sensors: the 0.4 header.
  * - Attention (0.6, P5-CHO-21 A): the sensors room plus a jammed lock, an unlocked lock and a triggered alarm as chips.
- * `?room=mixed|media|kitchen|sensors|attention` shows only that room, `?glass=dark|light` one glass (for screenshots).
+ * - Compact (1.0, P7-CHO-20 A): `layout: compact`, one tile at 384, 184 (half width) and 320 px: with the sensors room (figures
+ *   and the Basement Floor Wet alert, 120 high), the plain area room (lights only, 56 high), a list room with every light off
+ *   (no sub line, untinted power) and a media-only room (no power). `navigation_path` shows the tap as a log line (hass-navigate).
+ * `?room=mixed|media|kitchen|sensors|attention|compact|compact-plain|compact-off|compact-media` shows only that room, `?glass=dark|light` one glass (for screenshots).
  */
 export const mount: SlotMount = ({ container, hass, ids, onHass, log }) => {
   const params = new URLSearchParams(location.search);
@@ -214,6 +223,26 @@ export const mount: SlotMount = ({ container, hass, ids, onHass, log }) => {
       config: { type: 'custom:liquid-home-room', area: AREA, power_entity: GROUP },
     },
     {
+      key: 'compact',
+      label: 'Compact: the sensors room as one tile, figures and one alert (1.0, P7-CHO-20 A)',
+      config: { type: 'custom:liquid-home-room', area: AREA, power_entity: GROUP, layout: 'compact', navigation_path: '/lovelace/living-room' },
+    },
+    {
+      key: 'compact-plain',
+      label: 'Compact: lights only, no figures and no alert, 56 high (1.0)',
+      config: { type: 'custom:liquid-home-room', area: AREA, power_entity: GROUP, layout: 'compact', show_sensors: false },
+    },
+    {
+      key: 'compact-off',
+      label: 'Compact: every light off, no sub line and an untinted power (1.0, P7-COL-10)',
+      config: { type: 'custom:liquid-home-room', title: 'Office', layout: 'compact', entities: [ids.off] },
+    },
+    {
+      key: 'compact-media',
+      label: 'Compact: a room without lights has no power button (1.0)',
+      config: { type: 'custom:liquid-home-room', title: 'Kitchen', domains: ['media_player'], entities: KITCHEN_ROOM, layout: 'compact' },
+    },
+    {
       key: 'kitchen',
       label: 'Kitchen: media players only, no power button (0.4, P3-CHO-25)',
       config: { type: 'custom:liquid-home-room', title: 'Kitchen', domains: ['media_player'], entities: KITCHEN_ROOM },
@@ -223,12 +252,13 @@ export const mount: SlotMount = ({ container, hass, ids, onHass, log }) => {
 
   container.style.flexDirection = 'column';
   type Kind = 'plain' | 'mixed' | 'media' | 'sensors' | 'attention';
+  const compactKey = (key?: string) => !!key && key.startsWith('compact');
   const cards: { card: HTMLElement; kind: Kind }[] = [];
   const hassFor = (kind: Kind) => (kind === 'media' ? mediaHass() : kind === 'mixed' ? mixedHass() : kind === 'sensors' ? withAreaSensors(withRegistry(base, ids)) : kind === 'attention' ? withAttention(withRegistry(base, ids)) : withRegistry(base, ids));
   for (const entry of configs) {
     const { label, config } = entry;
     const key = 'key' in entry ? entry.key : undefined;
-    const kind: Kind = key === 'media' || key === 'kitchen' ? 'media' : key === 'sensors' ? 'sensors' : key === 'attention' ? 'attention' : key ? 'mixed' : 'plain';
+    const kind: Kind = key === 'media' || key === 'kitchen' || key === 'compact-media' ? 'media' : key === 'sensors' || key === 'compact' ? 'sensors' : key === 'attention' ? 'attention' : key ? 'mixed' : 'plain';
     for (const glass of glasses) {
       const heading = document.createElement('p');
       heading.className = 'note';
@@ -236,7 +266,7 @@ export const mount: SlotMount = ({ container, hass, ids, onHass, log }) => {
       container.append(heading);
       const row = document.createElement('div');
       row.style.cssText = 'display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start';
-      for (const w of WIDTHS) {
+      for (const w of compactKey(key) ? COMPACT_WIDTHS : WIDTHS) {
         const box = document.createElement('div');
         box.dataset.room = `${key ?? ('area' in config ? 'area' : 'list')}-${glass}-${w.key}`;
         box.style.cssText = `width:${w.px}px;max-width:100%`;

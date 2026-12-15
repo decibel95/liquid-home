@@ -23,6 +23,25 @@ area: living_room
 - The header power button is for the lights of the room: it turns them off when any is on, and on otherwise, in one service call. With a power entity, its state decides. See [Power entity](#room-power-entity). A room without the `light` domain has no power button.
 - With `source: area` the card lists every light, cover, fan and media player (of the domains you chose) in that area, whether the entity or its device is assigned to it, hidden and disabled entities excluded. A media player without an area (many demo and custom players have none) is not listed, see [Troubleshooting](/troubleshooting#troubleshooting-room). A card with no area and no entities shows a placeholder that asks you to choose an area. An area without any entity of the chosen domains reads `No devices in this area.` (`No lights in this area.` for a lights-only room).
 
+### Compact layout {#room-compact}
+
+`layout: compact` turns the card into one tile for a home overview, a row of rooms you tap to open. The default, `layout: full`, is the card above and is unchanged.
+
+```yaml
+type: custom:liquid-home-room
+area: living_room
+layout: compact
+navigation_path: /lovelace/living-room
+```
+
+- The tile shows the area icon (never tinted), the room name with a chevron and, only while at least one light is on, `2 of 3 on` under it. Only lights are counted. With every light off, or without lights, there is no second line.
+- Temperature and humidity (from the area sensors, see above) sit in a second row, 13 px in the secondary colour, and at most one alert pill: the most severe alert of the room. A binary sensor alert counts first, then a triggered alarm or a jammed lock, then an unlocked lock. The glyph takes the alert or warn colour. A tap on the pill opens that sensor, alarm or lock card in the sheet. `show_sensors: false` removes the figures and the sensor alert.
+- A power button on the right, only when the room has lights (or a power entity). It acts as the power button of the full card: one call turns every available light on or off. It is tinted in the neutral colour while a light is on, and that is the only accent of the tile. Its label is `Turn on the lights in <room>` or `Turn off the lights in <room>`, and it is a toggle (`aria-pressed`).
+- Without figures and without an alert the tile is one grid row (56 px high). With either it is two rows (120 px).
+- In a narrow column (a tile under 250 px wide, half a section or a phone) the area icon becomes the lights button, the power button on the right is gone, the second line reads `2 of 3`, the humidity is left out and the alert shows its glyph only.
+- Tapping the tile goes to `navigation_path`, see [Navigation path](#room-navigation-path). The tile is named `<room>, open room`.
+- The tile is `custom:liquid-home-room` like the full card: `source`, `area`, `entities`, `domains`, `exclude` and `power_entity` mean the same. Only lights count in the tile, whatever `domains` says.
+
 ### Temperature, humidity and alerts {#room-sensors}
 
 With `source: area` the card reads the sensors of the area (the entity or its device is in the area, hidden and disabled ones left out):
@@ -44,6 +63,8 @@ With `source: area` the card reads the sensors of the area (the entity or its de
 | `entities` | | With `source: list`, the entities in order. Each must be of a domain in `domains`. Each item is an entity id, or `entity` plus an optional `name` |
 | `show_sensors` | `true` | Area rooms: the temperature and humidity under the title and a chip for each alert. `false` hides them, but not the lock and alarm chips |
 | `exclude` | `[]` | Entities left out, for both sources. The editor sets it with the per-light switches of an area card |
+| `layout` | `full` | `full` or `compact`. Compact is one tile for a home overview, see [Compact layout](#room-compact) |
+| `navigation_path` | | Compact only: the path a tap on the tile goes to, for example `/lovelace/living-room`. Without it the tap opens the first device in the sheet |
 | `power_entity` | | A light entity, normally a light group. It must exist. Lights only: ignored in a room without lights |
 | `look` | | `glass`, `blur` and `motion`, see [Theming](/theming) |
 | `config_version` | `1` | Written by the editor |
@@ -70,6 +91,14 @@ domains: [light, cover, fan, media_player]
 ## Editor groups {#room-editor}
 
 Every option of this card has a field in the visual editor, and each group below names its YAML option. The power entity and the entity you add to a list show Home Assistant's own picker when Home Assistant has loaded it, otherwise Liquid's own search field. The area is a plain list.
+
+### Layout {#room-layout}
+
+Full (the default) or Compact: one tile for a home overview, see [Compact layout](#room-compact). Choosing Full removes `layout` again. Option: `layout`.
+
+### Navigation path {#room-navigation-path}
+
+Shown with Compact only. A tap on the tile goes to this Home Assistant path, for example `/lovelace/living-room` or `/dashboard-home/living-room`, without reloading the page. It works with a path on your own Home Assistant only, an address on another site is refused with a message. Empty: the tap opens the card of the first member in the sheet, as the name in the strip of the full card does, and nothing happens in a room without members. The editor trims the path and removes `navigation_path` when it is empty or when you switch back to Full. Option: `navigation_path`.
 
 ### Domains {#room-domains}
 

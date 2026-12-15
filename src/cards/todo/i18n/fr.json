@@ -1,0 +1,33 @@
+{
+  "card": {
+    "name": "Carte liste de tâches",
+    "description": "Carte en verre pour une liste de tâches : cocher, ajouter et supprimer des éléments, avec échéances et une section Terminées repliée.",
+    "loading": "Chargement",
+    "entityNotFound": "Entité introuvable : {entity}"
+  },
+  "unavailable": "Indisponible",
+  "listUnavailable": "Liste indisponible",
+  "toDo": "{count} à faire",
+  "nothingToDo": "Rien à faire",
+  "addItem": "Ajouter un élément",
+  "addAnItem": "Ajouter un élément",
+  "add": "Ajouter",
+  "allDone": "Tout est fait",
+  "completed": "Terminées",
+  "clearCompleted": "Effacer les terminées",
+  "markDone": "Marquer comme fait : {item}",
+  "markNotDone": "Marquer comme non fait : {item}",
+  "remove": "Supprimer {item}",
+  "dueToday": "Pour aujourd'hui",
+  "overdue": "En retard, {date}",
+  "failed": "Échec de la commande",
+  "editor": {
+    "completed": "Terminées",
+    "completedCollapsed": "Repliées",
+    "completedHidden": "Masquées",
+    "showAdd": "Champ d'ajout",
+    "showAddHint": "Le bouton plus dans l'en-tête. Demande une liste qui permet l'ajout.",
+    "showDue": "Échéances",
+    "showDueHint": "L'échéance à côté d'un élément ; les retards en couleur d'avertissement."
+  }
+}

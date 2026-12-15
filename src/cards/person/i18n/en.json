@@ -1,0 +1,16 @@
+{
+  "card": {
+    "name": "Person card",
+    "description": "Tile for one person: their picture or the user glyph, with home, a zone name or away and since when.",
+    "loading": "Loading",
+    "entityNotFound": "Entity not found: {entity}",
+    "since": "{state}, since {time}",
+    "batteryLabel": "Battery {percent}%"
+  },
+  "editor": {
+    "showPicture": "Picture",
+    "showPictureHint": "The person's picture, else the user icon.",
+    "batteryEntity": "Battery entity",
+    "batteryHint": "Optional. The default size shows it as a pill. Empty uses the battery sensor of the person's phone."
+  }
+}

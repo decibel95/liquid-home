@@ -136,6 +136,11 @@
     "updating": "Aktualizowanie",
     "panelLabel": "Opcje: {name}"
   },
+  "fan": {
+    "group": "Tryb wentylatora",
+    "button": "Wentylator {mode}",
+    "chip": "Tryb wentylatora, {mode}"
+  },
   "editor": {
     "sections": "Sekcje edytora",
     "tabSetup": "Konfiguracja",
@@ -287,6 +292,12 @@
     "listEntity": "Encja {n}: {label}",
     "listRemove": "Usuń encję {n}: {label}",
     "customValue": "{label}, w sekundach",
-    "customRange": "Od {min} do {max} s"
+    "customRange": "Od {min} do {max} s",
+    "fanModes": "Tryby wentylatora",
+    "fanModesHint": "Rząd przycisków trybu wentylatora. Wąskie karty pokazują jeden chip.",
+    "fanLabels": "Etykiety wentylatora",
+    "fanLabelsAuto": "Automatyczne",
+    "fanLabelsFull": "Pełne",
+    "fanLabelsHint": "Automatyczne: pełne nazwy, potem krótkie (A, C, 1 do 5), potem jeden chip."
   }
 }

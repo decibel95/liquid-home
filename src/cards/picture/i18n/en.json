@@ -1,0 +1,20 @@
+{
+  "card": {
+    "name": "Picture card",
+    "description": "A picture as the card, from an image, a camera or a URL, with an optional state badge on top.",
+    "loading": "Loading",
+    "entityNotFound": "Entity not found: {entity}",
+    "noImage": "No image",
+    "imageUnavailable": "Image unavailable"
+  },
+  "picture": "Picture",
+  "editor": {
+    "image": "Image URL",
+    "imageHint": "A URL or a /local path (not a media-source id). Wins over the picture of the entity.",
+    "entityHint": "An image or camera entity, or any entity for the state badge.",
+    "ratio": "Aspect ratio",
+    "ratioAuto": "Image",
+    "showState": "State badge",
+    "showStateHint": "The state of the entity, bottom left. Needs an entity."
+  }
+}

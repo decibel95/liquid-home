@@ -393,7 +393,7 @@ describe('room editor', () => {
     expect(last()).toEqual({ ...area, title: 'Lounge', config_version: 1 });
     await change(el, title, '');
     expect(last()).toEqual({ ...area, config_version: 1 });
-    expect(helpLinks(el)).toEqual([`${DOCS_URL}/cards/room#room-source`, `${DOCS_URL}/cards/room#room-power-entity`, `${DOCS_URL}/cards/room#room-look`]);
+    expect(helpLinks(el)).toEqual([`${DOCS_URL}/cards/room#room-layout`, `${DOCS_URL}/cards/room#room-source`, `${DOCS_URL}/cards/room#room-power-entity`, `${DOCS_URL}/cards/room#room-look`]);
   });
 
   it('area: a select over the areas; each light of the area has a switch that writes exclude', async () => {
@@ -1036,6 +1036,7 @@ describe('every editor', () => {
     [TAGS.sensorEditor, { type: CARD_TYPES.sensor, entity: 'sensor.outside_temperature', thresholds: [{ below: 5, colour: 'cool' }] }],
     [TAGS.deviceEditor, { type: CARD_TYPES.device, device: 'dev_light.ceiling_lights' }],
     [TAGS.lockEditor, { type: CARD_TYPES.lock, entity: 'lock.front_door' }],
+    [TAGS.weatherEditor, { type: CARD_TYPES.weather, entity: 'weather.home' }],
     [TAGS.alarmEditor, { type: CARD_TYPES.alarm, entity: 'alarm_control_panel.security' }],
   ];
   it.each(editors)('%s does not save anything on setConfig', async (tag, cfg) => {

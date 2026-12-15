@@ -26,5 +26,6 @@
   "rangeAria": "Zakres zadany {range} {unit}, otwórz sterowanie",
   "valve": "zawór {value}%",
   "batteryLow": "Niska bateria: {n}",
-  "ariaCurrent": "teraz {value} {unit}"
+  "ariaCurrent": "teraz {value} {unit}",
+  "fanKept": "nawiew {value} zachowany"
 }

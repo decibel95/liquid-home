@@ -46,6 +46,31 @@ describe('const.ts', () => {
       alarm: 'liquid-home-alarm-card',
       alarmEditor: 'liquid-home-alarm-card-editor',
       sheet: 'liquid-home-sheet',
+      // Liquid Home 1.0 cards.
+      person: 'liquid-home-person-card',
+      personEditor: 'liquid-home-person-card-editor',
+      chips: 'liquid-home-chips',
+      chipsEditor: 'liquid-home-chips-editor',
+      heading: 'liquid-home-heading',
+      headingEditor: 'liquid-home-heading-editor',
+      entity: 'liquid-home-entity-card',
+      entityEditor: 'liquid-home-entity-card-editor',
+      vacuum: 'liquid-home-vacuum-card',
+      vacuumEditor: 'liquid-home-vacuum-card-editor',
+      mower: 'liquid-home-mower-card',
+      mowerEditor: 'liquid-home-mower-card-editor',
+      valve: 'liquid-home-valve-card',
+      valveEditor: 'liquid-home-valve-card-editor',
+      update: 'liquid-home-update-card',
+      updateEditor: 'liquid-home-update-card-editor',
+      weather: 'liquid-home-weather-card',
+      weatherEditor: 'liquid-home-weather-card-editor',
+      camera: 'liquid-home-camera-card',
+      cameraEditor: 'liquid-home-camera-card-editor',
+      picture: 'liquid-home-picture-card',
+      pictureEditor: 'liquid-home-picture-card-editor',
+      todo: 'liquid-home-todo-card',
+      todoEditor: 'liquid-home-todo-card-editor',
       // The climate cards keep Liquid Climate's tags (Liquid Home 0.8).
       climateDial: 'liquid-climate-card',
       climateDialEditor: 'liquid-climate-card-editor',
@@ -67,6 +92,18 @@ describe('const.ts', () => {
     expect(new Set(Object.values(TAGS)).size).toBe(Object.keys(TAGS).length);
     expect(CARD_TYPES.room).toBe('custom:liquid-home-room');
     expect(CARD_TYPES.climateDial).toBe('custom:liquid-climate-card');
+    expect(CARD_TYPES.person).toBe('custom:liquid-home-person-card');
+    expect(CARD_TYPES.chips).toBe('custom:liquid-home-chips');
+    expect(CARD_TYPES.heading).toBe('custom:liquid-home-heading');
+    expect(CARD_TYPES.entity).toBe('custom:liquid-home-entity-card');
+    expect(CARD_TYPES.vacuum).toBe('custom:liquid-home-vacuum-card');
+    expect(CARD_TYPES.mower).toBe('custom:liquid-home-mower-card');
+    expect(CARD_TYPES.valve).toBe('custom:liquid-home-valve-card');
+    expect(CARD_TYPES.update).toBe('custom:liquid-home-update-card');
+    expect(CARD_TYPES.weather).toBe('custom:liquid-home-weather-card');
+    expect(CARD_TYPES.camera).toBe('custom:liquid-home-camera-card');
+    expect(CARD_TYPES.picture).toBe('custom:liquid-home-picture-card');
+    expect(CARD_TYPES.todo).toBe('custom:liquid-home-todo-card');
   });
 
   it('hacs.json is exactly as specified', () => {
