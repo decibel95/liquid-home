@@ -17,6 +17,7 @@ export {
 } from './model';
 export {
   NO_VALUE,
+  blankBeforeUnit,
   displayedNumber,
   haLanguage,
   haZone,
@@ -31,10 +32,12 @@ export {
   sensorSubline,
   stateText,
   valueParts,
+  withUnit,
   zoneDate,
   zoneDateTime,
   zoneDay,
   zoneTime,
+  type LangHass,
   type Subline,
   type ValueParts,
 } from './format';

@@ -5,7 +5,7 @@
     "loading": "Loading",
     "entityNotFound": "Entity not found: {entity}",
     "since": "{state}, since {time}",
-    "batteryLabel": "Battery {percent}%"
+    "batteryLabel": "Battery {percent}"
   },
   "editor": {
     "showPicture": "Picture",

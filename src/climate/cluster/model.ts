@@ -1,4 +1,5 @@
 import type { LiquidClimateConfig } from '../config';
+import { withUnit } from '../../sensors/format';
 import { energyKWh, isPaused, numericState, resolveSensors, type ResolvedSensors } from '../detect/resolve';
 import type { Detection } from '../detect/roles';
 import { optionLabel } from '../ui/modes';
@@ -88,7 +89,7 @@ export function roomFooter(r: RoomModel, hass?: I18nHass): string {
   const lead = r.kind === 'battery' ? r.battery : null;
   if (!r.on) return [lead, off, kwh].filter(Boolean).join(', ');
   const fan = r.view?.fan ? t(hass, 'cluster.fan', { value: fanWord(hass, optionLabel(hass, 'fan_mode', r.view.fan, r.stateObj)) }) : null;
-  const valve = r.valve != null ? t(hass, 'cluster.valve', { value: r.valve }) : null;
+  const valve = r.valve != null ? t(hass, 'cluster.valve', { value: withUnit(hass, r.valve, '%') }) : null;
   return [lead, r.verb, fan, valve, kwh].filter(Boolean).join(', ');
 }
 

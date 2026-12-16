@@ -465,7 +465,7 @@ describe('dual setpoint', () => {
     const sliders = [...card.shadowRoot!.querySelectorAll('circle[role=slider]')];
     expect(sliders.map((s) => s.getAttribute('aria-label'))).toEqual(['Lower target temperature', 'Upper target temperature']);
     expect(sliders.map((s) => s.getAttribute('aria-valuenow'))).toEqual(['19', '24']);
-    expect(sliders[1].getAttribute('aria-valuetext')).toBe('24.0 °C');
+    expect(sliders[1].getAttribute('aria-valuetext')).toBe('24.0\u00A0°C');
     expect(card.shadowRoot!.querySelector('svg.dial')!.getAttribute('role')).toBe('group');
   });
 

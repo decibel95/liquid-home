@@ -5,8 +5,8 @@
     "loading": "Laden",
     "entityNotFound": "Entiteit niet gevonden: {entity}"
   },
-  "sub": "{word}, batterij {battery}%",
-  "subCompact": "{word}, {battery}%",
+  "sub": "{word}, batterij {battery}",
+  "subCompact": "{word}, {battery}",
   "aria": {
     "start": "Maaien starten met {name}",
     "pause": "{name} pauzeren",

@@ -256,7 +256,7 @@ describe('number layout by width (P6-TOK-7, P6-CHO-9, 17, 18)', () => {
     // The live region still announces the unit, in a hidden span (GD7-4).
     expect(readout(tile)!.textContent!.replace(/\s+/g, '')).toBe('19.5°C');
     expect(text(readout(tile)!.querySelector('[aria-hidden]'))).toBe('');
-    expect(readout(tile)!.querySelector('.sr')!.textContent).toBe(' °C');
+    expect(readout(tile)!.querySelector('.sr')!.textContent).toBe('\u00A0°C');
     expect(readout(tile)!.firstElementChild!.textContent).toBe('19.5');
     at(tile, 250);
     await settle(tile);

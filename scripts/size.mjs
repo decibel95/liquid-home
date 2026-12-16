@@ -55,8 +55,10 @@ import { gzipSync } from 'node:zlib';
 //   2026-12-15: 1,315,000 raw / 376,000 gzip -> 1,190,000 raw / 340,000 gzip (1.0 final constants). Baseline 0.8 was 885,000 / 260,000;
 //   1.0 measured 1,152,140 raw / 326,730 gzip. Reason: twelve new cards, room compact, fan-mode row, local icons (raw rounded up to
 //   the next 5,000 above measurement plus headroom, gzip to the next 1,000 plus headroom).
-export const MAX_RAW = 1_190_000;
-export const MAX_GZIP = 340_000;
+//   2026-12-16: 1,190,000 raw / 340,000 gzip -> 1,200,000 raw / 343,000 gzip (1.1). 1.1 measured 1,192,454 raw / 340,603 gzip.
+//   Reason: scalable weather card (layout, migration, fit steps), rain without a recipe, room multi-area and compact rows.
+export const MAX_RAW = 1_200_000;
+export const MAX_GZIP = 343_000;
 
 const args = process.argv.slice(2);
 const positional = args.filter((a) => !a.startsWith('--'));

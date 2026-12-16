@@ -40,6 +40,15 @@ const ALLOW: { file: string; text: string; count: number; why: string }[] = [
   { file: 'cards/update/styles.ts', text: '${SKIP_HIDDEN_BELOW}px', count: 1, why: 'The Skip button container query, 384 px (P7-TOK-8); a card-local constant, no core token' },
   { file: 'cards/update/styles.ts', text: 'rgba(0, 0, 0, 0.5)', count: 1, why: 'Dialog scrim behind the release notes; core has no scrim token' },
   { file: 'cards/weather/styles.ts', text: 'font-size: 28px', count: 2, why: 'Weather board: the conditions icon row and the header temperature, 28 / 300' },
+  { file: 'cards/weather/card.ts', text: '${l.clockPx}px', count: 1, why: 'gate 1/2 weather prototype: the clock size follows the width tier (layout.ts clockPx)' },
+  { file: 'cards/weather/card.ts', text: '${size}px', count: 2, why: 'the icon and temperature now: 24 or 28 px by the width tier (layout.ts TEMP_SMALL/TEMP_BIG), in the clock head and the stacked heads' },
+  { file: 'cards/weather/card.ts', text: '${fitted}px', count: 1, why: 'W-1 C and W-3: a stacked temperature wider than its column, or a clock (12 h, a long day period) wider than the head, is shrunk to fit, never cut (measured)' },
+  { file: 'cards/weather/styles.ts', text: '--lc-radius-default: 32px', count: 1, why: 'gate 1/2 weather prototype: the card radius of the weather board' },
+  { file: 'cards/weather/styles.ts', text: 'font-size: 17px', count: 1, why: 'gate 1/2 weather prototype: the condition line size' },
+  { file: 'cards/weather/rain-block.ts', text: 'border-radius: 2px', count: 2, why: 'gate 1/2 weather prototype: the thin meter track and fill (4 px tall)' },
+  { file: 'cards/weather/rain-block.ts', text: 'font-size: 12px', count: 1, why: 'gate 1/2 weather prototype: the rain block small text' },
+  { file: 'cards/weather/rain-block.ts', text: 'font-size: 13px', count: 1, why: 'gate 1/2 weather prototype: the rain block text' },
+  { file: 'cards/weather/rain-block.ts', text: 'font-size: 24px', count: 1, why: 'gate 1/2 weather prototype: the rain headline' },
 ];
 
 /** The climate code: the folders Liquid Climate's cards moved into (Liquid Home 0.8). */

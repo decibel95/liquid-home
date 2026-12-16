@@ -23,7 +23,7 @@ import {
 import { CARD_TYPES, TAGS } from '../../const';
 import { defaultLook } from '../../config';
 import { t } from '../../i18n';
-import type { SensorHass } from '../../sensors';
+import { withUnit, type SensorHass } from '../../sensors';
 import { stateWord } from '../../toggles';
 import {
   installPlan,
@@ -55,7 +55,7 @@ type Notes = { status: 'loading' } | { status: 'ready'; blocks: NotesBlock[] } |
 /**
  * The Liquid Home update card (gate 2 prototype 0.9 update; P7-COL-5, P7-TOK-8, P7-CHO-11 A, P7-CHO-12 A, P7-CON-2):
  * the tile frame with the rotate glyph, the name and the version line. An available update has row 2 with a Release
- * notes chip (RELEASE_NOTES), a Skip text button (option) and an Install chip (INSTALL). Install asks first in a
+ * notes chip (RELEASE_NOTES), a Skip text button (option) and an Install chip (only with INSTALL, never disabled); without any chip row 2 is not drawn. Install asks first in a
  * dialog "Install <version>?" with a "Back up first" switch for entities that support backups, then calls
  * `update.install`. An installing update shows a read-only progress bar with its percentage (PROGRESS) or an
  * indeterminate segment. Up to date, skipped and unavailable fall back to the compact tile. Never a warning colour.
@@ -280,6 +280,8 @@ export class LiquidHomeUpdateCard extends LitElement {
     const tinted = updateTint(view.state) === 'neutral';
     const unavailable = view.state === 'unavailable';
     const compact = layout !== 'default';
+    // Default size without a row 2 (no chip, not installing): the header sits in the middle, as the vacuum card does.
+    const single = !compact && view.state !== 'installing' && !updateActions(view, cfg.skip).row;
     const tone = styleMap({
       background: tinted ? rgba(colour, TINT.tile) : undefined,
       borderColor: tinted ? rgba(colour, TINT.tileEdge) : undefined,
@@ -287,7 +289,7 @@ export class LiquidHomeUpdateCard extends LitElement {
     });
     const glyph = compact ? this._glyph(ICONS.rotateCw, TILE.compact.glyph.size, TILE.compact.glyph.stroke) : this._glyph(ICONS.rotateCw, 22, 1.9);
     return html`<section
-        class="lc rim tile ${compact ? 'compact' : 'default'} g-${glass} m-${cfg.look.motion}"
+        class="lc rim tile ${compact ? 'compact' : 'default'}${single ? ' single' : ''} g-${glass} m-${cfg.look.motion}"
         style=${styleMap(vars)}
         aria-label=${t(hass, 'update.aria.card', { name })}
       >
@@ -317,6 +319,7 @@ export class LiquidHomeUpdateCard extends LitElement {
   private _renderActions(view: UpdateView, name: string) {
     const hass = this.hass;
     const actions = updateActions(view, this._config!.skip);
+    if (!actions.row) return nothing;
     return html`<div class="r2">
       ${actions.notes
         ? html`<button class="press chip notes" type="button" data-action="notes" aria-haspopup="dialog" @click=${(e: Event) => void this._openNotes(view, e.currentTarget as HTMLElement)}>
@@ -335,16 +338,17 @@ export class LiquidHomeUpdateCard extends LitElement {
             <span class="cv">${t(hass, 'update.action.skip')}</span>
           </button>`
         : nothing}
-      <button
-        class="press chip install"
-        type="button"
-        data-action="install"
-        aria-label=${t(hass, 'update.aria.install', { name })}
-        ?disabled=${actions.installDisabled}
-        @click=${(e: Event) => this._install(view, e.currentTarget as HTMLElement)}
-      >
-        <span class="cv">${t(hass, 'update.action.install')}</span>
-      </button>
+      ${actions.install
+        ? html`<button
+            class="press chip install"
+            type="button"
+            data-action="install"
+            aria-label=${t(hass, 'update.aria.install', { name })}
+            @click=${(e: Event) => this._install(view, e.currentTarget as HTMLElement)}
+          >
+            <span class="cv">${t(hass, 'update.action.install')}</span>
+          </button>`
+        : nothing}
     </div>`;
   }
 
@@ -370,7 +374,7 @@ export class LiquidHomeUpdateCard extends LitElement {
       on: true,
       color: colour,
       label,
-      valueText: (n) => t(hass, 'core.percent', { value: n }),
+      valueText: (n) => withUnit(hass, n, '%'),
       motion: cfg.look.motion,
       ticker: true,
       hass,
@@ -378,7 +382,7 @@ export class LiquidHomeUpdateCard extends LitElement {
     };
     return html`<div class="r2">
       ${renderSlider(this._bar, sliderView)}
-      <span class="pct" aria-hidden="true">${t(hass, 'core.percent', { value: Math.round(progress.value) })}</span>
+      <span class="pct" aria-hidden="true">${withUnit(hass, Math.round(progress.value), '%')}</span>
     </div>`;
   }
 
@@ -442,10 +446,16 @@ export class LiquidHomeUpdateCard extends LitElement {
           type="button"
           data-action="confirm"
           style=${styleMap(tint)}
-          ?disabled=${!view.features.install}
           @click=${() => {
+            // The entity may have changed since the dialog opened: install only what is still available and installable.
+            const s = this._state();
+            const live = s && updateView(s);
+            if (!live || live.state !== 'available' || !live.features.install || live.latest !== view.latest) {
+              this._closeDialog();
+              return;
+            }
             this._closeDialog(false);
-            this._send(view, this._backup);
+            this._send(live, this._backup);
             // The Install chip leaves with the update: focus goes to the name, not to nowhere.
             void this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>('button.body')?.focus());
           }}

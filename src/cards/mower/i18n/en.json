@@ -5,8 +5,8 @@
     "loading": "Loading",
     "entityNotFound": "Entity not found: {entity}"
   },
-  "sub": "{word}, battery {battery}%",
-  "subCompact": "{word}, {battery}%",
+  "sub": "{word}, battery {battery}",
+  "subCompact": "{word}, {battery}",
   "aria": {
     "start": "Start mowing with {name}",
     "pause": "Pause {name}",

@@ -4,7 +4,7 @@ import { ICONS, TINT, rgba, thresholdColour, type HassEntity, type HomeAssistant
 import { CARD_TYPES, TAGS } from '../../../src/const';
 import '../../../src/cards/update';
 import { ERROR_MS, LiquidHomeUpdateCard } from '../../../src/cards/update/card';
-import { SKIP_HIDDEN_BELOW } from '../../../src/cards/update/styles';
+import { SKIP_HIDDEN_BELOW, updateCardStyles } from '../../../src/cards/update/styles';
 import { F, updateEntity, updateFixtures } from './fixtures';
 
 /**
@@ -103,7 +103,7 @@ describe('update card: an available update', () => {
     expect($$(el, '.r2 .chip').map(text)).toEqual(['Release notes', 'Skip', 'Install']);
     expect(action(el, 'install').getAttribute('aria-label')).toBe('Install Home Assistant Core');
     expect(action(el, 'skip').getAttribute('aria-label')).toBe('Skip Home Assistant Core');
-    expect(action(el, 'install').disabled).toBe(false);
+    expect(action(el, 'install').hasAttribute('disabled')).toBe(false);
   });
 
   it('tints the slot in the neutral on both glasses and never uses warn or alert (P7-COL-5)', async () => {
@@ -137,14 +137,49 @@ describe('update card: an available update', () => {
     expect($$(el, '.r2 .chip').map(text)).toEqual(['Release notes', 'Install']);
   });
 
-  it('disables Install without the INSTALL feature, and Install does nothing', async () => {
+  it('hides the Install chip without the INSTALL feature, the other chips stay', async () => {
     const ha = fakeHa([updateFixtures.noInstall]);
     const el = await ha.mount('update.demo_no_install');
-    expect(action(el, 'install').disabled).toBe(true);
-    action(el, 'install').click();
-    await settle(el);
+    expect(action(el, 'install')).toBeNull();
+    expect($$(el, '.r2 .chip').map(text)).toEqual(['Skip']);
+    expect($$(el, 'button[disabled]')).toHaveLength(0);
     expect(dialog(el)).toBeNull();
     expect(ha.calls).toEqual([]);
+  });
+
+  it('draws no row 2 at all when no chip shows (no INSTALL, no RELEASE_NOTES, skip: false)', async () => {
+    const el = await fakeHa([updateFixtures.noInstall]).mount('update.demo_no_install', { skip: false });
+    expect($(el, 'section.tile.default')).not.toBeNull();
+    expect($(el, '.r2')).toBeNull();
+    expect(sub(el)).toBe('Update 1.94.2 available');
+    expect($(el, 'section.tile')!.children).toHaveLength(1);
+  });
+
+  it('a default tile without row 2 centres its header: the single class', async () => {
+    const none = await fakeHa([updateFixtures.noInstall]).mount('update.demo_no_install', { skip: false });
+    expect($(none, 'section.tile')!.classList.contains('default')).toBe(true);
+    expect($(none, 'section.tile')!.classList.contains('single')).toBe(true);
+    const withRow = await fakeHa([allOpen]).mount(CORE);
+    expect($(withRow, 'section.tile')!.classList.contains('single')).toBe(false);
+    const installing = await fakeHa([updateFixtures.installingProgress]).mount(CORE);
+    expect($(installing, 'section.tile')!.classList.contains('single')).toBe(false);
+    expect(updateCardStyles.cssText).toMatch(/\.tile\.default\.single\s*\{\s*justify-content:\s*center/);
+  });
+
+  it('hides a row 2 that holds only Skip below the Skip width', async () => {
+    const el = await fakeHa([updateFixtures.noInstall]).mount('update.demo_no_install');
+    expect($$(el, '.r2 > *').map(text)).toEqual(['Skip']);
+    const css = updateCardStyles.cssText.replace(/\s+/g, ' ');
+    expect(css).toContain(`@container (width < ${SKIP_HIDDEN_BELOW}px) {`);
+    expect(css).toMatch(/\.r2:has\(> \.skip:only-child\) \{ display: none; \}/);
+    // the header then sits in the middle of the tile, inside the same container query
+    const block = css.slice(css.indexOf('@container'), css.indexOf('.tile.default.single'));
+    expect(block).toMatch(/\.tile\.default:has\(> \.r2 > \.skip:only-child\) \{ justify-content: center; \}/);
+  });
+
+  it('keeps row 2 with only the Install chip when notes and skip are off', async () => {
+    const el = await fakeHa([updateEntity('update.nb', 'on', { supported_features: F.INSTALL })]).mount('update.nb', { skip: false });
+    expect($$(el, '.r2 .chip').map(text)).toEqual(['Install']);
   });
 
   it('the body button takes its name from its text: no aria-label, a hidden separator between name and line', async () => {
@@ -268,6 +303,44 @@ describe('update card: the Install dialog (P7-CHO-11 A, P7-CHO-12 A)', () => {
     action(el, 'confirm').click();
     await settle(el);
     expect(ha.calls).toEqual([{ domain: 'update', service: 'install', data: { entity_id: 'update.nb' } }]);
+  });
+
+  it('Install does not send when the entity lost the INSTALL feature while the dialog was open', async () => {
+    const ha = fakeHa([allOpen]);
+    const el = await ha.mount(CORE);
+    action(el, 'install').click();
+    await settle(el);
+    ha.set(updateEntity(CORE, 'on', { installed_version: '2026.12.1', latest_version: '2026.12.2', supported_features: F.NOTES }));
+    action(el, 'confirm').click();
+    await settle(el);
+    expect(ha.calls).toEqual([]);
+    expect(dialog(el)).toBeNull();
+  });
+
+  it('Install does not send when the latest version changed while the dialog was open', async () => {
+    const ha = fakeHa([allOpen]);
+    const el = await ha.mount(CORE);
+    action(el, 'install').click();
+    await settle(el);
+    expect(text($(el, 'dialog h2'))).toBe('Install 2026.12.2?');
+    ha.set(updateEntity(CORE, 'on', { installed_version: '2026.12.1', latest_version: '2026.12.3', supported_features: F.INSTALL | F.PROGRESS | F.BACKUP | F.NOTES }));
+    action(el, 'confirm').click();
+    await settle(el);
+    expect(ha.calls).toEqual([]);
+    expect(dialog(el)).toBeNull();
+  });
+
+  it('Install does not send when the update left available before the card re-rendered', async () => {
+    const ha = fakeHa([allOpen]);
+    const el = await ha.mount(CORE);
+    action(el, 'install').click();
+    await settle(el);
+    const confirm = action(el, 'confirm');
+    ha.set(updateFixtures.installingProgress);
+    confirm.click();
+    await settle(el);
+    expect(ha.calls).toEqual([]);
+    expect(dialog(el)).toBeNull();
   });
 
   it('Cancel closes without a call and returns the focus to Install', async () => {

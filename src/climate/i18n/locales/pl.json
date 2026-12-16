@@ -17,7 +17,7 @@
     "stepUp": "Podnieś temperaturę zadaną",
     "target": "Zadana",
     "batteryLow": "Niski poziom baterii",
-    "batteryLowValue": "Niski poziom baterii: {value}%",
+    "batteryLowValue": "Niski poziom baterii: {value}",
     "stepDownHumidity": "Obniż wilgotność zadaną",
     "stepUpHumidity": "Podnieś wilgotność zadaną"
   },

@@ -178,7 +178,7 @@ describe('mower card', () => {
 
   it.each([
     ['nl', 'Docked, batterij 64%'],
-    ['de', 'Docked, Akku 64%'],
+    ['de', 'Docked, Akku 64 %'],
     ['fr', 'Docked, batterie 64 %'],
     ['es', 'Docked, batería 64%'],
     ['it', 'Docked, batteria 64%'],

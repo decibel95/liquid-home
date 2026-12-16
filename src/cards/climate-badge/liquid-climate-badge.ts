@@ -12,6 +12,7 @@ import { DOT_RING, resolveGlass } from '../../climate/ui/glass';
 import { glassTokens } from '../../climate/ui/glass-styles';
 import { ICONS, STATUS_COLORS, TINT, entityModeInfo, modeVerb, rgba, tone } from '../../climate/ui/modes';
 import { num, numAuto, t } from '../../climate/i18n';
+import { withUnit } from '../../sensors';
 import { ENTITY_ERROR, domainOf, isSupportedEntity } from '../../climate/domain';
 import { statusWord } from '../../climate/shared/status';
 import type { HomeAssistant } from '../../climate/types';
@@ -62,7 +63,7 @@ export function badgeState(hass: HomeAssistant, cfg: BadgeConfig, detection: Det
   const room = sensors.roomTemperature;
   const domain = domainOf(s.entity_id);
   // The current figure with its unit: 21.4° for a room or a tank, 45% for a humidifier.
-  const figure = room == null ? null : domain === 'humidifier' ? `${numAuto(hass, room, 1)}%` : `${num(hass, room, 1)}°`;
+  const figure = room == null ? null : domain === 'humidifier' ? withUnit(hass, numAuto(hass, room, 1), '%') : withUnit(hass, num(hass, room, 1), '°');
   return {
     ...base,
     kind: 'on',

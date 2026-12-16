@@ -246,7 +246,7 @@ describe('dial: water heater', () => {
     await settle(el);
     expect(text($(el, '.sub'))).toBe('Eco, target 119°');
     const dial = $(el, 'svg.dial')!;
-    expect([dial.getAttribute('aria-valuemin'), dial.getAttribute('aria-valuemax'), dial.getAttribute('aria-valuetext')]).toEqual(['110', '140', '119 °F']);
+    expect([dial.getAttribute('aria-valuemin'), dial.getAttribute('aria-valuemax'), dial.getAttribute('aria-valuetext')]).toEqual(['110', '140', '119\u00A0°F']);
   });
 
   it('away mode is a chip that toggles set_away_mode', async () => {

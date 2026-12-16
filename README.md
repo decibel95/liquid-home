@@ -59,6 +59,12 @@ Requires Home Assistant 2025.1 or newer.
 </picture>
 
 <picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/decibel95/liquid-home/main/docs/public/media/weather-sizes-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/decibel95/liquid-home/main/docs/public/media/weather-sizes-light.png">
+  <img src="https://raw.githubusercontent.com/decibel95/liquid-home/main/docs/public/media/weather-sizes-light.png" alt="The weather card at 119, 246, 373 and 500 px wide with automatic height: at 119 px the icon above the temperature with the condition and the high and low, from 246 px the clock, the rain, the hourly strip and the daily rows. Below, fixed heights: at 3 rows the 246 and 373 px cards keep the clock and the conditions and drop the rain, the hourly strip and the days that do not fit; at 4 rows the 500 px card keeps the rain block and drops the strip and the days. Last, 500 px with a 12 hour strip: at 4 rows the days and the hours are dropped, at 6 rows only the days, and the strip scrolls" width="720">
+</picture>
+
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/decibel95/liquid-home/main/docs/public/media/readme/climate-hero-dark.png">
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/decibel95/liquid-home/main/docs/public/media/readme/climate-hero-light.png">
   <img src="https://raw.githubusercontent.com/decibel95/liquid-home/main/docs/public/media/readme/climate-hero-light.png" alt="The climate dial, tile, badge and cluster cards" width="720">
@@ -94,6 +100,8 @@ All options, theming, languages and troubleshooting: [decibel95.github.io/liquid
 What we plan next. Plans can change.
 
 **1.0 is out.** The person, chips, heading, entity, vacuum, lawn mower, valve, update, weather, camera, picture and to-do cards are built.
+
+**1.1 is out.** A room can span several areas, the weather card scales with its width and shows rain without a recipe, vacuum fan speeds are readable and the compact room tile fills its grid cell.
 
 **Next.** A calendar card, and siren and remote cards only if wanted.
 

@@ -1,4 +1,5 @@
 import { html, LitElement, nothing, svg, type PropertyValues, type TemplateResult } from 'lit';
+import { withUnit } from '../../sensors/format';
 import { property, state } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
@@ -404,7 +405,7 @@ export class LiquidHomeLightCard extends LitElement {
         <span id="member-hint" hidden>${t(hass, 'light.aria.memberHint')}</span>
         ${members.map((m) => {
           const mv = lightView(m, this._memberLeases.get(m.entity_id)?.current?.local);
-          const value = !mv.available ? '--' : !mv.on ? t(hass, 'core.off') : mv.onoff ? t(hass, 'light.readout.on') : t(hass, 'core.percent', { value: mv.level ?? 1 });
+          const value = !mv.available ? '--' : !mv.on ? t(hass, 'core.off') : mv.onoff ? t(hass, 'light.readout.on') : withUnit(hass, mv.level ?? 1, '%');
           // D-1: a tap switches the member, a long press (or contextmenu) opens its own card.
           return html`<button
             class="press chip member"

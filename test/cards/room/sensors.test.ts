@@ -57,7 +57,7 @@ describe('room sensor line', () => {
     expect(line(c)).toEqual(['15.6 °C', '54%']);
     const rs = $(c, '.rs')!;
     expect(rs.getAttribute('role')).toBe('group');
-    expect(rs.getAttribute('aria-label')).toBe('Temperature 15.6 °C, Humidity 54%');
+    expect(rs.getAttribute('aria-label')).toBe('Temperature 15.6\u00A0°C, Humidity 54%');
     // Under the title row: the title row and the line share one wrapper.
     expect($(c, '.rtl')!.firstElementChild!.classList.contains('title')).toBe(true);
     expect($(c, '.rtl')!.lastElementChild).toBe(rs);
@@ -106,7 +106,7 @@ describe('room sensor line', () => {
       add('sensor.b', '20', '°C');
       add('sensor.c', '21', '°C');
     });
-    expect(roomSensorLine(hass, AREA)).toEqual([{ kind: 'temperature', text: '20.5 °C' }]);
+    expect(roomSensorLine(hass, AREA)).toEqual([{ kind: 'temperature', text: '20.5\u00A0°C' }]);
   });
 
   it('takes the area of the entity, else of its device', async () => {
@@ -229,7 +229,7 @@ describe('room sensor line and chips: live updates, categories, sign, direction'
     await settle(c);
     expect(line(c)).toEqual(['20.0 °C']);
     expect($(c, '.chips')).toBeNull();
-    expect(roomSensorLine(hass, AREA)).toEqual([{ kind: 'temperature', text: '20.0 °C' }]);
+    expect(roomSensorLine(hass, AREA)).toEqual([{ kind: 'temperature', text: '20.0\u00A0°C' }]);
   });
 
   it('a mean that rounds to zero prints "0.0 °C", never "-0.0 °C"', () => {
@@ -239,10 +239,10 @@ describe('room sensor line and chips: live updates, categories, sign, direction'
         h.entities[id] = { entity_id: id, platform: 'demo', area_id: AREA } as never;
       }
     });
-    expect(roomSensorLine(hass, AREA)).toEqual([{ kind: 'temperature', text: '0.0 °C' }]);
+    expect(roomSensorLine(hass, AREA)).toEqual([{ kind: 'temperature', text: '0.0\u00A0°C' }]);
     (hass.states as Record<string, unknown>)['sensor.a'] = st('sensor.a', '-0.5', meas('temperature', '°C'));
     (hass.states as Record<string, unknown>)['sensor.b'] = st('sensor.b', '-0.3', meas('temperature', '°C'));
-    expect(roomSensorLine(hass, AREA)).toEqual([{ kind: 'temperature', text: '-0.4 °C' }]);
+    expect(roomSensorLine(hass, AREA)).toEqual([{ kind: 'temperature', text: '-0.4\u00A0°C' }]);
   });
 
   it('the value of each line item sits in a left to right isolate so an RTL page keeps "21.3 °C"', async () => {

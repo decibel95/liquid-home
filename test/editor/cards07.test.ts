@@ -298,7 +298,8 @@ describe('room pickers (row 4)', () => {
 
   it('power_entity is a light picker: a pick and a clear are written, an unknown light is not', async () => {
     const { el, fired, last } = await mount(TAGS.roomEditor, area);
-    const [power] = pickers(el);
+    // The temperature and humidity pickers come first (1.1), then the power entity.
+    const power = pickers(el)[2];
     expect(power.domains).toEqual(['light']);
     expect(power.value).toBe(GROUP);
     expect($$(el, 'datalist')).toHaveLength(0);

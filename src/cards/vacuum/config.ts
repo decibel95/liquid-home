@@ -22,6 +22,8 @@ export interface VacuumCardConfig {
   dock?: boolean;
   /** The fan speed chip, shown only when the vacuum has FAN_SPEED and a `fan_speed_list` (default on). */
   fan?: boolean;
+  /** Fan speed names: the value of `fan_speed_list` to the label shown (wins over translation and prettifying). */
+  fan_labels?: Record<string, string>;
   /** "battery N%" in the sub line (default on); the level comes from `battery_entity`, else the battery sensor of the device. */
   battery?: boolean;
   /** The sensor to read the battery from; empty finds the device's battery sensor. */
@@ -74,11 +76,22 @@ export function normalizeRobotOptions(cfg: RawConfig): { size: RobotSize; dock: 
   };
 }
 
+/** A checked `fan_labels`: an object of non-blank string labels (trimmed) under non-blank keys, or undefined when none is left. */
+export function normalizeFanLabels(value: unknown): Record<string, string> | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  // fromEntries defines own properties, so a speed named `__proto__` or `constructor` is a label like any other.
+  const out = Object.fromEntries(
+    Object.entries(value).flatMap(([key, label]): [string, string][] => (key.trim() !== '' && typeof label === 'string' && label.trim() !== '' ? [[key, label.trim()]] : [])),
+  );
+  return Object.keys(out).length ? out : undefined;
+}
+
 /** Migrated config with every default filled in (unknown keys are kept). */
 export function normalizeConfig(raw: RawConfig): NormalizedVacuumConfig {
   const cfg = migrateConfig({ type: defaultConfig.type, ...raw });
   // The actions are read again below: an invalid raw value is dropped, not passed through.
-  const { tap_action: _tap, hold_action: _hold, ...rest } = cfg;
+  const { tap_action: _tap, hold_action: _hold, fan_labels: _labels, ...rest } = cfg;
+  const fanLabels = normalizeFanLabels(cfg.fan_labels);
   return {
     ...rest,
     type: cfg.type,
@@ -86,9 +99,15 @@ export function normalizeConfig(raw: RawConfig): NormalizedVacuumConfig {
     ...(typeof cfg.name === 'string' && cfg.name.trim() ? { name: cfg.name } : { name: undefined }),
     ...normalizeRobotOptions(cfg),
     fan: typeof cfg.fan === 'boolean' ? cfg.fan : defaultConfig.fan,
+    ...(fanLabels ? { fan_labels: fanLabels } : {}),
     look: withLook(cfg.look && typeof cfg.look === 'object' ? cfg.look : undefined),
     config_version: typeof cfg.config_version === 'number' ? cfg.config_version : CONFIG_VERSION,
   };
 }
 
-export const pruneConfig = (config: VacuumCardConfig): Partial<VacuumCardConfig> => pruneDefaults(config, defaultConfig);
+/** The config without its defaults; `fan_labels` is written only when it holds a label. */
+export function pruneConfig(config: VacuumCardConfig): Partial<VacuumCardConfig> {
+  const { fan_labels: labels, ...rest } = config;
+  const out: Partial<VacuumCardConfig> = pruneDefaults(rest, defaultConfig);
+  return labels && Object.keys(labels).length ? { ...out, fan_labels: labels } : out;
+}

@@ -28,6 +28,7 @@
   "compactOpenRoom": "open room",
   "compactOn": "Turn on the lights in {name}",
   "compactOff": "Turn off the lights in {name}",
+  "compactNoSensors": "No sensors",
   "editor": {
     "layout": "Layout",
     "layoutFull": "Full",
@@ -35,6 +36,13 @@
     "layoutHint": "Compact: one tile for a home overview.",
     "navigationPath": "Tap opens",
     "navigationPathLabel": "Navigation path",
-    "navigationPathHint": "A path such as /lovelace/living-room. Empty: the tap opens the first device."
+    "navigationPathHint": "A path such as /lovelace/living-room. Empty: the tap opens the first device.",
+    "addArea": "Add another area",
+    "areaN": "Area {n}",
+    "removeArea": "Remove {name}",
+    "temperatureEntity": "Temperature sensor",
+    "humidityEntity": "Humidity sensor",
+    "sensorEntityHint": "Optional. Replaces the average of the area's sensors in the line under the title.",
+    "showSensorLine": "Show temperature and humidity"
   }
 }

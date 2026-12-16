@@ -5,6 +5,7 @@ import { focusRing, glassTokens, GestureController, hassNeedsRender, resolveGlas
 import { CARD_TYPES, TAGS } from '../../const';
 import { defaultLook } from '../../config';
 import { t } from '../../i18n';
+import { withUnit } from '../../sensors';
 import { tintColour } from '../../generic';
 import { personKind } from '../../people';
 import { isUnusablePerson, personBattery, personPicture, personSub, type PersonHass } from '../../people/model';
@@ -131,9 +132,9 @@ export class LiquidHomePersonCard extends LitElement {
     >`;
     const row2 = battery
       ? html`<div class="r2">
-          <span class="pill" role="img" aria-label=${t(hass, 'person.card.batteryLabel', { percent: battery.percent })}
+          <span class="pill" role="img" aria-label=${t(hass, 'person.card.batteryLabel', { percent: withUnit(hass, battery.percent, '%') })}
             ><span style=${styleMap({ color: battery.band === 'plain' ? 'var(--lc-fg2)' : thresholdColour(battery.band, glass), display: 'flex' })}>${tileSvg(ICONS.battery, 18, 2)}</span
-            ><span>${battery.percent}%</span></span
+            ><span>${withUnit(hass, battery.percent, '%')}</span></span
           ><span class="pp">${battery.label}</span>
         </div>`
       : nothing;

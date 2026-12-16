@@ -103,13 +103,12 @@ export const FORECAST_HOURLY = 2;
 export const FORECAST_TWICE_DAILY = 4;
 
 export type ForecastType = 'hourly' | 'daily' | 'twice_daily';
-export type WeatherView = 'both' | 'hourly' | 'daily';
 
 /** Which subscriptions a card needs: the hourly strip's type and the daily rows' type, each undefined when not drawn. */
 export interface ForecastPlan {
-  /** The strip is wanted (view and forecast_hours). */
+  /** The strip is wanted (show_hourly). */
   hourlyWanted: boolean;
-  /** The rows are wanted (view and forecast_days). */
+  /** The rows are wanted (show_daily). */
   dailyWanted: boolean;
   /** 'hourly' when wanted and offered. */
   hourly?: 'hourly';
@@ -123,10 +122,8 @@ export const featuresOf = (stateObj: HassEntity | undefined): number => {
   return typeof f === 'number' && Number.isInteger(f) && f > 0 ? f : 0;
 };
 
-/** The forecast types to subscribe to for the view and the entity's features (no polling, no forecast attribute). */
-export function forecastPlan(features: number, view: WeatherView, hours: number, days: number): ForecastPlan {
-  const hourlyWanted = view !== 'daily' && hours > 0;
-  const dailyWanted = view !== 'hourly' && days > 0;
+/** The forecast types to subscribe to for the switches and the entity's features (no polling, no forecast attribute). */
+export function forecastPlan(features: number, hourlyWanted: boolean, dailyWanted: boolean): ForecastPlan {
   const plan: ForecastPlan = { hourlyWanted, dailyWanted };
   if (hourlyWanted && (features & FORECAST_HOURLY) !== 0) plan.hourly = 'hourly';
   if (dailyWanted) {
@@ -164,6 +161,16 @@ export function forecastMissing(hourly: SectionStatus, daily: SectionStatus): bo
 }
 
 // ---- Numbers and times -----------------------------------------------------------------------------------------
+
+/**
+ * A config number: a finite number, or a plain numeric string of 0 or more ("12", "1.5", " 3 "); anything else
+ * (a sign, "1e3", text) is NaN. The one parser of the weather options (counts, rain_window) and the 1 to 2 migration.
+ */
+export function strictNumber(v: unknown): number {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : NaN;
+  if (typeof v === 'string' && /^\s*\d+(?:\.\d+)?\s*$/.test(v)) return Number(v);
+  return NaN;
+}
 
 /** A finite number from a number or a numeric string; anything else is undefined. */
 export function finite(v: unknown): number | undefined {

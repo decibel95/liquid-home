@@ -2,7 +2,7 @@
   "ariaTile": "{name} klimaat",
   "power": "Aan/uit, {name}",
   "insideSub": "{word}, {temp} binnen",
-  "rangeAria": "Doelbereik {range} {unit}, bediening openen",
+  "rangeAria": "Doelbereik {range}, bediening openen",
   "currentSub": "{word}, nu {temp}",
   "ariaWaterHeater": "{name} boiler",
   "ariaHumidifier": "{name} luchtbevochtiger",

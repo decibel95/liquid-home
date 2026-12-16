@@ -15,6 +15,7 @@
       "src/cards/heading/model.ts",
       "src/cards/room/model.ts",
       "src/cards/sheet/history.ts",
+      "src/cards/weather/migrate.ts",
       "src/climate/capabilities.ts",
       "src/climate/cluster/grouping.ts",
       "src/climate/cluster/model.ts",
@@ -58,6 +59,7 @@
       "src/valves/model.ts",
       "src/valves/writer.ts",
       "src/weather/forecast.ts",
+      "src/weather/layout.ts",
       "src/weather/model.ts",
       "src/weather/rain.ts"
     ],

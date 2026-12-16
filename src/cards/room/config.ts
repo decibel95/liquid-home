@@ -26,9 +26,14 @@ export interface RoomConfig {
   source: RoomSource;
   /** The domains this room shows (P2-CHO-17, P3-CHO-22): a subset of light, cover, fan, media_player, climate, water_heater and humidifier, default light only. */
   domains?: RoomDomain[];
-  area?: string;
-  /** Area rooms only: the temperature and humidity line and the alert chips (P4-CHO-19 A). Default true; only `false` is written. */
+  /** The area id, or (1.1) a list of area ids for one open space. A one-item list is written as a plain string. */
+  area?: string | string[];
+  /** The temperature and humidity line and (area rooms) the alert chips (P4-CHO-19 A). Default true; only `false` is written. */
   show_sensors?: boolean;
+  /** 1.1: a sensor whose value the line shows as the temperature instead of the area mean. Both sources. */
+  temperature_entity?: string;
+  /** 1.1: a sensor whose value the line shows as the humidity instead of the area mean. Both sources. */
+  humidity_entity?: string;
   power_entity?: string;
   /** `full` (default) or `compact`: one tile for a home overview. Only `compact` is written. */
   layout?: RoomLayout;
@@ -56,6 +61,23 @@ export function roomDomains(raw: unknown): RoomDomain[] {
   const given = Array.isArray(raw) ? raw : [];
   const out = ROOM_DOMAINS.filter((d) => given.includes(d));
   return out.length ? out : [...DEFAULT_DOMAINS];
+}
+
+/** The `area` option as a clean list of area ids: a string gives one, a list is trimmed, emptied of blanks and repeats, order kept. Anything else gives none. */
+export function roomAreas(raw: unknown): string[] {
+  const given = Array.isArray(raw) ? raw : [raw];
+  const out: string[] = [];
+  for (const item of given) {
+    const id = typeof item === 'string' ? item.trim() : '';
+    if (id && !out.includes(id)) out.push(id);
+  }
+  return out;
+}
+
+/** A sensor entity option as a trimmed id, or undefined when it is missing, not a string or blank. */
+export function sensorOverride(raw: unknown): string | undefined {
+  const id = typeof raw === 'string' ? raw.trim() : '';
+  return id || undefined;
 }
 
 /** The `layout` option: `compact` only when it says so, anything else (missing, unknown) is the full card. */
@@ -92,11 +114,19 @@ export function normalizeConfig(raw: RawConfig): RoomConfig {
  * form are unchanged.
  */
 export const pruneConfig = (config: RoomConfig): Partial<RoomConfig> => {
-  const { domains, show_sensors, layout, navigation_path, ...rest } = pruneDefaults(config, defaultConfig);
-  const own = roomDomains(domains);
+  const { domains, show_sensors, layout, navigation_path, temperature_entity, humidity_entity, ...rest } = pruneDefaults(config, defaultConfig);
+  const shown = roomDomains(domains);
   const compact = roomLayout(layout) === 'compact';
   const path = navigationPath(navigation_path);
-  return { ...rest, ...(compact ? { layout: 'compact' as const } : {}), ...(compact && path ? { navigation_path: path } : {}), ...(show_sensors === false ? { show_sensors } : {}), ...(domains && own.join() !== DEFAULT_DOMAINS.join() ? { domains: own } : {}), source: config.source };
+  const temperature = sensorOverride(temperature_entity);
+  const humidity = sensorOverride(humidity_entity);
+  // A list of one area is written as a plain string, an empty list is dropped; a string stays as it was (and where it was).
+  if (Array.isArray(rest.area)) {
+    const areas = roomAreas(rest.area);
+    if (areas.length) rest.area = areas.length > 1 ? areas : areas[0];
+    else delete rest.area;
+  }
+  return { ...rest, ...(temperature ? { temperature_entity: temperature } : {}), ...(humidity ? { humidity_entity: humidity } : {}), ...(compact ? { layout: 'compact' as const } : {}), ...(compact && path ? { navigation_path: path } : {}), ...(show_sensors === false ? { show_sensors } : {}), ...(domains && shown.join() !== DEFAULT_DOMAINS.join() ? { domains: shown } : {}), source: config.source };
 };
 
 /** The `entities` list as entries: a string is an entity id, an object carries an optional name. Anything else is dropped. */

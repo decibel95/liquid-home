@@ -42,9 +42,9 @@
     "stop": "Stoppen, {name}"
   },
   "step": {
-    "close": "10 % sluiten",
-    "open": "10 % openen",
-    "closeTilt": "Kanteling 10 % sluiten",
-    "openTilt": "Kanteling 10 % openen"
+    "close": "10% sluiten",
+    "open": "10% openen",
+    "closeTilt": "Kanteling 10% sluiten",
+    "openTilt": "Kanteling 10% openen"
   }
 }

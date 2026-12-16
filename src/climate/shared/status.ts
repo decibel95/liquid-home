@@ -1,3 +1,4 @@
+import { withUnit } from '../../sensors/format';
 import { BATTERY_LOW, type BatteryState } from '../detect/resolve';
 import { humanize, num, optionName, t } from '../i18n';
 import { MODES, climateTwin, domainModeLabel, modeVerb } from '../ui/modes';
@@ -57,6 +58,6 @@ export function isResting(s: HassEntity, mode: string, modeChanging: boolean): b
 /** "Battery low" or "Battery low, 12%": the attention text of a low battery, same on every card. */
 export function batteryText(hass: HomeAssistant, battery: BatteryState): string {
   return battery.percent != null && battery.percent < BATTERY_LOW
-    ? t(hass, 'common.batteryLowValue', { value: num(hass, Math.round(battery.percent), 0) })
+    ? t(hass, 'common.batteryLowValue', { value: withUnit(hass, num(hass, Math.round(battery.percent), 0), '%') })
     : t(hass, 'common.batteryLow');
 }

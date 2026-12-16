@@ -5,10 +5,27 @@
     "loading": "Caricamento",
     "entityNotFound": "Entità non trovata: {entity}"
   },
-  "sub": "{word}, batteria {battery}%",
-  "subCompact": "{word}, {battery}%",
+  "sub": "{word}, batteria {battery}",
+  "subCompact": "{word}, {battery}",
   "fan": "Ventola",
   "fanSpeed": "Velocità della ventola",
+  "fanSpeeds": {
+    "quiet": "Silenzioso",
+    "silent": "Molto silenzioso",
+    "standard": "Standard",
+    "balanced": "Bilanciato",
+    "medium": "Medio",
+    "turbo": "Turbo",
+    "max": "Max",
+    "strong": "Forte",
+    "gentle": "Delicato",
+    "auto": "Automatico",
+    "off": "Spento",
+    "low": "Basso",
+    "high": "Alto",
+    "max_plus": "Max+",
+    "mop": "Lavaggio"
+  },
   "aria": {
     "start": "Avvia {name}",
     "pause": "Metti in pausa {name}",
@@ -29,6 +46,8 @@
     "batteryHint": "Mostra \"batteria 80%\" dopo lo stato. Nascosta se non si trova un sensore di batteria.",
     "batteryEntity": "Sensore della batteria",
     "batteryEntityPlaceholder": "Trovato sul dispositivo",
-    "batteryEntityHint": "Facoltativo. Vuoto usa il sensore di batteria del dispositivo dell'aspirapolvere."
+    "batteryEntityHint": "Facoltativo. Vuoto usa il sensore di batteria del dispositivo dell'aspirapolvere.",
+    "fanLabels": "Nomi delle velocità della ventola",
+    "fanLabelsHint": "Rinomina una velocità della ventola sulla scheda. Lascia un campo vuoto per mantenere il nome predefinito. L'aspirapolvere riceve sempre il valore originale."
   }
 }

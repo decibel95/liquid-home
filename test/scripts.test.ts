@@ -126,30 +126,30 @@ describe('scripts/size.mjs', () => {
     expect(r.stdout).toMatch(/1000 bytes raw.*bytes gzip/);
   });
 
-  it('fails above 1,190,000 bytes raw', () => {
-    const r = run('scripts/size.mjs', file(new Uint8Array(1_190_001)));
+  it('fails above 1,200,000 bytes raw', () => {
+    const r = run('scripts/size.mjs', file(new Uint8Array(1_200_001)));
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain('raw 1190001 > 1190000');
+    expect(r.stderr).toContain('raw 1200001 > 1200000');
   });
 
-  it('passes exactly 1,190,000 bytes raw when it compresses', () => {
-    expect(run('scripts/size.mjs', file(new Uint8Array(1_190_000))).status).toBe(0);
+  it('passes exactly 1,200,000 bytes raw when it compresses', () => {
+    expect(run('scripts/size.mjs', file(new Uint8Array(1_200_000))).status).toBe(0);
   });
 
-  it('passes exactly 340,000 bytes gzip', () => {
-    // noise(339877) gzips to exactly 340,000 bytes
-    expect(run('scripts/size.mjs', file(noise(339_877))).status).toBe(0);
+  it('passes exactly 343,000 bytes gzip', () => {
+    // noise(342877) gzips to exactly 343,000 bytes
+    expect(run('scripts/size.mjs', file(noise(342_877))).status).toBe(0);
   });
 
-  it('fails at 340,001 bytes gzip even when raw is within budget', () => {
-    // noise(339878) gzips to exactly 340,001 bytes
-    const r = run('scripts/size.mjs', file(noise(339_878)));
+  it('fails at 343,001 bytes gzip even when raw is within budget', () => {
+    // noise(342878) gzips to exactly 343,001 bytes
+    const r = run('scripts/size.mjs', file(noise(342_878)));
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain('gzip 340001 > 340000');
+    expect(r.stderr).toContain('gzip 343001 > 343000');
   });
 
   it('prints the standing-rule message when over budget', () => {
-    expect(run('scripts/size.mjs', file(noise(340_500))).stderr).toContain('Raise the budget and record the old value');
+    expect(run('scripts/size.mjs', file(noise(343_500))).stderr).toContain('Raise the budget and record the old value');
   });
 
   it('fails when the bundle does not exist', () => {

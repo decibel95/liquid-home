@@ -28,6 +28,7 @@
   "compactOpenRoom": "kamer openen",
   "compactOn": "Zet de lampen in {name} aan",
   "compactOff": "Zet de lampen in {name} uit",
+  "compactNoSensors": "Geen sensoren",
   "editor": {
     "layout": "Indeling",
     "layoutFull": "Volledig",
@@ -35,6 +36,13 @@
     "layoutHint": "Compact: één tegel voor een thuisoverzicht.",
     "navigationPath": "Tik opent",
     "navigationPathLabel": "Navigatiepad",
-    "navigationPathHint": "Een pad zoals /lovelace/woonkamer. Leeg: een tik opent het eerste apparaat."
+    "navigationPathHint": "Een pad zoals /lovelace/woonkamer. Leeg: een tik opent het eerste apparaat.",
+    "addArea": "Nog een gebied toevoegen",
+    "areaN": "Gebied {n}",
+    "removeArea": "{name} verwijderen",
+    "temperatureEntity": "Temperatuursensor",
+    "humidityEntity": "Vochtigheidssensor",
+    "sensorEntityHint": "Optioneel. Vervangt het gemiddelde van de sensoren van het gebied in de regel onder de titel.",
+    "showSensorLine": "Temperatuur en luchtvochtigheid tonen"
   }
 }

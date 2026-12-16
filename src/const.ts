@@ -137,3 +137,12 @@ export const CARD_TYPES: Record<CardKey | ClimateCardKey, string> = {
   climateBadge: `custom:${TAGS.climateBadge}`,
   climateCluster: `custom:${TAGS.climateCluster}`,
 };
+
+/**
+ * The config schema version of one card type (Liquid Home 1.1, per-card versions): the weather card is at 2 (show_*
+ * switches, rain_entity), every other card at CONFIG_VERSION. migrateConfig upgrades a config to this version, and the
+ * card's stub, defaults and editor stamp it.
+ */
+export function configVersion(type: unknown): number {
+  return type === CARD_TYPES.weather ? 2 : CONFIG_VERSION;
+}

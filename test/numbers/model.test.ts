@@ -82,7 +82,7 @@ describe('number model: default tile (P6-TOK-7, P6-CHO-17 A)', () => {
     const narrow = parts(FIXTURES.comfort(), 'default', 188);
     expect(narrow.steps?.value).toBe('19.5');
     expect(narrow.sub).toBe('°C');
-    expect(narrow.hiddenUnit).toBe(' °C');
+    expect(narrow.hiddenUnit).toBe('\u00A0°C');
     expect(parts(FIXTURES.comfort(), 'default', 249).sub).toBe('°C');
     expect(parts(FIXTURES.comfort(), 'default', 250).sub).toBe('');
   });

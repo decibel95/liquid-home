@@ -12,6 +12,7 @@ import {
   type HomeAssistant,
   type NumberRange,
 } from '@decibel95/liquid-core';
+import { blankBeforeUnit } from '../sensors/format';
 import { t } from '../i18n';
 import { NO_VALUE, isUnusable } from '../sensors';
 import { partsName, stateWord, type PartsHass, type PartsOptions, type TileParts } from '../toggles';
@@ -140,7 +141,7 @@ export function numberParts(hass: PartsHass, stateObj: HassEntity, size: 'defaul
       ? { min: range.min, max: range.max, step: range.step, value: value ?? range.min, valueText: unavailable ? NO_VALUE : text, disabled: unavailable }
       : null;
 
-  return { range, huge, controls, value, text, number, unit, unavailable, sub, side, steps, hiddenUnit: unitInSub ? ` ${unit}` : '', slider };
+  return { range, huge, controls, value, text, number, unit, unavailable, sub, side, steps, hiddenUnit: unitInSub ? `${blankBeforeUnit(hass, unit)}${unit}` : '', slider };
 }
 
 /** The `TileParts` of a number tile (H0 signature): the default-size, wide view; H3 adds width and the writer's shown value through `numberParts`. */

@@ -1,4 +1,5 @@
 import { html, LitElement, nothing, svg, type PropertyValues, type TemplateResult } from 'lit';
+import { withUnit } from '../../sensors/format';
 import { property, state } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
@@ -269,7 +270,7 @@ export class LiquidHomeFanCard extends LitElement {
       // Q8 a: while a gesture runs aria reads the snapped step ("Off" at 0); the fill follows the finger.
       snap: live ? (x: number) => snapTo(v.count, x) : undefined,
       valueText: (n: number) =>
-        !live && preset ? preset : !live && v.percentage == null ? t(hass, 'fan.readout.on') : t(hass, 'core.percent', { value: n }),
+        !live && preset ? preset : !live && v.percentage == null ? t(hass, 'fan.readout.on') : withUnit(hass, n, '%'),
     };
   }
 

@@ -957,14 +957,14 @@ describe('room editor: domains (plan 2.7)', () => {
     const shown = () => $$(el, 'button[role="switch"]').map((b) => b.getAttribute('aria-label'));
     expect(shown()).toContain('Show Ceiling Lights');
     expect(shown()).not.toContain('Show Hall Window');
-    expect($$(el, '.field[role="group"]')[0].getAttribute('aria-label')).toBe('Lights');
+    expect($$(el, '.field[role="group"]').map((g) => g.getAttribute('aria-label'))).toContain('Lights');
     await click(el, button(el, 'Covers'));
     await click(el, button(el, 'Fans'));
     expect(shown()).toEqual(expect.arrayContaining(['Show Ceiling Lights', 'Show Hall Window', 'Show Blind', 'Show Ten Speed Fan']));
     // Not in the area, or hidden: not offered.
     expect(shown()).not.toContain('Show Garage Door');
     expect(shown()).not.toContain('Show Ceiling Fan');
-    expect($$(el, '.field[role="group"]')[0].getAttribute('aria-label')).toBe('Entities');
+    expect($$(el, '.field[role="group"]').map((g) => g.getAttribute('aria-label'))).toContain('Entities');
     await click(el, button(el, 'Lights'));
     expect(shown()).not.toContain('Show Ceiling Lights');
     expect(shown()).toContain('Show Hall Window');

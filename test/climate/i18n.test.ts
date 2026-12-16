@@ -240,3 +240,13 @@ describe('status values', () => {
     for (const s of ['0x10', '1e3', 'Infinity', '', '1,5', '1.']) expect(statusValue(nl, sensor(s)), s).toEqual({ kind: 'unit', number: s, unit: '%' });
   });
 });
+
+describe('the unit travels with its value', () => {
+  it('no aria template of a value joins a separate {unit}: the text comes from withUnit', () => {
+    for (const lang of Object.keys(LOCALES)) {
+      for (const key of ['cluster.ariaTarget', 'cluster.ariaInside', 'cluster.ariaCurrent', 'cluster.rangeAria', 'tile.rangeAria']) {
+        expect(LOCALES[lang][key], `${lang} ${key}`).not.toContain('{unit}');
+      }
+    }
+  });
+});

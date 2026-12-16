@@ -1,4 +1,5 @@
 import { PALETTE, tone, type HassEntity, type ICONS } from '@decibel95/liquid-core';
+import { withUnit } from '../sensors/format';
 import { t } from '../i18n';
 
 /**
@@ -196,14 +197,14 @@ export const coverSub = (hass: Hass, s: HassEntity | undefined): string => t(has
 export function coverTileSub(hass: Hass, s: HassEntity | undefined): string {
   const sub = coverSub(hass, s);
   const tilt = tiltOf(s);
-  return !isCoverUnavailable(s) && tilt !== null ? t(hass, 'cover.sub.tilt', { state: sub, value: t(hass, 'core.percent', { value: Math.round(tilt) }) }) : sub;
+  return !isCoverUnavailable(s) && tilt !== null ? t(hass, 'cover.sub.tilt', { state: sub, value: withUnit(hass, Math.round(tilt), '%') }) : sub;
 }
 
 /** Badge value (prototype coverBadge, P2-CHO-10): Unavailable, Opening, Closing, 70%, Closed, Open. */
 export function coverBadge(hass: Hass, s: HassEntity | undefined): string {
   if (isCoverUnavailable(s) || isMoving(s)) return coverSub(hass, s);
   const p = positionOf(s);
-  if (hasPositionBit(s) && p !== null) return p === 0 ? t(hass, 'cover.state.closed') : t(hass, 'core.percent', { value: Math.round(p) });
+  if (hasPositionBit(s) && p !== null) return p === 0 ? t(hass, 'cover.state.closed') : withUnit(hass, Math.round(p), '%');
   return coverSub(hass, s);
 }
 

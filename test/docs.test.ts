@@ -17,6 +17,7 @@ import { defaultConfig as fan } from '../src/cards/fan/config';
 import { defaultConfig as mediaCard } from '../src/cards/media/config';
 import { defaultConfig as sensor, normalizeConfig as normalizeSensor } from '../src/cards/sensor/config';
 import { defaultConfig as device } from '../src/cards/device/config';
+import { defaultConfig as weather } from '../src/cards/weather/config';
 import { parseThresholds } from '../src/sensors';
 import { allFixtures, makeHass } from './climate/fixtures';
 // The media scripts are untyped .mjs files.
@@ -174,12 +175,13 @@ const OPTIONAL = {
   light: ['name', 'controls.modes'],
   tile: ['name', 'card_controls.modes', 'card_controls.presets', 'card_controls.sources', 'card_controls.sound_modes', 'thresholds', 'hours_to_show', 'size', 'icon', 'icon_type', 'primary_info', 'secondary_info', 'show_sparkline', 'hold_action', 'double_tap_action', 'icon_tap_action', 'icon_hold_action', 'icon_double_tap_action', 'card_controls'],
   badge: ['name', 'icon', 'show_name', 'show_state', 'show_icon', 'show_entity_picture', 'color', 'thresholds', 'hold_action', 'double_tap_action'],
-  room: ['title', 'area', 'entities', 'power_entity', 'domains', 'show_sensors', 'layout', 'navigation_path'],
+  room: ['title', 'area', 'entities', 'power_entity', 'domains', 'show_sensors', 'layout', 'navigation_path', 'temperature_entity', 'humidity_entity'],
   cover: ['name'],
   fan: ['name'],
   media: ['name'],
   sensor: ['name', 'thresholds'],
   device: ['name'],
+  weather: ['name', 'temperature_entity', 'rain_entity', 'rain_rate_entity', 'tap_action', 'hold_action'],
 } as const;
 
 describe.each([
@@ -192,9 +194,13 @@ describe.each([
   ['media', mediaCard],
   ['sensor', sensor],
   ['device', device],
+  ['weather', weather],
 ] as const)('%s options', (card, defaults) => {
   const text = source(`/cards/${card}`);
-  const options = text.slice(text.indexOf('## Options'), text.indexOf('## Editor groups'));
+  // A "From x.y" migration table (old option names) is not part of the options.
+  const optionsStart = text.indexOf('## Options');
+  const optionsEnd = Math.min(text.indexOf('## Editor groups'), ...[text.indexOf('### From ', optionsStart)].filter((i) => i >= 0));
+  const options = text.slice(optionsStart, optionsEnd);
   const documented = new Set([...options.matchAll(/^\|\s*`([^`]+)`/gm)].map((m) => m[1]));
   const all = [...new Set([...paths(defaults as Record<string, unknown>).filter((p) => p !== 'type'), ...OPTIONAL[card]])];
 
@@ -459,7 +465,7 @@ describe('docs editor sections (0.7)', () => {
 
 describe('docs media', () => {
   it('has a light and a dark still for every scene of the media pipeline, and the animations', () => {
-    expect(SCENES).toEqual(['light', 'cover', 'fan', 'media', 'sensor', 'device', 'tile', 'tile-compact', 'lock', 'alarm', 'badge', 'badge-header', 'tile-number-select', 'tile-number', 'tile-select', 'room', 'person', 'chips', 'heading', 'entity', 'vacuum', 'mower', 'valve', 'update', 'weather', 'camera', 'picture', 'todo', 'room-compact', 'climate-fan-modes']);
+    expect(SCENES).toEqual(['light', 'cover', 'fan', 'media', 'sensor', 'device', 'tile', 'tile-compact', 'lock', 'alarm', 'badge', 'badge-header', 'tile-number-select', 'tile-number', 'tile-select', 'room', 'person', 'chips', 'heading', 'entity', 'vacuum', 'mower', 'valve', 'update', 'weather', 'weather-sizes', 'camera', 'picture', 'todo', 'room-compact', 'climate-fan-modes']);
     for (const scene of SCENES as string[]) for (const theme of ['light', 'dark']) expect(media).toContain(`/media/${scene}-${theme}.png`);
     for (const name of Object.keys(ANIMATIONS)) {
       expect(media).toContain(`/media/${name}.webp`);

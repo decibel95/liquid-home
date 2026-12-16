@@ -271,6 +271,25 @@ export const roomStyles = css`
     border: 1px solid var(--lc-btn-edge);
     background: var(--lc-btn);
   }
+  /* Rows 1 (K-1 D): the alert is a 44 px button in the head row; under 130 px it takes the place of the 36 px lights slot. */
+  .calert {
+    flex: none;
+    color: var(--lc-fg);
+  }
+  .calert.slotalert {
+    margin-inline-start: -4px;
+  }
+  .none {
+    font-size: ${TILE.sub}px;
+    color: var(--lc-fg2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Only in a sections grid cell (HA's layout 'grid'): there the cell's rows give the tile its height. */
+  :host([compact][grid]) {
+    height: 100%;
+  }
   .cpill.glyph {
     width: ${TILE.step}px;
     padding: 0;

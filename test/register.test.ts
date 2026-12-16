@@ -234,7 +234,7 @@ describe('picker entries (plan 2.3, D-16)', () => {
     expect(stub(TAGS.alarm)).toMatchObject({ type: CARD_TYPES.alarm, entity: expect.stringMatching(/^alarm_control_panel\./) });
     // The 1.0 cards: a stub of their own type, with the first entity of their domain when there is one.
     for (const [key, domain] of [['person', 'person'], ['entity', ''], ['vacuum', 'vacuum'], ['mower', 'lawn_mower'], ['valve', 'valve'], ['update', 'update'], ['weather', 'weather'], ['camera', 'camera'], ['todo', 'todo']] as const) {
-      expect(stub(TAGS[key]), key).toMatchObject({ type: CARD_TYPES[key], entity: expect.stringMatching(new RegExp(`^${domain}`)), config_version: 1 });
+      expect(stub(TAGS[key]), key).toMatchObject({ type: CARD_TYPES[key], entity: expect.stringMatching(new RegExp(`^${domain}`)), config_version: key === 'weather' ? 2 : 1 });
     }
     expect(stub(TAGS.chips)).toMatchObject({ type: CARD_TYPES.chips, entities: expect.any(Array) });
     expect(stub(TAGS.heading)).toMatchObject({ type: CARD_TYPES.heading, title: expect.any(String) });

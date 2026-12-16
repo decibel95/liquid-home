@@ -12,7 +12,7 @@ type Cfg = Record<string, any>;
 
 const hass = (language = 'en') =>
   ({
-    states: { [VACUUM_ID]: vacuumIn('docked'), 'vacuum.nofan': vacuumIn('docked', { fan_speed_list: [] }, 'vacuum.nofan'), [MOWER_ID]: mowerIn('docked') },
+    states: { [VACUUM_ID]: vacuumIn('docked'), 'vacuum.nofan': vacuumIn('docked', { fan_speed_list: [] }, 'vacuum.nofan'), [MOWER_ID]: mowerIn('docked'), 'vacuum.protos': vacuumIn('docked', { fan_speed_list: ['constructor', '__proto__', 'Turbo'] }, 'vacuum.protos') },
     entities: {},
     devices: {},
     language,
@@ -121,6 +121,69 @@ describe('vacuum editor', () => {
     expect(fan.disabled).toBe(true);
     expect(fan.getAttribute('aria-checked')).toBe('false');
     expect(text(el.shadowRoot as unknown as Element)).toContain('This vacuum lists no fan speeds.');
+  });
+
+  it('lists the fan speeds with a label field each, the placeholder being the default label', async () => {
+    const { el } = await mount(TAGS.vacuumEditor, base);
+    await tab(el, 'Controls');
+    expect(text($$(el, '[role=group]')[0].querySelector('.lbl')!)).toBe('Fan speed labels');
+    const fields = $$(el, 'input[data-fan]') as HTMLInputElement[];
+    expect(fields.map((f) => f.dataset.fan)).toEqual(['Silent', 'Standard', 'Medium', 'Turbo']);
+    expect(fields.map((f) => f.placeholder)).toEqual(['Silent', 'Standard', 'Medium', 'Turbo']);
+    expect(fields.map((f) => f.value)).toEqual(['', '', '', '']);
+  });
+
+  it('a speed named constructor or __proto__ starts empty and is written as an own key', async () => {
+    const { el, last } = await mount(TAGS.vacuumEditor, { type: CARD_TYPES.vacuum, entity: 'vacuum.protos' });
+    await tab(el, 'Controls');
+    const field = (raw: string) => $$(el, 'input[data-fan]').find((f) => (f as HTMLInputElement).dataset.fan === raw) as HTMLInputElement;
+    expect($$(el, 'input[data-fan]').map((f) => (f as HTMLInputElement).value)).toEqual(['', '', '']);
+    field('constructor').value = 'Ctor';
+    field('constructor').dispatchEvent(new Event('change'));
+    await el.updateComplete;
+    field('__proto__').value = 'Proto';
+    field('__proto__').dispatchEvent(new Event('change'));
+    await el.updateComplete;
+    const labels = last().fan_labels;
+    expect(Object.keys(labels)).toEqual(['constructor', '__proto__']);
+    expect(Object.getPrototypeOf(labels)).toBe(Object.prototype);
+    expect(Object.values(labels)).toEqual(['Ctor', 'Proto']);
+    expect(field('__proto__').value).toBe('Proto');
+    field('__proto__').value = '';
+    field('__proto__').dispatchEvent(new Event('change'));
+    expect(Object.keys(last().fan_labels)).toEqual(['constructor']);
+  });
+
+  it('shows no label section for a vacuum without fan speeds', async () => {
+    const { el } = await mount(TAGS.vacuumEditor, { type: CARD_TYPES.vacuum, entity: 'vacuum.nofan' });
+    await tab(el, 'Controls');
+    expect($$(el, 'input[data-fan]')).toHaveLength(0);
+    expect(text(el.shadowRoot as unknown as Element)).not.toContain('Fan speed labels');
+  });
+
+  it('writes fan_labels: a label sets a key, a blank removes it, an empty map removes the option', async () => {
+    const { el, last } = await mount(TAGS.vacuumEditor, { ...base, fan_labels: { Medium: 'Mid' } });
+    await tab(el, 'Controls');
+    const field = (raw: string) => $$(el, 'input[data-fan]').find((f) => (f as HTMLInputElement).dataset.fan === raw) as HTMLInputElement;
+    expect(field('Medium').value).toBe('Mid');
+    field('Turbo').value = '  Boost ';
+    field('Turbo').dispatchEvent(new Event('change'));
+    expect(last()).toMatchObject({ fan_labels: { Medium: 'Mid', Turbo: 'Boost' } });
+    await el.updateComplete;
+    field('Medium').value = '';
+    field('Medium').dispatchEvent(new Event('change'));
+    expect(last().fan_labels).toEqual({ Turbo: 'Boost' });
+    await el.updateComplete;
+    field('Turbo').value = '';
+    field('Turbo').dispatchEvent(new Event('change'));
+    expect('fan_labels' in last()).toBe(false);
+  });
+
+  it('shows the Dutch default label as the placeholder', async () => {
+    const { el } = await mount(TAGS.vacuumEditor, base, 'nl');
+    await tab(el, 'Bediening');
+    const fields = $$(el, 'input[data-fan]') as HTMLInputElement[];
+    expect(fields.map((f) => f.placeholder)).toEqual(['Stil', 'Standaard', 'Gemiddeld', 'Turbo']);
   });
 
   it('keeps the controls when the entity changes to another vacuum', async () => {

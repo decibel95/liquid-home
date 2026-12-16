@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
-import { CARD_TYPES, CONFIG_VERSION } from '../src/const';
+import { CARD_TYPES, CONFIG_VERSION, configVersion } from '../src/const';
 import { migrateConfig } from '../src/migrate';
 
 // Every module below loads here at module level, not inside a test: a module graph evaluated during a test counts as
@@ -37,7 +37,7 @@ describe('migrateConfig', () => {
 
   it.each(Object.entries(CARD_TYPES))('stamps a %s config without config_version and changes nothing else', (_card, type) => {
     const raw = { type, entity: 'light.a', name: 'A' };
-    expect(migrateConfig(raw)).toEqual({ ...raw, config_version: 1 });
+    expect(migrateConfig(raw)).toEqual({ ...raw, config_version: configVersion(type) });
   });
 
   it('leaves a current config alone and does not mutate its input', () => {
@@ -57,7 +57,7 @@ describe('migrateConfig', () => {
 
   it.each(Object.entries(CARD_TYPES))('stamps a %s config silently: nothing logged, nothing thrown', (_card, type) => {
     const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => {}));
-    expect(migrateConfig({ type, entity: 'light.a' }).config_version).toBe(1);
+    expect(migrateConfig({ type, entity: 'light.a' }).config_version).toBe(configVersion(type));
     for (const spy of spies) {
       expect(spy).not.toHaveBeenCalled();
       spy.mockRestore();
@@ -71,14 +71,26 @@ describe('migrateConfig', () => {
     expect(raw).toEqual(copy);
   });
 
-  it.each(Object.entries(CARD_TYPES))('every %s step map starts at 0 and reaches CONFIG_VERSION', (card) => {
+  it.each(Object.entries(CARD_TYPES))('every %s step map starts at 0 and reaches its configVersion', (card, type) => {
     const STEPS = STEP_MAPS[card];
     let cfg: Record<string, unknown> = { type: 'x' };
-    for (let v = 0; v < CONFIG_VERSION; v++) {
+    for (let v = 0; v < configVersion(type); v++) {
       expect(typeof STEPS[v], `${card} step ${v}`).toBe('function');
       cfg = STEPS[v](cfg);
     }
-    expect(cfg.config_version).toBe(CONFIG_VERSION);
+    expect(cfg.config_version).toBe(configVersion(type));
+  });
+
+  it('upgrades a 1.0 weather config through migrateConfig to version 2', () => {
+    expect(migrateConfig({ type: CARD_TYPES.weather, entity: 'weather.home', view: 'hourly', precipitation_entity: 'sensor.rain', forecast_days: 0, config_version: 1 })).toEqual({
+      type: CARD_TYPES.weather,
+      entity: 'weather.home',
+      rain_entity: 'sensor.rain',
+      show_daily: false,
+      config_version: 2,
+    });
+    expect(migrateConfig({ type: CARD_TYPES.weather, entity: 'weather.home' })).toEqual({ type: CARD_TYPES.weather, entity: 'weather.home', config_version: 2 });
+    expect(migrateConfig({ type: CARD_TYPES.weather, entity: 'weather.home', config_version: 2, show_rain: false })).toEqual({ type: CARD_TYPES.weather, entity: 'weather.home', config_version: 2, show_rain: false });
   });
 
   it('stops when a step does not advance config_version', () => {

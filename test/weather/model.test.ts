@@ -11,6 +11,7 @@ import {
   FORECAST_TWICE_DAILY,
   forecastMissing,
   forecastPlan,
+  strictNumber,
   formatChance,
   formatTemp,
   isCondition,
@@ -133,29 +134,33 @@ describe('forecast types (WeatherEntityFeature 1, 2, 4)', () => {
     expect(featuresOf(undefined)).toBe(0);
   });
 
-  it('both: hourly and daily when offered', () => {
-    expect(forecastPlan(3, 'both', 6, 7)).toEqual({ hourlyWanted: true, dailyWanted: true, hourly: 'hourly', daily: 'daily' });
-    expect(planTypes(forecastPlan(3, 'both', 6, 7))).toEqual(['hourly', 'daily']);
+  it('both switches on: hourly and daily when offered', () => {
+    expect(forecastPlan(3, true, true)).toEqual({ hourlyWanted: true, dailyWanted: true, hourly: 'hourly', daily: 'daily' });
+    expect(planTypes(forecastPlan(3, true, true))).toEqual(['hourly', 'daily']);
   });
 
   it('daily falls back to twice_daily; daily wins when both are offered', () => {
-    expect(forecastPlan(4, 'daily', 6, 7)).toEqual({ hourlyWanted: false, dailyWanted: true, daily: 'twice_daily' });
-    expect(forecastPlan(5, 'daily', 6, 7).daily).toBe('daily');
-    expect(forecastPlan(7, 'both', 6, 7)).toEqual({ hourlyWanted: true, dailyWanted: true, hourly: 'hourly', daily: 'daily' });
+    expect(forecastPlan(4, false, true)).toEqual({ hourlyWanted: false, dailyWanted: true, daily: 'twice_daily' });
+    expect(forecastPlan(5, false, true).daily).toBe('daily');
+    expect(forecastPlan(7, true, true)).toEqual({ hourlyWanted: true, dailyWanted: true, hourly: 'hourly', daily: 'daily' });
   });
 
-  it('a view or a zero count leaves a type out', () => {
-    expect(forecastPlan(7, 'hourly', 6, 7)).toEqual({ hourlyWanted: true, dailyWanted: false, hourly: 'hourly' });
-    expect(forecastPlan(7, 'both', 0, 7)).toEqual({ hourlyWanted: false, dailyWanted: true, daily: 'daily' });
-    expect(forecastPlan(7, 'both', 6, 0)).toEqual({ hourlyWanted: true, dailyWanted: false, hourly: 'hourly' });
-    expect(planTypes(forecastPlan(7, 'both', 0, 0))).toEqual([]);
+  it('a switch that is off leaves its type out', () => {
+    expect(forecastPlan(7, true, false)).toEqual({ hourlyWanted: true, dailyWanted: false, hourly: 'hourly' });
+    expect(forecastPlan(7, false, true)).toEqual({ hourlyWanted: false, dailyWanted: true, daily: 'daily' });
+    expect(planTypes(forecastPlan(7, false, false))).toEqual([]);
   });
 
   it('an entity without the bit is wanted but unsupported', () => {
-    expect(forecastPlan(1, 'both', 6, 7)).toEqual({ hourlyWanted: true, dailyWanted: true, daily: 'daily' });
-    expect(forecastPlan(2, 'both', 6, 7)).toEqual({ hourlyWanted: true, dailyWanted: true, hourly: 'hourly' });
-    expect(forecastPlan(0, 'both', 6, 7)).toEqual({ hourlyWanted: true, dailyWanted: true });
-    expect(planTypes(forecastPlan(4, 'both', 6, 7))).toEqual(['twice_daily']);
+    expect(forecastPlan(1, true, true)).toEqual({ hourlyWanted: true, dailyWanted: true, daily: 'daily' });
+    expect(forecastPlan(2, true, true)).toEqual({ hourlyWanted: true, dailyWanted: true, hourly: 'hourly' });
+    expect(forecastPlan(0, true, true)).toEqual({ hourlyWanted: true, dailyWanted: true });
+    expect(planTypes(forecastPlan(4, true, true))).toEqual(['twice_daily']);
+  });
+
+  it('strictNumber: a finite number or a plain numeric string of 0 or more; anything else NaN', () => {
+    expect([strictNumber(3), strictNumber(-2.5), strictNumber(0), strictNumber('12'), strictNumber(' 1.5 '), strictNumber('0')]).toEqual([3, -2.5, 0, 12, 1.5, 0]);
+    for (const v of [Infinity, NaN, '-1', '1e3', '1.', '.5', '', ' ', 'x', '1 2', null, undefined, {}, true]) expect(strictNumber(v), String(v)).toBeNaN();
   });
 
   it('sectionStatus', () => {

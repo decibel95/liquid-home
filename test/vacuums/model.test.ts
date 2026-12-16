@@ -5,9 +5,12 @@ import {
   batteryCandidates,
   batteryLevel,
   currentFanSpeed,
+  fanKey,
+  fanLabel,
   fanSpeeds,
   hasFeature,
   isVacuumEntity,
+  prettyFan,
   robotSubParts,
   vacuumControls,
   vacuumKind,
@@ -233,5 +236,63 @@ describe('vacuum model: the battery lookup', () => {
     expect(level('  ')).toBeNull();
     expect(level('unknown')).toBeNull();
     expect(level('abc')).toBeNull();
+  });
+});
+
+describe('vacuum model: fan speed labels', () => {
+  const words: Record<string, string> = { 'vacuum.fanSpeeds.quiet': 'Rustig', 'vacuum.fanSpeeds.max_plus': 'Max+' };
+  const translate = (key: string) => words[key];
+
+  it('prettifies: underscores and hyphens become spaces, the first letter is a capital, the rest stays as given', () => {
+    expect(prettyFan('max_plus')).toBe('Max plus');
+    expect(prettyFan('super-quiet')).toBe('Super quiet');
+    expect(prettyFan('Turbo_PLUS')).toBe('Turbo PLUS');
+    expect(prettyFan('a__b--c')).toBe('A b c');
+    expect(prettyFan('_x_')).toBe('X');
+    expect(prettyFan('eco')).toBe('Eco');
+    expect(prettyFan('')).toBe('');
+  });
+
+  it('builds the translation key from the normalised value', () => {
+    expect(fanKey('Quiet')).toBe('vacuum.fanSpeeds.quiet');
+    expect(fanKey(' Max Plus ')).toBe('vacuum.fanSpeeds.max_plus');
+    expect(fanKey('max-plus')).toBe('vacuum.fanSpeeds.max_plus');
+    expect(fanKey('MAX__PLUS')).toBe('vacuum.fanSpeeds.max_plus');
+    expect(fanKey('Level 2')).toBe('vacuum.fanSpeeds.level_2');
+    expect(fanKey('Max+')).toBeNull();
+    expect(fanKey('a.b')).toBeNull();
+    expect(fanKey('')).toBeNull();
+  });
+
+  it('translates a common value, case-insensitively after normalising', () => {
+    expect(fanLabel('quiet', undefined, translate)).toBe('Rustig');
+    expect(fanLabel('Quiet', undefined, translate)).toBe('Rustig');
+    expect(fanLabel('QUIET', undefined, translate)).toBe('Rustig');
+    expect(fanLabel('Max-Plus', undefined, translate)).toBe('Max+');
+  });
+
+  it('prettifies a value without a translation, and without a translate function', () => {
+    expect(fanLabel('eco_boost', undefined, translate)).toBe('Eco boost');
+    expect(fanLabel('quiet')).toBe('Quiet');
+    expect(fanLabel('max_plus', {}, () => undefined)).toBe('Max plus');
+    expect(fanLabel('Max+', undefined, translate)).toBe('Max+');
+  });
+
+  it('lets fan_labels win over the translation and the prettifying, matched on the raw value', () => {
+    expect(fanLabel('quiet', { quiet: 'Night' }, translate)).toBe('Night');
+    expect(fanLabel('eco_boost', { eco_boost: 'Eco' }, translate)).toBe('Eco');
+    expect(fanLabel('Quiet', { quiet: 'Night' }, translate)).toBe('Rustig');
+  });
+
+  it('ignores a blank override and one that is only on the prototype', () => {
+    expect(fanLabel('quiet', { quiet: '  ' }, translate)).toBe('Rustig');
+    expect(fanLabel('quiet', { quiet: '' }, translate)).toBe('Rustig');
+    expect(fanLabel('constructor', {}, translate)).toBe('Constructor');
+    expect(fanLabel('toString', {})).toBe('ToString');
+  });
+
+  it('gives the raw value for a value that is only separators', () => {
+    expect(fanLabel('_', undefined, translate)).toBe('_');
+    expect(fanLabel('', undefined, translate)).toBe('');
   });
 });

@@ -61,6 +61,26 @@ export function rainSensor(id: string, now: number): HassEntity {
 }
 
 /**
+ * The rain sensors of the headline (1.1, no recipe): a total in mm over the window and an average rate in mm/h.
+ * `wet` is 2.4 mm over the hour at 2.4 mm/h (light rain), `heavy` 8 mm at 8 mm/h, `dry` is 0 and 0.
+ */
+export function rainHeadlineSensors(prefix: string): HassEntity[] {
+  const sensor = (id: string, name: string, state: string, unit: string, deviceClass: string): HassEntity => ({
+    entity_id: `sensor.${prefix}_${id}`,
+    state,
+    attributes: { friendly_name: name, unit_of_measurement: unit, device_class: deviceClass },
+  });
+  return [
+    sensor('rain_total', 'Rain total', '2.4', 'mm', 'precipitation'),
+    sensor('rain_rate', 'Rain rate', '2.4', 'mm/h', 'precipitation_intensity'),
+    sensor('rain_heavy_total', 'Rain total heavy', '8', 'mm', 'precipitation'),
+    sensor('rain_heavy_rate', 'Rain rate heavy', '8', 'mm/h', 'precipitation_intensity'),
+    sensor('rain_dry_total', 'Rain total dry', '0', 'mm', 'precipitation'),
+    sensor('rain_dry_rate', 'Rain rate dry', '0', 'mm/h', 'precipitation_intensity'),
+  ];
+}
+
+/**
  * A fake `hass.connection`: each `weather/subscribe_forecast` answers after 150 ms with the hourly or daily fixture
  * from now, as HA's first event; the entity `weather.lh_fixture_noforecast` answers `forecast: null`. Every
  * subscribe and unsubscribe is written to the harness log. Nothing talks to HA.
@@ -96,11 +116,14 @@ export const weather = (id: string, name: string, state: string, extra: Record<s
   attributes: { friendly_name: name, temperature: 7.2, apparent_temperature: 4, temperature_unit: '°C', supported_features: 3, ...extra },
 });
 
-/** The cells: the default card with rain, no clock with three days, a night sun, the forecast missing, unavailable. */
+/** The cells: the default card with the rain bars, the rain headline (light, heavy over 30 minutes, dry), no clock with three days, a night sun, the forecast missing, unavailable. */
 const CELLS: { name: string; config: Record<string, unknown> }[] = [
-  { name: 'default', config: { entity: 'weather.lh_fixture_weather', precipitation_entity: 'sensor.lh_fixture_rain' } },
+  { name: 'default', config: { entity: 'weather.lh_fixture_weather', rain_entity: 'sensor.lh_fixture_rain' } },
   { name: 'noclock', config: { entity: 'weather.lh_fixture_weather', show_clock: false, forecast_hours: 0, forecast_days: 3 } },
-  { name: 'night', config: { entity: 'weather.lh_fixture_night', sun_entity: 'sun.lh_fixture_night', forecast_hours: 12, view: 'hourly' } },
+  { name: 'night', config: { entity: 'weather.lh_fixture_night', sun_entity: 'sun.lh_fixture_night', forecast_hours: 12, show_daily: false } },
+  { name: 'rain-headline', config: { entity: 'weather.lh_fixture_weather', rain_entity: 'sensor.lh_fixture_rain_total', rain_rate_entity: 'sensor.lh_fixture_rain_rate' } },
+  { name: 'rain-heavy', config: { entity: 'weather.lh_fixture_weather', rain_entity: 'sensor.lh_fixture_rain_heavy_total', rain_rate_entity: 'sensor.lh_fixture_rain_heavy_rate', rain_window: 30 } },
+  { name: 'rain-dry', config: { entity: 'weather.lh_fixture_weather', rain_entity: 'sensor.lh_fixture_rain_dry_total', rain_rate_entity: 'sensor.lh_fixture_rain_dry_rate' } },
   { name: 'noforecast', config: { entity: 'weather.lh_fixture_noforecast' } },
   { name: 'unavailable', config: { entity: 'weather.lh_fixture_unavailable' } },
 ];
@@ -123,6 +146,7 @@ export const mount: SlotMount = (ctx) => {
       { entity_id: 'weather.lh_fixture_unavailable', state: 'unavailable', attributes: { friendly_name: 'Offline' } },
       { entity_id: 'sun.lh_fixture_night', state: 'below_horizon', attributes: { friendly_name: 'Sun', next_rising: new Date(now + 9 * HOUR).toISOString(), next_setting: new Date(now + 18 * HOUR).toISOString() } },
       rainSensor('sensor.lh_fixture_rain', now),
+      ...rainHeadlineSensors('lh_fixture'),
     ];
     return Object.fromEntries(list.map((s) => [s.entity_id, s]));
   };

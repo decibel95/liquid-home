@@ -28,6 +28,7 @@
   "compactOpenRoom": "Raum öffnen",
   "compactOn": "Lichter in {name} einschalten",
   "compactOff": "Lichter in {name} ausschalten",
+  "compactNoSensors": "Keine Sensoren",
   "editor": {
     "layout": "Layout",
     "layoutFull": "Vollständig",
@@ -35,6 +36,13 @@
     "layoutHint": "Kompakt: eine Kachel für die Hausübersicht.",
     "navigationPath": "Tippen öffnet",
     "navigationPathLabel": "Navigationspfad",
-    "navigationPathHint": "Ein Pfad wie /lovelace/wohnzimmer. Leer: Tippen öffnet das erste Gerät."
+    "navigationPathHint": "Ein Pfad wie /lovelace/wohnzimmer. Leer: Tippen öffnet das erste Gerät.",
+    "addArea": "Weiteren Bereich hinzufügen",
+    "areaN": "Bereich {n}",
+    "removeArea": "{name} entfernen",
+    "temperatureEntity": "Temperatursensor",
+    "humidityEntity": "Feuchtigkeitssensor",
+    "sensorEntityHint": "Optional. Ersetzt den Mittelwert der Sensoren des Bereichs in der Zeile unter dem Titel.",
+    "showSensorLine": "Temperatur und Luftfeuchtigkeit anzeigen"
   }
 }

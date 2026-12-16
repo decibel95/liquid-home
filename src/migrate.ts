@@ -1,4 +1,4 @@
-import { CONFIG_VERSION, CARD_TYPES } from './const';
+import { configVersion, CARD_TYPES } from './const';
 import { dropCode, type RawConfig } from './config';
 import { STEPS as LIGHT_STEPS } from './cards/light/migrate';
 import { STEPS as TILE_STEPS } from './cards/tile/migrate';
@@ -65,14 +65,16 @@ const BY_TYPE: Record<string, StepMap> = {
 const STAMP: StepMap = { 0: (c) => ({ ...c, config_version: 1 }) };
 
 /**
- * Upgrade a raw config to CONFIG_VERSION by the card's own steps. First the shared normaliser drops a `code` key from
+ * Upgrade a raw config to its card's version (configVersion: the weather card 2, every other card CONFIG_VERSION) by
+ * the card's own steps. First the shared normaliser drops a `code` key from
  * every card (plan 2.15: no option holds a code), so no card ever keeps or passes one on.
  */
 export function migrateConfig(raw: RawConfig): RawConfig {
   let cfg: RawConfig = dropCode({ ...raw });
   const steps = BY_TYPE[String(cfg.type)] ?? STAMP;
   let version = typeof cfg.config_version === 'number' ? cfg.config_version : 0;
-  while (version < CONFIG_VERSION) {
+  const target = configVersion(cfg.type);
+  while (version < target) {
     const step = steps[version];
     if (!step) break;
     cfg = step(cfg);

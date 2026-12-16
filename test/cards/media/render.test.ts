@@ -561,10 +561,10 @@ describe('aria (plan 2.11)', () => {
     expect(vol(mid).getAttribute('aria-orientation')).toBe('vertical');
     const muted = await h.mount('muted');
     expect(vol(muted).getAttribute('aria-valuetext')).toBe('Muted, 35%');
-    // The percent is the core text in every language, muted or not (de: "35 %"; "Muted" is translated by H8).
+    // The percent follows HA's blank rule, muted or not (de: "35 %"; "Muted" is translated by H8).
     const de = fakeHass({ language: 'de' });
-    expect(vol(await de.mount('muted')).getAttribute('aria-valuetext')).toBe('Stumm, 35 %');
-    expect(vol(await de.mount('volume_mid')).getAttribute('aria-valuetext')).toBe('35 %');
+    expect(vol(await de.mount('muted')).getAttribute('aria-valuetext')).toBe('Stumm, 35\u00A0%');
+    expect(vol(await de.mount('volume_mid')).getAttribute('aria-valuetext')).toBe('35\u00A0%');
     const zero = {
       ...h.states[mediaIds.volume_mid],
       attributes: {

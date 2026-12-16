@@ -5,10 +5,27 @@
     "loading": "Laden",
     "entityNotFound": "Entiteit niet gevonden: {entity}"
   },
-  "sub": "{word}, batterij {battery}%",
-  "subCompact": "{word}, {battery}%",
+  "sub": "{word}, batterij {battery}",
+  "subCompact": "{word}, {battery}",
   "fan": "Ventilator",
   "fanSpeed": "Ventilatorsnelheid",
+  "fanSpeeds": {
+    "quiet": "Rustig",
+    "silent": "Stil",
+    "standard": "Standaard",
+    "balanced": "Gebalanceerd",
+    "medium": "Gemiddeld",
+    "turbo": "Turbo",
+    "max": "Max",
+    "strong": "Sterk",
+    "gentle": "Zacht",
+    "auto": "Automatisch",
+    "off": "Uit",
+    "low": "Laag",
+    "high": "Hoog",
+    "max_plus": "Max+",
+    "mop": "Dweilen"
+  },
   "aria": {
     "start": "{name} starten",
     "pause": "{name} pauzeren",
@@ -29,6 +46,8 @@
     "batteryHint": "Toont \"batterij 80%\" achter de status. Verborgen als er geen batterijsensor is.",
     "batteryEntity": "Batterijsensor",
     "batteryEntityPlaceholder": "Gevonden op het apparaat",
-    "batteryEntityHint": "Optioneel. Leeg gebruikt de batterijsensor van het apparaat van de stofzuiger."
+    "batteryEntityHint": "Optioneel. Leeg gebruikt de batterijsensor van het apparaat van de stofzuiger.",
+    "fanLabels": "Namen van ventilatorsnelheden",
+    "fanLabelsHint": "Geef een ventilatorsnelheid op de kaart een andere naam. Laat een veld leeg voor de standaardnaam. De stofzuiger krijgt nog steeds de oorspronkelijke waarde."
   }
 }

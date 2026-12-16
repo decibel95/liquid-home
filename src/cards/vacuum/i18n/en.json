@@ -5,10 +5,27 @@
     "loading": "Loading",
     "entityNotFound": "Entity not found: {entity}"
   },
-  "sub": "{word}, battery {battery}%",
-  "subCompact": "{word}, {battery}%",
+  "sub": "{word}, battery {battery}",
+  "subCompact": "{word}, {battery}",
   "fan": "Fan",
   "fanSpeed": "Fan speed",
+  "fanSpeeds": {
+    "quiet": "Quiet",
+    "silent": "Silent",
+    "standard": "Standard",
+    "balanced": "Balanced",
+    "medium": "Medium",
+    "turbo": "Turbo",
+    "max": "Max",
+    "strong": "Strong",
+    "gentle": "Gentle",
+    "auto": "Auto",
+    "off": "Off",
+    "low": "Low",
+    "high": "High",
+    "max_plus": "Max+",
+    "mop": "Mop"
+  },
   "aria": {
     "start": "Start {name}",
     "pause": "Pause {name}",
@@ -29,6 +46,8 @@
     "batteryHint": "Shows \"battery 80%\" after the state. Hidden when no battery sensor is found.",
     "batteryEntity": "Battery sensor",
     "batteryEntityPlaceholder": "Found on the device",
-    "batteryEntityHint": "Optional. Empty uses the battery sensor of the vacuum's device."
+    "batteryEntityHint": "Optional. Empty uses the battery sensor of the vacuum's device.",
+    "fanLabels": "Fan speed labels",
+    "fanLabelsHint": "Rename a fan speed on the card. Leave a field empty to keep the default name. The vacuum still receives the original value."
   }
 }

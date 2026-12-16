@@ -66,7 +66,7 @@ describe('dial: only the controls the entity supports', () => {
     const c = await dial(HP);
     const svg = $(c, 'svg.dial')!;
     expect(svg.getAttribute('role')).toBe('slider');
-    expect([svg.getAttribute('aria-valuemin'), svg.getAttribute('aria-valuemax'), svg.getAttribute('aria-valuetext')]).toEqual(['7', '35', '20.0 °C']);
+    expect([svg.getAttribute('aria-valuemin'), svg.getAttribute('aria-valuemax'), svg.getAttribute('aria-valuetext')]).toEqual(['7', '35', '20.0\u00A0°C']);
     expect($$(c, 'circle[data-knob]')).toHaveLength(0);
     expect(fanLabels(c)).toBe(0);
     expect($(c, '.chips')).toBeNull();
@@ -85,7 +85,7 @@ describe('dial: only the controls the entity supports', () => {
     expect(modes(c)).toEqual(['Off', 'Heat', 'Cool', 'Auto', 'Dry', 'Fan']);
     expect($$(c, 'circle[data-knob]')).toHaveLength(0);
     // Only the humidity: no outdoor temperature, energy or cloud calls on a non-Daikin unit.
-    expect($$(c, '.info > div').map(text)).toEqual(['54 % Humidity']);
+    expect($$(c, '.info > div').map(text)).toEqual(['54% Humidity']);
     expect(text($(c, '.sub'))).toBe('Cooling to 21.0°');
     // Target humidity (67.4) and the humidity step are not controls of the dial.
     expect(text($(c, 'section.lc'))).not.toContain('67.4');
@@ -97,7 +97,7 @@ describe('dial: only the controls the entity supports', () => {
     expect(svg.getAttribute('role')).toBe('group');
     const [low, high] = $$(c, 'circle[data-knob]');
     expect([low.getAttribute('data-knob'), high.getAttribute('data-knob')]).toEqual(['low', 'high']);
-    expect([low.getAttribute('aria-valuetext'), high.getAttribute('aria-valuetext')]).toEqual(['21.0 °C', '24.0 °C']);
+    expect([low.getAttribute('aria-valuetext'), high.getAttribute('aria-valuetext')]).toEqual(['21.0\u00A0°C', '24.0\u00A0°C']);
     expect([low.getAttribute('aria-valuemin'), low.getAttribute('aria-valuemax')]).toEqual(['7', '24']);
     expect([high.getAttribute('aria-valuemin'), high.getAttribute('aria-valuemax')]).toEqual(['21', '35']);
     expect(fanLabels(c)).toBe(5);
@@ -111,12 +111,12 @@ describe('dial: only the controls the entity supports', () => {
   it('Fahrenheit: whole-degree limits and values, and the range knobs in F', async () => {
     const hp = await dial(HP, '°F');
     const svg = $(hp, 'svg.dial')!;
-    expect([svg.getAttribute('aria-valuemin'), svg.getAttribute('aria-valuemax'), svg.getAttribute('aria-valuetext')]).toEqual(['45', '95', '68 °F']);
+    expect([svg.getAttribute('aria-valuemin'), svg.getAttribute('aria-valuemax'), svg.getAttribute('aria-valuetext')]).toEqual(['45', '95', '68\u00A0°F']);
     expect(text($(hp, '.sub'))).toBe('Heating to 68°');
 
     const ec = await dial(EC, '°F');
     const [low, high] = $$(ec, 'circle[data-knob]');
-    expect([low.getAttribute('aria-valuetext'), high.getAttribute('aria-valuetext')]).toEqual(['70 °F', '75 °F']);
+    expect([low.getAttribute('aria-valuetext'), high.getAttribute('aria-valuetext')]).toEqual(['70\u00A0°F', '75\u00A0°F']);
     expect([low.getAttribute('aria-valuemin'), high.getAttribute('aria-valuemax')]).toEqual(['45', '95']);
     expect(text($(ec, '.sub'))).toBe('Auto 70 to 75°');
   });
@@ -158,15 +158,15 @@ describe('tile', () => {
   it('Ecobee: a range button instead of steppers, the mode word without an hvac_action', async () => {
     const ec = await tile(EC);
     expect(steps(ec)).toHaveLength(0);
-    expect(text($(ec, 'button.range'))).toBe('21.0–24.0°');
-    expect($(ec, 'button.range')!.getAttribute('aria-label')).toBe('Target range 21.0 to 24.0 °C, open controls');
+    expect(text($(ec, 'button.range'))).toBe('21.0\u201324.0°');
+    expect($(ec, 'button.range')!.getAttribute('aria-label')).toBe('Target range 21.0 to 24.0\u00A0°C, open controls');
     expect(text($(ec, '.sub'))).toBe('Auto, 23.0° inside');
   });
 
   it('Fahrenheit values and no decimals on the target', async () => {
     expect(text($(await tile(HP, '°F'), '.target'))).toBe('68°');
-    expect(text($(await tile(EC, '°F'), 'button.range'))).toBe('70–75°');
-    expect($(await tile(EC, '°F'), 'button.range')!.getAttribute('aria-label')).toBe('Target range 70 to 75 °F, open controls');
+    expect(text($(await tile(EC, '°F'), 'button.range'))).toBe('70\u201375°');
+    expect($(await tile(EC, '°F'), 'button.range')!.getAttribute('aria-label')).toBe('Target range 70 to 75\u00A0°F, open controls');
   });
 
   it('the stepper stops at the converted Celsius limits of the HeatPump', async () => {
@@ -232,7 +232,7 @@ describe('cluster', () => {
     expect(hp.querySelector('path.fan-dim')!.getAttribute('display')).toBe('none');
     expect(hp.querySelector('path.fan-lit')!.getAttribute('display')).toBe('none');
     expect(hp.querySelector('circle.knob')!.getAttribute('display')).not.toBe('none');
-    expect(hp.getAttribute('aria-label')).toBe('HeatPump, Heating, target 20.0 °C, inside 25.0 °C');
+    expect(hp.getAttribute('aria-label')).toBe('HeatPump, Heating, target 20.0\u00A0°C, inside 25.0\u00A0°C');
 
     const hv = room(c, 'Hvac');
     expect([text(hv.querySelector('.tline')), text(hv.querySelector('.foot'))]).toEqual(['21.0°', 'Cooling, fan on high']);
@@ -240,7 +240,7 @@ describe('cluster', () => {
 
     const ec = room(c, 'Ecobee');
     expect([text(ec.querySelector('.tline')), text(ec.querySelector('.foot'))]).toEqual(['21.0–24.0°', 'Auto, fan auto low']);
-    expect(ec.getAttribute('aria-label')).toBe('Ecobee, Auto, target 21.0 to 24.0 °C, inside 23.0 °C');
+    expect(ec.getAttribute('aria-label')).toBe('Ecobee, Auto, target 21.0 to 24.0\u00A0°C, inside 23.0\u00A0°C');
     // A range has two ends and no single knob.
     expect(ec.querySelector('circle.knob')!.getAttribute('display')).toBe('none');
   });
@@ -266,7 +266,7 @@ describe('cluster', () => {
     const c = await cluster({}, '°F');
     expect(text(room(c, 'HeatPump').querySelector('.tline'))).toBe('68°');
     expect(text(room(c, 'Ecobee').querySelector('.tline'))).toBe('70–75°');
-    expect(room(c, 'Ecobee').getAttribute('aria-label')).toBe('Ecobee, Auto, target 70 to 75 °F, inside 73.0 °F');
+    expect(room(c, 'Ecobee').getAttribute('aria-label')).toBe('Ecobee, Auto, target 70 to 75\u00A0°F, inside 73.0\u00A0°F');
   });
 
   it('shows no Daikin figures even when Daikin units are in the same install', async () => {
@@ -293,7 +293,7 @@ describe('Dutch and German with the Ecobee, in Fahrenheit and Celsius', () => {
       const c = await mount('liquid-climate-card', { entity: EC }, hass);
       const [low, high] = $$(c, 'circle[data-knob]');
       expect([low.getAttribute('aria-label'), high.getAttribute('aria-label')]).toEqual([L['dial.knobLow'], L['dial.knobHigh']]);
-      expect([low.getAttribute('aria-valuetext'), high.getAttribute('aria-valuetext')]).toEqual(['70 °F', '75 °F']);
+      expect([low.getAttribute('aria-valuetext'), high.getAttribute('aria-valuetext')]).toEqual(['70\u00A0°F', '75\u00A0°F']);
       expect($$(c, '.chips .k').map(text)).toEqual([L['dial.vertical'], L['dial.preset']]);
       expect($(c, '.chips button:last-child')!.getAttribute('aria-label')).toBe(L['dial.ariaPreset'].replace('{value}', L['option.home']));
       expect(text($(c, '.sub'))).toBe(L['dial.subRange'].replace('{verb}', L['modeVerb.heat_cool']).replace('{range}', `${range('70', '75')}°`));
@@ -305,14 +305,14 @@ describe('Dutch and German with the Ecobee, in Fahrenheit and Celsius', () => {
       const { hass } = ec(lang, '°C');
       const c = await mount('liquid-climate-card', { entity: EC }, hass);
       const [low, high] = $$(c, 'circle[data-knob]');
-      expect([low.getAttribute('aria-valuetext'), high.getAttribute('aria-valuetext')]).toEqual(['21,0 °C', '24,0 °C']);
+      expect([low.getAttribute('aria-valuetext'), high.getAttribute('aria-valuetext')]).toEqual(['21,0\u00A0°C', '24,0\u00A0°C']);
     });
 
     it('tile: range in F, the subline in the language', async () => {
       const { hass } = ec(lang, '°F');
       const t = await mount('liquid-climate-tile', { entity: EC }, hass);
-      expect(text($(t, 'button.range'))).toBe('70–75°');
-      expect($(t, 'button.range')!.getAttribute('aria-label')).toBe(L['tile.rangeAria'].replace('{range}', range('70', '75')).replace('{unit}', '°F'));
+      expect(text($(t, 'button.range'))).toBe('70\u201375°');
+      expect($(t, 'button.range')!.getAttribute('aria-label')).toBe(L['tile.rangeAria'].replace('{range}', `${range('70', '75')}\u00A0°F`));
       expect(text($(t, '.sub'))).toBe(L['tile.insideSub'].replace('{word}', L['modeVerb.heat_cool']).replace('{temp}', '73,0°'));
       expect($(t, 'button.power')!.getAttribute('aria-label')).toBe(L['tile.power'].replace('{name}', 'Ecobee'));
     });
@@ -334,7 +334,7 @@ describe('Dutch and German with the Ecobee, in Fahrenheit and Celsius', () => {
       expect(room.getAttribute('aria-label')).toContain('°F');
       expect(room.getAttribute('aria-label')).not.toContain('°C');
       expect(text($(c, '.strip button.range'))).toBe('70–75°');
-      expect($(c, '.strip button.range')!.getAttribute('aria-label')).toBe(L['cluster.rangeAria'].replace('{range}', range('70', '75')).replace('{unit}', '°F'));
+      expect($(c, '.strip button.range')!.getAttribute('aria-label')).toBe(L['cluster.rangeAria'].replace('{range}', `${range('70', '75')}\u00A0°F`));
     });
   });
 });

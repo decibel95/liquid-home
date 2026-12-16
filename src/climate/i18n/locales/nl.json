@@ -17,7 +17,7 @@
     "stepUp": "Doeltemperatuur verhogen",
     "target": "Doel",
     "batteryLow": "Batterij laag",
-    "batteryLowValue": "Batterij laag, {value}%",
+    "batteryLowValue": "Batterij laag, {value}",
     "stepDownHumidity": "Doelvochtigheid verlagen",
     "stepUpHumidity": "Doelvochtigheid verhogen"
   },

@@ -3,6 +3,33 @@
 All notable changes to Liquid Home. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 <!-- #region entries -->
+## 1.1.0
+
+### Added
+- **Room card, several areas in one room** ([room card](https://decibel95.github.io/liquid-home/cards/room#room-areas)): `area` also takes a list, for an open space such as a living room, kitchen and dining room. The entities, the mean temperature and humidity, and the alerts then cover every listed area. Without `title` the room is named after the first area. A single area works as before.
+- **Room card, your own temperature and humidity sensor** ([room card](https://decibel95.github.io/liquid-home/cards/room#room-sensor-entities)): `temperature_entity` and `humidity_entity` show that sensor instead of the mean of the area. They also work in a room with an entity list, which now gets a temperature and humidity line too.
+- **Vacuum card, readable fan speeds** ([vacuum card](https://decibel95.github.io/liquid-home/cards/vacuum#vacuum-fan-labels)): fan speeds such as `extra_quiet` show as "Extra quiet", and common ones (quiet, standard, turbo, max and more) are translated. `fan_labels` sets your own name per speed, also in the visual editor.
+- **Weather card, scalable** ([width](https://decibel95.github.io/liquid-home/cards/weather#weather-width), [fixed height](https://decibel95.github.io/liquid-home/cards/weather#weather-fixed-height)): the card adapts to its width and never cuts off the condition line. `show_current`, `show_rain`, `show_hourly` and `show_daily` switch the parts on and off, `forecast_hours` takes 1 to 12 hours and `forecast_days` 1 to 10 days. In a card with a fixed height the days drop first, then the hours, then the rain.
+- **Weather card, rain without a recipe** ([rain](https://decibel95.github.io/liquid-home/cards/weather#weather-rain), [Buienradar](https://decibel95.github.io/liquid-home/cards/weather#weather-buienradar)): `rain_entity` is a sensor with the total over the window or with a 5 minute `forecast` attribute, `rain_rate_entity` adds the rate and `rain_window` (5 to 120 minutes) sets the window. The card says light, moderate or heavy, or dry, draws a thin meter, and draws bars when the sensor has a forecast attribute. The old rain recipe still works ([legacy](https://decibel95.github.io/liquid-home/cards/weather#weather-legacy)).
+- **Room card, compact tile fills its grid cell** ([compact layout](https://decibel95.github.io/liquid-home/cards/room#room-compact)): on a sections dashboard the compact room grows with the grid cell it is in and shows an alert in its first row. Inside a stack card it keeps its natural height.
+
+### Fixed
+- **Weather card**: the condition next to the clock was cut off.
+
+### Changed
+- **Update card**: the Install chip only shows for update entities that can install. Without it, and without release notes or skip, the second row is left out.
+- **Percent and units**: every card now puts the space between a value and its unit the way Home Assistant does in your language ("18%" in English and Dutch, "18 %" in German and French), so chips, headings and the other cards match.
+
+### Docs
+- **Theming**: the Liquid Mist section explains where the Liquid Inter font comes from and which font a dashboard without a Liquid card bundle gets.
+- **Vacuum card**: Pause shows while cleaning when the robot supports pausing, otherwise Stop.
+
+### Upgrade notes
+- On a sections dashboard, compact room tiles without figures grow from 56 to 120 px high. Set the rows to 1 in the layout settings to keep 56 px. A saved `rows` of 3 or more now counts as 2.
+- The weather card config moves to version 2 on its own ([from 1.0](https://decibel95.github.io/liquid-home/cards/weather#weather-migration)): `view` is replaced by the `show_*` switches and `precipitation_entity` becomes `rain_entity`.
+- On a sections dashboard, a weather card that showed only the hourly strip or only the current weather now starts at 6 columns wide, not 12 (it can go down to 3 columns when the clock, rain, hours and days are all off). Resize it in the layout settings if you want it wider.
+- A weather card in YAML without `config_version` counts as a 1.0 config, so `forecast_hours: 0` or `forecast_days: 0` still hides that part.
+
 ## 1.0.0
 
 ### Added

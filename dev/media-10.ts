@@ -15,10 +15,10 @@ import type { TodoItem } from '../src/todos/model';
 import { englishFixture } from '../src/climate/demo/english';
 import { makeHass, mergeFixtures } from '../src/climate/demo/fixtures';
 import type { HomeAssistant as ClimateHass } from '../src/climate/types';
-import { daily, hourly, rainSensor, weather } from './slots/weather';
+import { daily, hourly, rainHeadlineSensors, rainSensor, weather } from './slots/weather';
 
 /** The scenes that freeze the clock at NOW10 (a Tuesday afternoon), so the clock, the times and the forecast are the same in every run. */
-export const SCENES_10 = new Set(['person', 'chips', 'heading', 'entity', 'vacuum', 'mower', 'valve', 'update', 'weather', 'camera', 'picture', 'todo', 'room-compact', 'climate-fan-modes', 'new-cards']);
+export const SCENES_10 = new Set(['person', 'chips', 'heading', 'entity', 'vacuum', 'mower', 'valve', 'update', 'weather', 'weather-sizes', 'camera', 'picture', 'todo', 'room-compact', 'climate-fan-modes', 'new-cards']);
 /** Local time, so the clock reads 14:32 in every time zone. */
 export const NOW10 = new Date(2026, 11, 15, 14, 32, 5).getTime();
 const HOUR = 3600000;
@@ -132,6 +132,7 @@ function world(): World {
   put(weather('weather.lh_fixture_cabin', 'Cabin', 'partlycloudy', { temperature: 3.1, apparent_temperature: undefined }));
   put(ent('sun.lh_fixture_night', 'below_horizon', { friendly_name: 'Sun', next_rising: iso(9 * HOUR), next_setting: iso(18 * HOUR) }));
   put(rainSensor('sensor.lh_fixture_rain', NOW10));
+  for (const sensor of rainHeadlineSensors('lh_fixture')) put(sensor);
 
   // Camera and picture.
   put(cameraEntity('camera.lh_fixture_door', 'streaming', { features: STREAM, picture: DOOR_SCENE, name: 'Front Door' }));

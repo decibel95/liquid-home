@@ -2,7 +2,7 @@
   "ariaTile": "{name} Klima",
   "power": "Ein/Aus, {name}",
   "insideSub": "{word}, innen {temp}",
-  "rangeAria": "Zielbereich {range} {unit}, Steuerung öffnen",
+  "rangeAria": "Zielbereich {range}, Steuerung öffnen",
   "currentSub": "{word}, jetzt {temp}",
   "ariaWaterHeater": "{name} Warmwasserbereiter",
   "ariaHumidifier": "{name} Luftbefeuchter",

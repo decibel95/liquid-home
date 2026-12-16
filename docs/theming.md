@@ -106,3 +106,11 @@ To install it:
 1. Open HACS and search for **Liquid Mist** under Themes, then download it.
 2. If it does not show up in the search yet, add `https://github.com/decibel95/liquid-mist` as a custom repository: open the menu (three dots), choose Custom repositories, enter the URL and pick the type Theme. Then download it.
 3. Set the theme in your profile (your name at the bottom of the sidebar, Theme).
+
+### The font {#theming-mist-font}
+
+Liquid Mist sets the Home Assistant text to the font stack `'Liquid Inter', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`. The theme itself does not ship a font file: `Liquid Inter` is the Inter font that the Liquid cards carry, and the browser only knows it once a Liquid card bundle (such as Liquid Home) has loaded on the page. Home Assistant loads that bundle as a dashboard resource, together with a dashboard.
+
+- With Liquid Home installed, every dashboard and the rest of Home Assistant (once a dashboard has been opened in that browser tab) use Liquid Inter.
+- With Liquid Mist alone, without a Liquid card bundle, `Liquid Inter` does not exist. The browser then takes the next font in the stack: `Inter` when it is installed on the device, otherwise the system font (San Francisco on Apple devices, Segoe UI on Windows, Roboto on Android). The theme still works; only the letter shapes differ.
+- The same fallback applies to pages opened before any dashboard, for example a browser tab that starts on Settings.

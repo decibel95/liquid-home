@@ -69,9 +69,9 @@ describe('never "-0.0" (CS-F3)', () => {
   it('the line value and the readout round -0.04 to 0.0, with and without HA formatting', () => {
     const x = numeric('-0.04', 1);
     const plain = hassOf([x]);
-    expect(lineValueText(plain, x.stateObj, -0.04, 1)).toBe('0.0 °C');
-    expect(lineValueText(plain, x.stateObj, 0.03, 1)).toBe('0.0 °C');
-    expect(lineValueText(plain, x.stateObj, -0.06, 1)).toBe('-0.1 °C');
+    expect(lineValueText(plain, x.stateObj, -0.04, 1)).toBe('0.0\u00A0°C');
+    expect(lineValueText(plain, x.stateObj, 0.03, 1)).toBe('0.0\u00A0°C');
+    expect(lineValueText(plain, x.stateObj, -0.06, 1)).toBe('-0.1\u00A0°C');
     expect(valueParts(plain, x.stateObj)).toEqual({ value: '0.0', unit: '°C' });
     const own = { ...plain, formatEntityState: (s: { state: string }, state?: string) => `${state ?? s.state} °C` } as SensorHass;
     expect(lineValueText(own, x.stateObj, -0.04, 1)).toBe('0.0 °C');
@@ -82,7 +82,7 @@ describe('never "-0.0" (CS-F3)', () => {
     const x = numeric('-0.04', 1);
     const he = hassOf([x], { language: 'he', locale: { language: 'he' } });
     const shown = lineValueText(he, x.stateObj, -0.04, 1);
-    expect(shown).toMatch(/^[\u200e\u200f]*0\.0 °C$/);
+    expect(shown).toMatch(/^[\u200e\u200f]*0\.0\u00A0°C$/);
     expect(valueParts(he, x.stateObj).value).toMatch(/^[\u200e\u200f]*0\.0$/);
     expect(lineValueText(he, x.stateObj, -0.5, 1)).toContain('-0.5');
   });

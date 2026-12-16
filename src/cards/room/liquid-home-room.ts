@@ -29,12 +29,13 @@ import { defaultConfig as fanDefaults } from '../fan/config';
 import { defaultConfig as mediaDefaults } from '../media/config';
 import { closeLightSheet, lightSheet, openEntitySheet, openLightSheet, reconfigureLightSheet, type EntitySheetConfig, type LightSheetOptions } from '../sheet/open';
 import { actionHost } from '../tile/host';
-import { DEFAULT_DOMAINS, normalizeConfig, roomEntries, type RoomConfig } from './config';
+import { DEFAULT_DOMAINS, normalizeConfig, roomAreas, roomEntries, sensorOverride, type RoomConfig } from './config';
 import { domainOf, entryError, firstAreaWithLights, isClimateRoomDomain, isLight, needsSetup, roomMembers, roomTitle, type RoomMember } from './members';
 import {
   climateMemberView,
   compactGlyph,
   compactHalf,
+  compactRows,
   compactView,
   coverMemberView,
   fanMemberView,
@@ -44,13 +45,15 @@ import {
   roomSummary,
   showsPower,
   type CompactAlert,
+  type CompactRows,
   type CoverMemberView,
   type FanMemberView,
   type MediaMemberView,
   type MemberView,
   type RoomView,
 } from './model';
-import { roomAlerts, roomAttention, roomAttentionIds, roomSensorIds, roomSensorLine, type AlertChip, type AttentionChip } from './sensors';
+import { withUnit } from '../../sensors/format';
+import { roomAlerts, roomAttention, roomAttentionIds, roomSensorIds, roomSensorLine, type AlertChip, type AttentionChip, type SensorOverrides } from './sensors';
 import { roomStyles } from './styles';
 import { brightnessPatch, groupMembers, LIGHT_ERROR_KEY, lightWriters, neutralColour, stepLevel, type LightWriter } from '../../lights';
 import { coverMode, coverWriters, rowActions, rowHidden, stepState as coverStepState, type CoverAction, type CoverWriter } from '../../covers';
@@ -111,6 +114,59 @@ export class LiquidHomeRoom extends LitElement {
   /** The measured card width (compact layout: the half width variant below COMPACT_HALF_BELOW). */
   @state() private _width = 0;
   private _resize?: ResizeObserver;
+  /**
+   * HA's card layout. The sections grid sets 'grid' on each card of a grid cell (frontend
+   * src/panels/lovelace/sections/hui-grid-section.ts `card.layout = "grid"`, passed on by hui-card.ts
+   * `this._element.layout = this.layout`); a card inside a stack or grid card gets none (hui-stack-card.ts makes its
+   * hui-card children without a layout). Only in a grid cell does the compact tile read its rows from its height: in a
+   * stack a taller neighbour stretches the host, and that is no row setting.
+   */
+  @property({ attribute: false }) layout?: string;
+  /** The rows of the grid cell the compact tile fills (K-1 D), read from the measured card height by `_probe`. */
+  @state() private _rows: CompactRows = 'auto';
+  /** The measured card height (px) at the last resize, to see a change of the cell (the layout editor's rows). */
+  private _hostHeight = 0;
+  /** The height the compact tile has by itself, set by the last render. */
+  private _natural = 0;
+  /** The natural height the rows were last read at; a change of it reads them again. */
+  private _seen = -1;
+  private _probing = false;
+  /**
+   * Read the rows of the grid cell (K-1 D): render the tile at its natural height for one pass, measure the card (it
+   * fills a fixed cell, `:host([compact])` has height 100%, and is as high as its tile at rows auto), then render for
+   * the rows found. Done again when the natural height or the cell changes.
+   */
+  private _probe(): void {
+    this._probing = true;
+    this._rows = 'auto';
+    this.requestUpdate();
+  }
+
+  /**
+   * A change of HA's layout, in the same render: leaving a sections grid cell drops the rows read there (the 1.0
+   * natural height again); entering one reads them afresh.
+   */
+  protected override willUpdate(changed: PropertyValues): void {
+    if (!changed.has('layout')) return;
+    this.toggleAttribute('grid', this.layout === 'grid');
+    if (this.layout === 'grid') {
+      this._seen = -1;
+    } else {
+      this._probing = false;
+      this._rows = 'auto';
+    }
+  }
+
+  protected override updated(): void {
+    // Outside a sections grid cell: the 1.0 natural height, whatever the host measures.
+    if (this._config?.layout !== 'compact' || this.layout !== 'grid') return;
+    if (this._probing) {
+      this._probing = false;
+      this._seen = this._natural;
+      this._rows = compactRows(this.offsetHeight, this._natural);
+    } else if (this._natural !== this._seen) this._probe();
+  }
+
   /** A failed header power call, spoken through the alert span. Emptied when the next press starts. */
   @state() private _powerError = '';
 
@@ -125,6 +181,7 @@ export class LiquidHomeRoom extends LitElement {
     }
     if (next.power_entity && !isLight(next.power_entity)) throw new Error(`Liquid Home: power_entity "${next.power_entity}" is not a light`);
     this._config = next;
+    this.toggleAttribute('compact', next.layout === 'compact');
     this._watched = [];
     // The card this room opened follows the new config (its name override and look), or closes when the room no
     // longer holds that member (a list source without it, it is excluded now, or its domain left `domains`).
@@ -135,8 +192,8 @@ export class LiquidHomeRoom extends LitElement {
 
   /** As the Liquid Climate cluster: the full section width, height from the content. */
   getGridOptions() {
-    // Compact: a tile of one section column pair at least, two rows (one when it has no figures and no alert, 56 px).
-    if (this._config?.layout === 'compact') return { columns: 12, rows: 2, min_columns: 3, min_rows: 1 };
+    // Compact: a tile of one section column pair at least, two rows at most (K-1 D): the tile fills its cell, 56 px at rows 1 and 120 px at rows 2.
+    if (this._config?.layout === 'compact') return { columns: 12, rows: 2, min_columns: 3, min_rows: 1, max_rows: 2 };
     return { columns: 'full', rows: 'auto', min_columns: 12 };
   }
 
@@ -162,7 +219,13 @@ export class LiquidHomeRoom extends LitElement {
       this._resize ??= new ResizeObserver((entries) => {
         const e = entries[entries.length - 1];
         const w = e.borderBoxSize?.[0]?.inlineSize ?? e.contentRect.width;
-        if (this._config?.layout === 'compact' && Math.abs(w - this._width) >= 0.5) this._width = w;
+        if (this._config?.layout !== 'compact') return;
+        if (Math.abs(w - this._width) >= 0.5) this._width = w;
+        const h = e.borderBoxSize?.[0]?.blockSize ?? e.contentRect?.height;
+        if (typeof h === 'number' && Math.abs(h - this._hostHeight) >= 0.5) {
+          this._hostHeight = h;
+          if (!this._probing && this.layout === 'grid') this._probe();
+        }
       });
       this._resize.observe(this);
     }
@@ -247,7 +310,8 @@ export class LiquidHomeRoom extends LitElement {
     const groupMembers = views.flatMap((v) => (v.domain === 'light' && v.group ? (v.stateObj!.attributes.entity_id as string[]) : []));
     const sensors = this._sensorsShown(cfg) ? roomSensorIds(this.hass, cfg.area) : [];
     const attention = cfg.source === 'area' ? roomAttentionIds(this.hass, cfg.area) : [];
-    this._watched = [...ids, ...groupMembers, ...(cfg.power_entity ? [cfg.power_entity] : []), ...sensors, ...attention];
+    const overrides = this._lineShown(cfg) ? Object.values(this._overrides(cfg)).filter((id): id is string => !!id) : [];
+    this._watched = [...ids, ...groupMembers, ...(cfg.power_entity ? [cfg.power_entity] : []), ...sensors, ...attention, ...overrides];
     return views;
   }
 
@@ -393,14 +457,25 @@ export class LiquidHomeRoom extends LitElement {
     openEntitySheet(this, { type: CARD_TYPES.sensor, entity: chip.entity, look: this._config?.look }, { returnTo: this._chipReturn(e) });
   }
 
-  /** Area rooms only (D-14), and only with `show_sensors` (default on). */
+  /** The alert chips and the sensors they read: area rooms with an area only (D-14), and only with `show_sensors` (default on). */
   private _sensorsShown(cfg: RoomConfig): boolean {
-    return cfg.source === 'area' && !!cfg.area && cfg.show_sensors !== false;
+    return cfg.source === 'area' && roomAreas(cfg.area).length > 0 && cfg.show_sensors !== false;
+  }
+
+  /** The chosen temperature and humidity sensors (1.1), for either source. */
+  private _overrides(cfg: RoomConfig): SensorOverrides {
+    return { temperature: sensorOverride(cfg.temperature_entity), humidity: sensorOverride(cfg.humidity_entity) };
+  }
+
+  /** The temperature and humidity line: an area room with an area, or a room with a chosen sensor (either source), unless `show_sensors` is false. */
+  private _lineShown(cfg: RoomConfig): boolean {
+    const { temperature, humidity } = this._overrides(cfg);
+    return cfg.show_sensors !== false && (this._sensorsShown(cfg) || !!temperature || !!humidity);
   }
 
   /** Temperature then humidity under the title row (P4-TOK-11): icon 14 stroke 2, text 13 fg2. Nothing when the area has none. */
   private _sensorLine(cfg: RoomConfig) {
-    const items = this._sensorsShown(cfg) ? roomSensorLine(this.hass, cfg.area) : [];
+    const items = this._lineShown(cfg) ? roomSensorLine(this.hass, cfg.source === 'area' ? cfg.area : undefined, this._overrides(cfg)) : [];
     if (!items.length) return nothing;
     const label = (i: (typeof items)[number]) => t(this.hass, i.kind === 'temperature' ? 'room.ariaTemperature' : 'room.ariaHumidity', { value: i.text });
     return html`<div class="rs" role="group" aria-label=${items.map(label).join(', ')}>
@@ -455,7 +530,7 @@ export class LiquidHomeRoom extends LitElement {
    */
   private _tileLabel(v: RoomView): string {
     if (v.domain === 'media_player') {
-      const shown = v.available ? `${v.value}${v.unit}` : '';
+      const shown = v.available ? withUnit(this.hass, v.value, v.unit) : '';
       // Every visible piece stays, even a repeat (value and footer both "Paused"); only the added state word is dropped
       // when the value or the footer already says it.
       const seen = [shown, v.status];
@@ -463,7 +538,7 @@ export class LiquidHomeRoom extends LitElement {
     }
     // A climate member without a current figure shows "--": left out of the label like an unavailable light's.
     const noFigure = v.domain === 'climate' && !v.hasFigure;
-    return [v.member.name, ...(v.available && !noFigure ? [`${v.value}${v.unit}`] : []), v.status].join(', ');
+    return [v.member.name, ...(v.available && !noFigure ? [withUnit(this.hass, v.value, v.unit)] : []), v.status].join(', ');
   }
 
   private _roomTile(v: RoomView, selected: boolean) {
@@ -576,7 +651,7 @@ export class LiquidHomeRoom extends LitElement {
     const steps = st.show
       ? this._steps({
           label: t(this.hass, st.key === 'tilt_position' ? 'cover.readout.tilt' : 'cover.readout.position'),
-          text: !v.available || st.value === null ? '--' : t(this.hass, 'core.percent', { value: Math.round(st.value) }),
+          text: !v.available || st.value === null ? '--' : withUnit(this.hass, Math.round(st.value), '%'),
           minus: t(this.hass, st.minusLabel),
           plus: t(this.hass, st.plusLabel),
           minusOff: st.minusDisabled,
@@ -642,7 +717,7 @@ export class LiquidHomeRoom extends LitElement {
       ? html`<div class="steps"><span class="target" aria-live="polite" aria-atomic="true">${v.value}</span></div>`
       : this._steps({
           label: t(this.hass, 'room.brightness'),
-          text: `${v.value}${v.unit}`,
+          text: withUnit(this.hass, v.value, v.unit),
           minus: t(this.hass, 'room.stepDown'),
           plus: t(this.hass, 'room.stepUp'),
           minusOff: !can || v.pct! <= 1,
@@ -693,7 +768,7 @@ export class LiquidHomeRoom extends LitElement {
       stepKind && !MEDIA_NO_STEPS.includes(st) && !(available && m.kind === 'volume' && m.volume == null)
         ? this._steps({
             label: t(this.hass, 'media.readout.volume'),
-            text: m.kind === 'step' ? (available ? null : '--') : available && m.volume != null ? t(this.hass, 'core.percent', { value: m.volume }) : '--',
+            text: m.kind === 'step' ? (available ? null : '--') : available && m.volume != null ? withUnit(this.hass, m.volume, '%') : '--',
             minus: t(this.hass, 'media.aria.stepDown', { name }),
             plus: t(this.hass, 'media.aria.stepUp', { name }),
             minusOff: !m.can.stepDown,
@@ -747,18 +822,22 @@ export class LiquidHomeRoom extends LitElement {
       lights,
       domains: cfg.domains,
       powerEntity: cfg.power_entity,
-      figures: sensors ? roomSensorLine(this.hass, cfg.area) : [],
+      figures: this._lineShown(cfg) ? roomSensorLine(this.hass, cfg.source === 'area' ? cfg.area : undefined, this._overrides(cfg)) : [],
       chips: sensors ? roomAlerts(this.hass, cfg.area) : [],
       attention: cfg.source === 'area' ? roomAttention(this.hass, cfg.area) : [],
       iconOf: (id) => ICONS[classIcon('binary_sensor', this.hass.states[id]?.attributes.device_class as string | undefined)],
       half,
+      width: this._width,
+      rows: this._rows,
+      areaSensors: sensors,
     });
+    this._natural = v.natural;
     const neutral = neutralColour(glass);
     const on = v.powerState.on;
     const tint = on ? styleMap({ background: rgba(neutral, TINT.tile), borderColor: rgba(neutral, TINT.tileEdge), color: 'var(--lc-bright)' }) : styleMap({});
     const powerLabel = t(this.hass, on ? 'room.compactOff' : 'room.compactOn', { name: title });
     const glyph = compactGlyph(this.hass, cfg.area);
-    const slotButton = half && v.power;
+    const slotButton = half && v.power && v.alertPlace !== 'slot';
     const small = v.height < 120;
     const slotIcon = this._icon(glyph, small ? { size: 18, stroke: 2 } : { size: 22, stroke: 1.9 });
     const slot = slotButton
@@ -771,7 +850,12 @@ export class LiquidHomeRoom extends LitElement {
         </span>`
       : nothing;
     const a = v.alert;
-    const pill = a
+    const alertButton = a && (v.alertPlace === 'row1' || v.alertPlace === 'slot')
+      ? html`<button class="press step calert ${v.alertPlace === 'slot' ? 'slotalert' : ''}" data-kind=${a.kind} data-entity=${a.entity} aria-haspopup="dialog" aria-label=${`${a.name}, ${a.state}`} @click=${(e: Event) => this._openCompactAlert(a, e)}>
+          <span class="chip-icon" style=${styleMap({ color: thresholdColour(a.kind, glass) })}>${this._icon(a.icon, { size: 18, stroke: 2 })}</span>
+        </button>`
+      : nothing;
+    const pill = a && v.alertPlace === 'row2'
       ? html`<button class="press cpill ${half ? 'glyph' : ''}" data-kind=${a.kind} data-entity=${a.entity} aria-haspopup="dialog" aria-label=${`${a.name}, ${a.state}`} @click=${(e: Event) => this._openCompactAlert(a, e)}>
           <span class="chip-icon" style=${styleMap({ color: thresholdColour(a.kind, glass) })}>${this._icon(a.icon, { size: 18, stroke: 2 })}</span>${half ? nothing : html`<span>${a.state}</span>`}
         </button>`
@@ -786,15 +870,16 @@ export class LiquidHomeRoom extends LitElement {
     return html`
       <section class="cluster ctile rim g-${glass} m-${cfg.look?.motion ?? 'rich'} ${small ? 'small' : 'two'} ${half ? 'half' : ''}" style=${styleMap({ '--_blur': `${cfg.look?.blur ?? defaultLook.blur}px` })} aria-label=${title}>
         <div class="chd">
-          ${slot}
+          ${v.alertPlace === 'slot' ? alertButton : slot}
           <button class="cbody" @click=${(e: Event) => this._openCompact(e)}>
             <span class="cname"><span class="cw">${title}</span>${this._icon(CHEVRON, { size: 16, stroke: 2 })}</span>
             ${sub ? html`<span class="sr">, </span><span class="csub">${sub}</span>` : nothing}
             <span class="sr">, ${t(this.hass, 'room.compactOpenRoom')}</span>
           </button>
+          ${v.alertPlace === 'row1' ? alertButton : nothing}
           ${right}
         </div>
-        ${small ? nothing : html`<div class="cr2">${figures}${pill}</div>`}
+        ${small ? nothing : html`<div class="cr2">${figures}${v.noSensors ? html`<span class="none">${t(this.hass, 'room.compactNoSensors')}</span>` : nothing}${pill}</div>`}
       </section>
       <span class="sr" role="alert">${announce}</span>
     `;

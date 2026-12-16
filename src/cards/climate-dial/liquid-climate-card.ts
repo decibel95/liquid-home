@@ -12,6 +12,7 @@ import { statusTitle, statusValue, type StatusValue } from '../../climate/ui/sta
 import { handleMenuKey, menuVisible, openHistory, panelId, renderMenuPanel } from '../../climate/ui/menu';
 import { resolveGlass } from '../../climate/ui/glass';
 import { num, numAuto, t } from '../../climate/i18n';
+import { blankBeforeUnit, withUnit } from '../../sensors';
 import { ENTITY_ERROR, domainOf, isSupportedEntity } from '../../climate/domain';
 import type { HomeAssistant } from '../../climate/types';
 import { WriterLease, type ClimateWriter } from '../../climate/shared/writer';
@@ -505,10 +506,10 @@ export class LiquidClimateCard extends LitElement {
       ? t(hass, 'common.off')
       : view.dual
         ? activity
-          ? t(hass, 'dial.subRange', { verb, range: `${t(hass, 'common.range', { low: fmt(view.low!), high: fmt(view.high!) })}${sym}` })
-          : t(hass, 'dial.subTargetState', { state: verb, target: `${t(hass, 'common.range', { low: fmt(view.low!), high: fmt(view.high!) })}${sym}` })
+          ? t(hass, 'dial.subRange', { verb, range: withUnit(hass, t(hass, 'common.range', { low: fmt(view.low!), high: fmt(view.high!) }), sym) })
+          : t(hass, 'dial.subTargetState', { state: verb, target: withUnit(hass, t(hass, 'common.range', { low: fmt(view.low!), high: fmt(view.high!) }), sym) })
         : view.hasSetpoint
-          ? t(hass, activity ? 'dial.subTarget' : 'dial.subTargetState', activity ? { verb, target: `${fmt(view.target!)}${sym}` } : { state: verb, target: `${fmt(view.target!)}${sym}` })
+          ? t(hass, activity ? 'dial.subTarget' : 'dial.subTargetState', activity ? { verb, target: withUnit(hass, fmt(view.target!), sym) } : { state: verb, target: withUnit(hass, fmt(view.target!), sym) })
           : verb;
 
     const intensity = view.fan ? fanIntensity(view.fan, caps.fanModes) : null;
@@ -575,7 +576,7 @@ export class LiquidClimateCard extends LitElement {
               ${sensors.info.map(
                 (i) => html`<div>
                   <span class="v ${i.warn ? 'warn' : ''}"
-                    >${i.value}${i.unit ? html`<small>${i.unit === '°' ? '°' : ` ${i.unit}`}</small>` : nothing}</span
+                    >${i.value}${i.unit ? html`<small>${blankBeforeUnit(this.hass, i.unit)}${i.unit}</small>` : nothing}</span
                   >
                   <span class="l">${i.label}</span>
                 </div>`,
@@ -670,16 +671,16 @@ export class LiquidClimateCard extends LitElement {
       ? t(hass, 'dial.sending')
       : room != null && (sp || !on)
         ? climate
-          ? t(hass, 'dial.insideValue', { temp: `${roomText(room)}${sym}` })
-          : t(hass, 'dial.currentValue', { value: `${roomText(room)}${sym}` })
+          ? t(hass, 'dial.insideValue', { temp: withUnit(hass, roomText(room), sym) })
+          : t(hass, 'dial.currentValue', { value: withUnit(hass, roomText(room), sym) })
         : on && !sp
           ? t(hass, climate ? 'dial.inside' : 'dial.current')
           : '';
 
     const valueText = view.dual
-      ? `${t(hass, 'common.range', { low: nf(view.low!), high: nf(view.high!) })} ${caps.unit}`
+      ? withUnit(hass, t(hass, 'common.range', { low: nf(view.low!), high: nf(view.high!) }), caps.unit)
       : sp
-        ? `${nf(view.target!)} ${caps.unit}`
+        ? withUnit(hass, nf(view.target!), caps.unit)
         : t(hass, 'dial.noSetpoint');
     const nowValue = view.dual ? view.low : view.target;
 
@@ -745,7 +746,7 @@ export class LiquidClimateCard extends LitElement {
               aria-label=${dualKnob ? t(hass, dualKnob === 'low' ? 'dial.knobLow' : 'dial.knobHigh') : nothing}
               aria-valuemin=${dualKnob ? (dualKnob === 'low' ? min : (view.low ?? min)) : nothing}
               aria-valuemax=${dualKnob ? (dualKnob === 'low' ? (view.high ?? max) : max) : nothing}
-              aria-valuenow=${v ?? nothing} aria-valuetext=${v != null ? `${nf(v)} ${caps.unit}` : nothing}
+              aria-valuenow=${v ?? nothing} aria-valuetext=${v != null ? withUnit(hass, nf(v), caps.unit) : nothing}
               @keydown=${dualKnob ? this._onKey : nothing}></circle>`;
           })}
         </svg>
@@ -952,7 +953,7 @@ export class LiquidClimateCard extends LitElement {
       : v.kind === 'dot'
         ? html`<span class="dot" style=${`opacity: ${v.on ? 0.85 : 0.3}`}></span><span class="vt">${v.text}</span>`
         : v.kind === 'unit'
-          ? html`<span class="vt">${v.number}<small class="unit"> ${v.unit}</small></span>`
+          ? html`<span class="vt">${v.number}<small class="unit">${blankBeforeUnit(this.hass, v.unit)}${v.unit}</small></span>`
           : html`<span class="vt">${v.text}</span>`;
   }
 
@@ -966,7 +967,7 @@ export class LiquidClimateCard extends LitElement {
         const e = this.hass.states[s.entity];
         const v = statusValue(this.hass, e);
         const label = s.name || e?.attributes.friendly_name || s.entity;
-        const title = statusTitle(v);
+        const title = statusTitle(this.hass, v);
         const icon = s.icon ? html`<ha-icon class="ric" icon=${s.icon}></ha-icon>` : nothing;
         const content = [
           icon,

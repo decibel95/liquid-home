@@ -49,6 +49,32 @@ export function currentFanSpeed(stateObj: HassEntity): string | undefined {
   return typeof speed === 'string' && speed !== '' ? speed : undefined;
 }
 
+/** A fan speed as a word: hyphens and underscores become spaces, the first letter is a capital, the rest stays as given. */
+export function prettyFan(raw: string): string {
+  const words = raw.replace(/[_-]+/g, ' ').trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** The i18n key of a fan speed (`vacuum.fanSpeeds.<name>`): lower case, spaces, hyphens and underscores as one underscore; null when nothing usable is left. */
+export function fanKey(raw: string): string | null {
+  const name = raw.trim().toLowerCase().replace(/[\s_-]+/g, '_');
+  return /^[a-z0-9_]+$/.test(name) ? `vacuum.fanSpeeds.${name}` : null;
+}
+
+/**
+ * The label of a fan speed: `labels[raw]` (the `fan_labels` option) first, then the translation of a common value
+ * (`translate` returns undefined for a key it has no string for), else the prettified raw value. The raw value is what
+ * goes to the service; this is only what is shown.
+ */
+export function fanLabel(raw: string, labels?: Readonly<Record<string, string>>, translate?: (key: string) => string | undefined): string {
+  const custom = labels && Object.prototype.hasOwnProperty.call(labels, raw) ? labels[raw] : undefined;
+  if (typeof custom === 'string' && custom.trim() !== '') return custom;
+  const key = fanKey(raw);
+  const translated = key ? translate?.(key) : undefined;
+  if (translated) return translated;
+  return prettyFan(raw) || raw;
+}
+
 /**
  * Which buttons the vacuum card shows and which are enabled (P7-CHO-6 A, P7-CHO-7 A, P7-CON-4). While cleaning the first
  * button is Pause (the PAUSE feature), or Stop when the entity has STOP and lacks PAUSE (there is no option that forces

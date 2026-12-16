@@ -2,7 +2,7 @@
   "ariaTile": "{name} climate",
   "power": "Power, {name}",
   "insideSub": "{word}, {temp} inside",
-  "rangeAria": "Target range {range} {unit}, open controls",
+  "rangeAria": "Target range {range}, open controls",
   "currentSub": "{word}, {temp} now",
   "ariaWaterHeater": "{name} water heater",
   "ariaHumidifier": "{name} humidifier",

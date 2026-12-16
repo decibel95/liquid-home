@@ -1,4 +1,5 @@
 import { html, LitElement, nothing, svg, type PropertyValues, type TemplateResult } from 'lit';
+import { withUnit } from '../../sensors/format';
 import { property, state } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
@@ -255,7 +256,7 @@ export class LiquidHomeValveCard extends LitElement {
             state: stateWord(hass as SensorHass, s),
             open: t(hass, 'valve.state.open'),
             closed: t(hass, 'valve.state.closed'),
-            percent: (value) => t(hass, 'core.percent', { value }),
+            percent: (value) => withUnit(hass, value, '%'),
           },
           dragging ? this.slider.preview : undefined,
         );
@@ -348,7 +349,7 @@ export class LiquidHomeValveCard extends LitElement {
       available: view.available,
       color: colour,
       label: t(hass, 'valve.aria.position', { name }),
-      valueText: (n) => (n === 0 ? t(hass, 'valve.state.closed') : t(hass, 'core.percent', { value: n })),
+      valueText: (n) => (n === 0 ? t(hass, 'valve.state.closed') : withUnit(hass, n, '%')),
       motion: cfg.look.motion,
       ticker: view.moving,
       hass,

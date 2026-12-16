@@ -470,9 +470,11 @@ describe('room editor: show_sensors (plan section 4)', () => {
     expect(last()).not.toHaveProperty('show_sensors');
   });
 
-  it('a list room has no switch (the line is for area rooms only)', async () => {
-    const { el } = await mount(TAGS.roomEditor, { type: CARD_TYPES.room, entities: ['light.ceiling_lights'] });
-    expect(switchFor(el, 'Show temperature, humidity and alerts')).toBeUndefined();
+  it('a list room has the switch too (1.1: its line shows the chosen sensors)', async () => {
+    const { el, last } = await mount(TAGS.roomEditor, { type: CARD_TYPES.room, entities: ['light.ceiling_lights'] });
+    expect(switchFor(el, 'Show temperature and humidity').getAttribute('aria-checked')).toBe('true');
+    await click(el, switchFor(el, 'Show temperature and humidity'));
+    expect(last().show_sensors).toBe(false);
   });
 });
 

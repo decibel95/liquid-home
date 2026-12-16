@@ -1,4 +1,5 @@
 import { html, LitElement, nothing, svg, type PropertyValues, type TemplateResult } from 'lit';
+import { withUnit } from '../../sensors/format';
 import { property, state } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
@@ -331,10 +332,10 @@ export class LiquidHomeCoverCard extends LitElement {
       available: pillSettable(s, mode),
       label: t(hass, mode === 'tilt' ? 'cover.aria.tilt' : 'cover.aria.position', { name }),
       valueText: (v) => {
-        const pct = t(hass, 'core.percent', { value: v });
+        const pct = withUnit(hass, v, '%');
         // While held and different: "<held>%, now <actual>%".
         return held !== undefined && this.slider.preview === undefined && now !== null && Math.round(held) !== Math.round(now)
-          ? t(hass, 'cover.aria.held', { value: pct, now: t(hass, 'core.percent', { value: Math.round(now) }) })
+          ? t(hass, 'cover.aria.held', { value: pct, now: withUnit(hass, Math.round(now), '%') })
           : pct;
       },
     };

@@ -2,7 +2,7 @@
   "ariaTile": "Clima {name}",
   "power": "Accensione, {name}",
   "insideSub": "{word}, {temp} all'interno",
-  "rangeAria": "Intervallo target {range} {unit}, apri i controlli",
+  "rangeAria": "Intervallo target {range}, apri i controlli",
   "currentSub": "{word}, {temp} ora",
   "ariaWaterHeater": "Scaldacqua {name}",
   "ariaHumidifier": "Umidificatore {name}",

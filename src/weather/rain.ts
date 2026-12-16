@@ -1,4 +1,5 @@
 import type { HassEntity } from '@decibel95/liquid-core';
+import { strictNumber } from './model';
 
 /**
  * Rain in the next hour (P7-CHO-15 decided, P7-TOK-19): one documented format, anything else hides the block. The
@@ -141,4 +142,131 @@ export function rainBlock(stateObj: Pick<HassEntity, 'state' | 'attributes'> | u
     summary: rainSummary(slots),
     axis: [t0, t0 + 4 * RAIN_STEP_MS, t0 + 8 * RAIN_STEP_MS, t0 + RAIN_BARS * RAIN_STEP_MS],
   };
+}
+
+// ---- 1.1: rain without a recipe (rain_entity, rain_rate_entity, rain_window) --------------------------------------
+
+/** The window in minutes when `rain_window` is not set or not a number (R-2 A). */
+export const RAIN_WINDOW_DEFAULT = 60;
+export const RAIN_WINDOW_MIN = 5;
+export const RAIN_WINDOW_MAX = 120;
+
+/** What the rain view reads of the config. */
+export interface RainOptions {
+  rain_entity?: string;
+  rain_rate_entity?: string;
+  rain_window?: number;
+}
+
+/** What the rain view reads of hass: the states. */
+export interface RainHass {
+  states: Record<string, Pick<HassEntity, 'state' | 'attributes'> | undefined>;
+}
+
+/** Rain drawn as bars: the entity has a 5 minute `forecast` (the 1.0 block). The window is always one hour. */
+export interface RainBarsView {
+  mode: 'bars';
+  block: RainBlock;
+}
+
+/** Rain as a headline: a total over the window, with a rate for the word and the meter. */
+export interface RainHeadlineView {
+  mode: 'headline';
+  /** The window in minutes, 5 to 120. */
+  window: number;
+  /** No rain: the rate (or the total) is 0. */
+  dry: boolean;
+  /** The word for the rate; undefined when dry. */
+  intensity?: RainIntensity;
+  /** The rate in mm/h, from the rate entity or the total over the window. */
+  rate: number;
+  /** The meter fill, 0 to 1. */
+  meter: number;
+  /** The total as the sensor reports it, with the sensor's own unit (`mm` or `in`). */
+  total: number;
+  totalUnit: 'mm' | 'in';
+  /**
+   * The average of `rain_rate_entity` as it reports it (own unit `mm/h` or `in/h`); undefined without a usable rate
+   * entity, and when it says 0 next to a total above 0 (no "avg. 0 mm/h" next to a rain word).
+   */
+  average?: { value: number; unit: 'mm/h' | 'in/h' };
+}
+
+export type RainView = RainBarsView | RainHeadlineView;
+
+/**
+ * The window in whole minutes, the one clamp of `rain_window` (config, editor and view): a number or a numeric string
+ * ("90") is rounded and kept within 5 to 120; anything else is 60.
+ */
+export function rainWindow(value: unknown): number {
+  const n = Math.round(strictNumber(value));
+  return Number.isFinite(n) ? Math.min(RAIN_WINDOW_MAX, Math.max(RAIN_WINDOW_MIN, n)) : RAIN_WINDOW_DEFAULT;
+}
+
+/** The meter fill 0 to 1 for a rate in mm/h: log10(1 + rate) / log10(11), the bar height function; 0 when dry. */
+export function rainMeter(rate: number): number {
+  if (!(rate > 0)) return 0;
+  return Math.min(1, Math.log10(1 + rate) / Math.log10(1 + RAIN_FULL));
+}
+
+/** A usable sensor number of 0 or more in one of the given units (a state string), else undefined. */
+function reading(state: Pick<HassEntity, 'state' | 'attributes'> | undefined, units: readonly string[]): { n: number; unit: string } | undefined {
+  if (!state || typeof state.state !== 'string' || state.state.trim() === '') return undefined;
+  const n = Number(state.state);
+  const unit = state.attributes?.unit_of_measurement;
+  if (!amount(n) || typeof unit !== 'string' || !units.includes(unit)) return undefined;
+  return { n, unit };
+}
+
+/**
+ * The rain to show, or undefined (the block stays hidden): the `rain_entity` with a valid 5 minute `forecast` gives
+ * bars (R-4 A); else a state in mm or in (the total over `rain_window`) gives the headline. Dry is a total of 0. The
+ * rate for the word and the meter is `rain_rate_entity` (mm/h or in/h) when it is usable and above 0, else the total
+ * over the window in hours. Inches
+ * are converted to mm for the thresholds; the figures keep the sensor's own unit. Another unit, an unavailable or an
+ * unknown entity hides the block.
+ */
+export function rainView(hass: RainHass, options: RainOptions, now: number): RainView | undefined {
+  const entity = options.rain_entity ? hass.states[options.rain_entity] : undefined;
+  if (!entity) return undefined;
+  const block = rainBlock(entity, now);
+  if (block) return { mode: 'bars', block };
+  const total = reading(entity, ['mm', 'in']);
+  if (!total) return undefined;
+  const totalUnit = total.unit === 'in' ? 'in' : 'mm';
+  const window = rainWindow(options.rain_window);
+  const rateEntity = options.rain_rate_entity ? reading(hass.states[options.rain_rate_entity], ['mm/h', 'in/h']) : undefined;
+  // Dry comes from the total alone. A rate entity at 0 next to a total above 0 (the sensors update apart) is no rate:
+  // the word and the meter then come from the total over the window, as without a rate entity.
+  const byTotal = ((total.n * (totalUnit === 'in' ? MM_PER_INCH : 1)) / window) * 60;
+  const rateMm = rateEntity && rateEntity.n > 0 ? (rateEntity.unit === 'in/h' ? rateEntity.n * MM_PER_INCH : rateEntity.n) : byTotal;
+  const dry = !(total.n > 0);
+  return {
+    mode: 'headline',
+    window,
+    dry,
+    intensity: dry ? undefined : rainIntensity(rateMm),
+    rate: rateMm,
+    meter: dry ? 0 : rainMeter(rateMm),
+    total: total.n,
+    totalUnit,
+    average: rateEntity && (rateEntity.n > 0 || dry) ? { value: rateEntity.n, unit: rateEntity.unit === 'in/h' ? 'in/h' : 'mm/h' } : undefined,
+  };
+}
+
+/**
+ * A rain figure as text in `locale`: 0 is "0"; inches have 2 decimals; millimetres 1 decimal below 10 (after rounding)
+ * and none from 10. No grouping.
+ */
+export function formatRainAmount(value: number, unit: string, locale: string | string[] | undefined): string {
+  if (value === 0) return '0';
+  const digits = unit.startsWith('in') ? 2 : Math.round(value * 10) / 10 < 10 ? 1 : 0;
+  return new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false }).format(value);
+}
+
+/** The i18n key (under `rain.`) and count of a window text: 60 is one hour, whole hours are "{n} hours", the rest minutes. */
+export function rainWindowText(minutes: number, long: boolean): { key: string; n: number } {
+  if (minutes === 60) return { key: long ? 'windowHour' : 'shortHour', n: 1 };
+  if (minutes % 60 === 0) return { key: long ? 'windowHours' : 'shortHours', n: minutes / 60 };
+  return { key: long ? 'windowMinutes' : 'shortMinutes', n: minutes };
 }

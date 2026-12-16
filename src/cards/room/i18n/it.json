@@ -28,6 +28,7 @@
   "compactOpenRoom": "apri la stanza",
   "compactOn": "Accendi le luci in {name}",
   "compactOff": "Spegni le luci in {name}",
+  "compactNoSensors": "Nessun sensore",
   "editor": {
     "layout": "Layout",
     "layoutFull": "Completo",
@@ -35,6 +36,13 @@
     "layoutHint": "Compatto: un solo riquadro per la panoramica della casa.",
     "navigationPath": "Il tocco apre",
     "navigationPathLabel": "Percorso di navigazione",
-    "navigationPathHint": "Un percorso come /lovelace/soggiorno. Vuoto: il tocco apre il primo dispositivo."
+    "navigationPathHint": "Un percorso come /lovelace/soggiorno. Vuoto: il tocco apre il primo dispositivo.",
+    "addArea": "Aggiungi un'altra area",
+    "areaN": "Area {n}",
+    "removeArea": "Rimuovi {name}",
+    "temperatureEntity": "Sensore di temperatura",
+    "humidityEntity": "Sensore di umidità",
+    "sensorEntityHint": "Facoltativo. Sostituisce la media dei sensori dell'area nella riga sotto il titolo.",
+    "showSensorLine": "Mostra temperatura e umidità"
   }
 }

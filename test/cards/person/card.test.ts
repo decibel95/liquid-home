@@ -206,6 +206,17 @@ describe('default size and the battery pill (P7-TOK-1, P4-TOK-8)', () => {
     expect((pill.querySelector('path') as Element).getAttribute('d')).toBe(ICONS.battery);
   });
 
+  it('spaces the percent as HA does for the language: "84%" in nl, "84 %" in de', async () => {
+    const { el, hass } = await mount({ size: 'default' });
+    for (const [language, shown, label] of [['nl', '84%', 'Batterij 84%'], ['de', '84\u00A0%', 'Akku 84\u00A0%']]) {
+      el.hass = { ...hass, language, locale: { ...hass.locale, language } } as typeof hass;
+      await el.updateComplete;
+      const pill = q(el, '.r2 .pill')!;
+      expect(q(el, '.r2 .pill > span:last-child')!.textContent).toBe(shown);
+      expect(pill.getAttribute('aria-label')).toBe(label);
+    }
+  });
+
   it('the glyph is fg2 above 30, warn at 30 or less, alert at 10 or less', async () => {
     const glyph = (el: El) => (q(el, '.pill > span') as HTMLElement).getAttribute('style');
     expect(glyph((await mount({ size: 'default' }, [person(), battery('31')])).el)).toContain('var(--lc-fg2)');

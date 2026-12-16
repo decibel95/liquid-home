@@ -1,7 +1,7 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 import { sparklineLabel, thresholdColour, type HassEntity, type HomeAssistant, type SeriesPoint } from '@decibel95/liquid-core';
 import { t } from '../../i18n';
-import { isUnusable, lineValueText, relativeTime, relativeTimeTick, sensorKind, stateText, valueParts, zoneDateTime, zoneTime, type SensorBand, type SensorHass } from '../../sensors';
+import { isUnusable, lineValueText, relativeTime, relativeTimeTick, sensorKind, stateText, valueParts, withUnit, zoneDateTime, zoneTime, type SensorBand, type SensorHass } from '../../sensors';
 
 /**
  * The sensor and binary sensor parts the tile and the badge share (plan 2.8): the value text, the band tint and the
@@ -21,7 +21,7 @@ export function sensorValueText(hass: HomeAssistant, s: HassEntity, now: Date = 
   if (at) return relativeTime(h, at, now);
   if (sensorKind(s) === 'timestamp' || (sensorKind(s) === 'text' && s.attributes.device_class === 'date')) {
     const p = valueParts(h, s);
-    return p.unit ? `${p.value} ${p.unit}` : p.value;
+    return withUnit(h, p.value, p.unit);
   }
   return stateText(h, s);
 }

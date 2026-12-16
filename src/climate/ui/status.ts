@@ -1,4 +1,5 @@
 import { num, t, type I18nHass } from '../i18n';
+import { withUnit } from '../../sensors/format';
 import type { HassEntity, HomeAssistant } from '../types';
 
 type StatusHass = Pick<HomeAssistant, 'formatEntityState'> & I18nHass;
@@ -14,7 +15,7 @@ const DOT_DOMAINS = ['binary_sensor', 'input_boolean', 'switch'];
 export function formatState(hass: StatusHass, e: HassEntity): string {
   if (hass.formatEntityState) return hass.formatEntityState(e);
   const unit = e.attributes.unit_of_measurement;
-  return `${plainNumber(hass, e.state)}${unit ? ` ${unit}` : ''}`;
+  return withUnit(hass, plainNumber(hass, e.state), typeof unit === 'string' ? unit : '');
 }
 
 /** Remaining time of an active timer as mm:ss, or null when it cannot be told. */
@@ -51,6 +52,6 @@ export function statusValue(hass: StatusHass, e: HassEntity | undefined): Status
 }
 
 /** Plain-text version of the value, for the title attribute. */
-export function statusTitle(v: StatusValue): string {
-  return v.kind === 'dot' || v.kind === 'text' ? v.text : v.kind === 'unit' ? `${v.number} ${v.unit}` : '';
+export function statusTitle(hass: StatusHass, v: StatusValue): string {
+  return v.kind === 'dot' || v.kind === 'text' ? v.text : v.kind === 'unit' ? withUnit(hass, v.number, v.unit) : '';
 }

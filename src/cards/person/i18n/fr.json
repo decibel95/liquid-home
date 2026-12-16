@@ -5,7 +5,7 @@
     "loading": "Chargement",
     "entityNotFound": "Entité introuvable : {entity}",
     "since": "{state}, depuis {time}",
-    "batteryLabel": "Batterie {percent} %"
+    "batteryLabel": "Batterie {percent}"
   },
   "editor": {
     "showPicture": "Image",

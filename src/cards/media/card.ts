@@ -1,4 +1,5 @@
 import { html, LitElement, nothing, svg, type PropertyValues, type TemplateResult } from 'lit';
+import { withUnit } from '../../sensors/format';
 import { property, state } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
@@ -536,8 +537,8 @@ export class LiquidHomeMediaCard extends LitElement {
       available: v.available,
       color: colour,
       label: t(hass, 'media.aria.volume', { name }),
-      // The percent is the core text in every language ("35%", "35 %"), also inside the muted form.
-      valueText: (n) => (v.muted ? t(hass, 'media.aria.volumeMuted', { value: t(hass, 'core.percent', { value: n }) }) : t(hass, 'core.percent', { value: n })),
+      // The percent follows HA's blank rule ("35%", "35 %" in de, fr and others), also inside the muted form.
+      valueText: (n) => (v.muted ? t(hass, 'media.aria.volumeMuted', { value: withUnit(hass, n, '%') }) : withUnit(hass, n, '%')),
       keyStep: volumeKeyStep,
       motion: this._config!.look.motion,
       hass,

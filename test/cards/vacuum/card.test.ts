@@ -65,6 +65,29 @@ describe('vacuum card config', () => {
     });
   });
 
+  it('keeps fan_labels only as an object of non-blank string labels, trimmed', () => {
+    expect(normalizeConfig({ entity: VACUUM_ID }).fan_labels).toBeUndefined();
+    expect('fan_labels' in normalizeConfig({ entity: VACUUM_ID, fan_labels: 'x' })).toBe(false);
+    expect('fan_labels' in normalizeConfig({ entity: VACUUM_ID, fan_labels: ['a'] })).toBe(false);
+    expect('fan_labels' in normalizeConfig({ entity: VACUUM_ID, fan_labels: null })).toBe(false);
+    expect('fan_labels' in normalizeConfig({ entity: VACUUM_ID, fan_labels: {} })).toBe(false);
+    expect('fan_labels' in normalizeConfig({ entity: VACUUM_ID, fan_labels: { a: '  ', b: 3 } })).toBe(false);
+    expect(normalizeConfig({ entity: VACUUM_ID, fan_labels: { Quiet: ' Night ', b: '', c: 4, d: null, ' ': 'x', eco: 'Eco' } }).fan_labels).toEqual({ Quiet: 'Night', eco: 'Eco' });
+  });
+
+  it('keeps fan_labels for speeds named __proto__ and constructor as own keys', () => {
+    const labels = normalizeConfig({ entity: VACUUM_ID, fan_labels: JSON.parse('{"__proto__": " Mine ", "constructor": "Ctor", "toString": 5}') }).fan_labels!;
+    expect(Object.keys(labels)).toEqual(['__proto__', 'constructor']);
+    expect(Object.getPrototypeOf(labels)).toBe(Object.prototype);
+    expect(Object.values(labels)).toEqual(['Mine', 'Ctor']);
+  });
+
+  it('writes fan_labels only when it holds a label, and no config_version bump', () => {
+    expect(pruneConfig(normalizeConfig({ entity: VACUUM_ID, fan_labels: { Quiet: 'Night' } }))).toEqual({ type: CARD_TYPES.vacuum, entity: VACUUM_ID, fan_labels: { Quiet: 'Night' }, config_version: 1 });
+    expect(pruneConfig({ type: CARD_TYPES.vacuum, entity: VACUUM_ID, fan_labels: {} })).toEqual({ type: CARD_TYPES.vacuum, entity: VACUUM_ID });
+    expect(pruneConfig({ type: CARD_TYPES.vacuum, entity: VACUUM_ID, fan_labels: undefined })).toEqual({ type: CARD_TYPES.vacuum, entity: VACUUM_ID });
+  });
+
   it('stamps config_version 1 on a config without one', () => {
     expect(migrateConfig({ type: CARD_TYPES.vacuum, entity: VACUUM_ID }).config_version).toBe(1);
     expect(migrateConfig({ type: CARD_TYPES.vacuum, entity: VACUUM_ID, size: 'compact' })).toMatchObject({ size: 'compact', config_version: 1 });
@@ -417,6 +440,43 @@ describe('vacuum card services', () => {
     expect(q(card, '.chip')!.getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('shows prettified and translated fan speeds on the chip, in the menu and in the aria label', async () => {
+    const list = ['quiet', 'max_plus', 'Turbo'];
+    const { card } = await mount(vacuumIn('cleaning', { fan_speed_list: list, fan_speed: 'max_plus' }));
+    const chip = q(card, '.chip') as HTMLButtonElement;
+    expect(text(chip)).toBe('Fan Max+');
+    expect(chip.getAttribute('aria-label')).toBe('Demo vacuum, fan Max+');
+    chip.click();
+    await tick(card);
+    expect(qa(card, '[role=menuitemradio]').map((r) => text(r))).toEqual(['Quiet', 'Max+', 'Turbo']);
+    document.body.innerHTML = '';
+    const unknown = await mount(vacuumIn('cleaning', { fan_speed_list: ['eco_boost'], fan_speed: 'eco_boost' }));
+    expect(text(q(unknown.card, '.chip'))).toBe('Fan Eco boost');
+    expect(q(unknown.card, '.chip')!.getAttribute('aria-label')).toBe('Demo vacuum, fan Eco boost');
+  });
+
+  it('translates fan speeds into the language of Home Assistant', async () => {
+    const { card } = await mount(vacuumIn('cleaning', { fan_speed_list: ['quiet', 'turbo'], fan_speed: 'quiet' }), {}, '82', { language: 'nl' });
+    expect(text(q(card, '.chip'))).toBe('Ventilator Rustig');
+    expect(q(card, '.chip')!.getAttribute('aria-label')).toBe('Demo vacuum, ventilator Rustig');
+  });
+
+  it('shows the fan_labels override everywhere, and sends the raw value', async () => {
+    const { card, calls } = await mount(vacuumIn('cleaning', { fan_speed_list: ['quiet', 'max_plus'], fan_speed: 'quiet' }), { fan_labels: { quiet: 'Night', max_plus: 'Full blast' } });
+    const chip = q(card, '.chip') as HTMLButtonElement;
+    expect(text(chip)).toBe('Fan Night');
+    expect(chip.getAttribute('aria-label')).toBe('Demo vacuum, fan Night');
+    chip.click();
+    await tick(card);
+    const rows = qa(card, '[role=menuitemradio]');
+    expect(rows.map((r) => text(r))).toEqual(['Night', 'Full blast']);
+    expect(rows.map((r) => r.getAttribute('aria-checked'))).toEqual(['true', 'false']);
+    rows[1].click();
+    await tick(card);
+    expect(calls).toEqual([{ domain: 'vacuum', service: 'set_fan_speed', data: { entity_id: VACUUM_ID, fan_speed: 'max_plus' } }]);
+    expect(text(q(card, '.chip'))).toBe('Fan Full blast');
+  });
+
   it('shows the speed HA reports once HA reports another one', async () => {
     const { card, ha } = await mount(vacuumIn('cleaning', { fan_speed: 'Medium' }));
     (q(card, '.chip') as HTMLButtonElement).click();
@@ -492,7 +552,7 @@ describe('vacuum card services', () => {
 describe('vacuum card words', () => {
   it.each([
     ['nl', 'Docked, batterij 82%', 'Demo vacuum starten'],
-    ['de', 'Docked, Akku 82%', 'Demo vacuum starten'],
+    ['de', 'Docked, Akku 82 %', 'Demo vacuum starten'],
     ['fr', 'Docked, batterie 82 %', 'Démarrer Demo vacuum'],
     ['es', 'Docked, batería 82%', 'Iniciar Demo vacuum'],
     ['it', 'Docked, batteria 82%', 'Avvia Demo vacuum'],

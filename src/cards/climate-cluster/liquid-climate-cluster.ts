@@ -13,6 +13,7 @@ import { ICONS, STATUS_COLORS, TINT, domainModeLabel, entityModeInfo, fanIntensi
 import { fanCurrentOf, fanDisabled, fanModesOf } from '../../climate/ui/fan-row';
 import { FanRowController, fanRowStyles, renderFanChoice, renderFanRow, type FanRowView } from '../../climate/ui/fan-view';
 import { num, numAuto, t } from '../../climate/i18n';
+import { withUnit } from '../../sensors';
 import type { HomeAssistant } from '../../climate/types';
 import { domainOf, isSupportedEntity } from '../../climate/domain';
 import { setpointPatch, steppedTarget } from '../../climate/capabilities';
@@ -295,7 +296,7 @@ export class LiquidClimateCluster extends LitElement {
     const dec = r.caps?.decimals ?? 1;
     if (r.on && v?.dual && v.low != null && v.high != null) {
       const [lo, hi] = [num(this.hass, v.low, dec), num(this.hass, v.high, dec)];
-      return { text: `${lo}–${hi}`, spoken: t(this.hass, 'common.range', { low: lo, high: hi }), range: true, deg: true };
+      return { text: `${lo}\u2013${hi}`, spoken: t(this.hass, 'common.range', { low: lo, high: hi }), range: true, deg: true };
     }
     if (r.on && v?.hasSetpoint && v.target != null) {
       const text = num(this.hass, v.target, dec);
@@ -319,8 +320,8 @@ export class LiquidClimateCluster extends LitElement {
     const aria = [
       r.ref.name,
       warn ? foot : r.verb,
-      tg.deg ? t(this.hass, 'cluster.ariaTarget', { value: tg.spoken, unit }) : '',
-      r.inside != null ? t(this.hass, climate ? 'cluster.ariaInside' : 'cluster.ariaCurrent', { value: inside, unit }) : '',
+      tg.deg ? t(this.hass, 'cluster.ariaTarget', { value: withUnit(this.hass, tg.spoken, unit) }) : '',
+      r.inside != null ? t(this.hass, climate ? 'cluster.ariaInside' : 'cluster.ariaCurrent', { value: withUnit(this.hass, inside, unit) }) : '',
     ]
       .filter(Boolean)
       .join(', ');
@@ -341,7 +342,7 @@ export class LiquidClimateCluster extends LitElement {
         html`<span class="center">
           <span class="tline ${tg.range ? 'range' : ''}"><span class="big">${tg.text}</span>${tg.deg ? html`<span class="deg">${sym}</span>` : nothing}</span>
           ${r.inside != null
-            ? html`<span class="inside">${climate ? t(this.hass, 'dial.insideValue', { temp: `${inside}${sym}` }) : t(this.hass, 'dial.currentValue', { value: `${inside}${sym}` })}</span>`
+            ? html`<span class="inside">${climate ? t(this.hass, 'dial.insideValue', { temp: withUnit(this.hass, inside, sym) }) : t(this.hass, 'dial.currentValue', { value: withUnit(this.hass, inside, sym) })}</span>`
             : nothing}
         </span>`,
       )}
@@ -411,10 +412,10 @@ export class LiquidClimateCluster extends LitElement {
           ? html`<button
               class="press target range"
               aria-haspopup="dialog"
-              aria-label=${t(this.hass, 'cluster.rangeAria', { range: tg.spoken, unit: caps?.unit ?? '' })}
+              aria-label=${t(this.hass, 'cluster.rangeAria', { range: withUnit(this.hass, tg.spoken, caps?.unit ?? '') })}
               @click=${(e: Event) => this._openSheet(r, e.currentTarget as HTMLElement)}
             >
-              ${tg.text}${sym}
+              ${withUnit(this.hass, tg.text, sym)}
             </button>`
           : html`<button
                 class="press step"
@@ -425,7 +426,7 @@ export class LiquidClimateCluster extends LitElement {
                 ${this._icon(ICONS.minus, 18, 2)}
               </button>
               <span class="target" aria-live="polite" aria-atomic="true"
-                ><span class="sr">${t(this.hass, 'common.target')} </span>${single ? html`<span class="tval">${tg.text}${sym}</span>` : html`<span class="tval" aria-hidden="true">--</span>`}</span
+                ><span class="sr">${t(this.hass, 'common.target')} </span>${single ? html`<span class="tval">${withUnit(this.hass, tg.text, sym)}</span>` : html`<span class="tval" aria-hidden="true">--</span>`}</span
               >
               <button
                 class="press step"

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { CARD_TYPES, DOCS_URL, ISSUES_URL, REPO_URL, TAGS } from '../src/const';
+import { CARD_TYPES, CONFIG_VERSION, configVersion, DOCS_URL, ISSUES_URL, REPO_URL, TAGS } from '../src/const';
 import pkg from '../package.json';
 import hacs from '../hacs.json';
 
@@ -9,6 +9,13 @@ const fs = (await import(/* @vite-ignore */ names.fs)) as { readFileSync: (file:
 const issueConfig = fs.readFileSync('.github/ISSUE_TEMPLATE/config.yml', 'utf8');
 
 describe('const.ts', () => {
+  it('configVersion: the weather card is at 2, every other card and an unknown type at CONFIG_VERSION', () => {
+    expect(configVersion(CARD_TYPES.weather)).toBe(2);
+    for (const [card, type] of Object.entries(CARD_TYPES)) if (card !== 'weather') expect(configVersion(type), card).toBe(1);
+    expect(configVersion('custom:other')).toBe(1);
+    expect(configVersion(undefined)).toBe(CONFIG_VERSION);
+  });
+
   it('DOCS_URL and the repo URLs match the issue template config', () => {
     expect(issueConfig).toContain(`url: ${DOCS_URL}\n`);
     expect(issueConfig).toContain(`url: ${REPO_URL}/discussions\n`);

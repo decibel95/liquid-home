@@ -14,6 +14,7 @@ import { fanCurrentOf, fanDisabled, fanModesOf } from '../../climate/ui/fan-row'
 import { FanRowController, fanRowStyles, renderFanChoice, renderFanRow, type FanRowView } from '../../climate/ui/fan-view';
 import { fanWord } from '../../climate/cluster/model';
 import { num, numAuto, t } from '../../climate/i18n';
+import { withUnit } from '../../sensors';
 import { ENTITY_ERROR, domainOf, isSupportedEntity } from '../../climate/domain';
 import type { HassEntity, HomeAssistant } from '../../climate/types';
 import { buildView, getCapabilities, setpointPatch, steppedTarget, type Capabilities, type DialView } from '../../climate/capabilities';
@@ -219,7 +220,7 @@ export class LiquidClimateTile extends LitElement {
     else if (!ctx) sub = t(this.hass, 'common.unavailable');
     else {
       const word = statusWord(this.hass, stateObj, mode, changing, view?.subMode);
-      sub = room != null ? t(this.hass, climate ? 'tile.insideSub' : 'tile.currentSub', { word, temp: `${roomText}${sym}` }) : word;
+      sub = room != null ? t(this.hass, climate ? 'tile.insideSub' : 'tile.currentSub', { word, temp: withUnit(this.hass, roomText, sym) }) : word;
       // With the fan row the line names the fan mode instead of the room temperature.
       if (fan && on && fan.current !== null) sub = t(this.hass, 'tile.fanSub', { word, value: fanWord(this.hass, optionLabel(this.hass, 'fan_mode', fan.current, stateObj)) });
     }
@@ -228,7 +229,7 @@ export class LiquidClimateTile extends LitElement {
     const single = on && !!view?.hasSetpoint && !view.dual && view.target != null;
     const range = on && !!view?.dual;
     const nf = (v: number) => num(this.hass, v, dec);
-    const target = single ? `${nf(view!.target!)}${sym}` : range ? `${nf(view!.low!)}–${nf(view!.high!)}${sym}` : '--';
+    const target = single ? withUnit(this.hass, nf(view!.target!), sym) : range ? withUnit(this.hass, `${nf(view!.low!)}\u2013${nf(view!.high!)}`, sym) : '--';
     const atMin = single && view!.target! <= ctx!.caps.min;
     const atMax = single && view!.target! >= ctx!.caps.max;
     const tap = cfg.tap_action;
@@ -263,7 +264,7 @@ export class LiquidClimateTile extends LitElement {
             ? html`<button
                 class="press target range"
                 aria-haspopup="dialog"
-                aria-label=${t(this.hass, 'tile.rangeAria', { range: t(this.hass, 'common.range', { low: nf(view!.low!), high: nf(view!.high!) }), unit: ctx!.caps.unit })}
+                aria-label=${t(this.hass, 'tile.rangeAria', { range: withUnit(this.hass, t(this.hass, 'common.range', { low: nf(view!.low!), high: nf(view!.high!) }), ctx!.caps.unit) })}
                 @click=${(e: Event) => this._openSheet(e.currentTarget as HTMLElement)}
               >
                 ${target}

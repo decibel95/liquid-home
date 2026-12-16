@@ -734,7 +734,7 @@ const SCENES: Record<string, Scene> = {
       b.append(card(ctx, TAGS.weather, { type: CARD_TYPES.weather, ...cfg }, false, withHome10));
       return b;
     };
-    pad.append(w(400, { entity: 'weather.lh_fixture_home', precipitation_entity: 'sensor.lh_fixture_rain' }));
+    pad.append(w(400, { entity: 'weather.lh_fixture_home', rain_entity: 'sensor.lh_fixture_rain' }));
     if (!readme) {
       const col = box('col', 400);
       col.append(
@@ -743,6 +743,47 @@ const SCENES: Record<string, Scene> = {
       );
       pad.append(col);
     }
+    ctx.stage.append(pad);
+  },
+
+  // The weather card at the widths of the sections grid (1.1): 119, 246, 373 and 500 px with auto rows, then fixed rows (3 and 4: 184 and 248 px)
+  // where the card drops what does not fit. The rain is the headline (a total in mm plus a rate in mm/h) except at 373 px, which keeps the bars.
+  'weather-sizes'(ctx) {
+    const pad = box('pad col', 119 + 246 + 373 + 500 + 3 * 28 + 88);
+    pad.style.gap = '28px';
+    const headline = { rain_entity: 'sensor.lh_fixture_rain_total', rain_rate_entity: 'sensor.lh_fixture_rain_rate' };
+    const bars = { rain_entity: 'sensor.lh_fixture_rain' };
+    const place = (parent: HTMLElement, width: number, cfg: Record<string, unknown>, rows?: number) => {
+      const b = box('', width);
+      if (rows) b.style.height = `${rows * 56 + (rows - 1) * 8}px`;
+      const el = card(ctx, TAGS.weather, { type: CARD_TYPES.weather, entity: 'weather.lh_fixture_home', ...cfg, ...(rows ? { grid_options: { rows } } : {}) }, false, withHome10);
+      b.append(el);
+      parent.append(b);
+    };
+    const auto = box('row', undefined);
+    auto.style.flexWrap = 'nowrap';
+    auto.style.alignItems = 'flex-start';
+    auto.style.gap = '28px';
+    place(auto, 119, headline);
+    place(auto, 246, headline);
+    place(auto, 373, bars);
+    place(auto, 500, headline);
+    const fixed = box('row', undefined);
+    fixed.style.flexWrap = 'nowrap';
+    fixed.style.alignItems = 'flex-start';
+    fixed.style.gap = '28px';
+    place(fixed, 246, headline, 3);
+    place(fixed, 373, bars, 3);
+    place(fixed, 500, headline, 4);
+    // Fixed heights at 500 px with a 12 hour strip and no rain: rows 4 drops the days, then the hours (the head stays); rows 6 drops the days and the strip stays and scrolls.
+    const tall = box('row', undefined);
+    tall.style.flexWrap = 'nowrap';
+    tall.style.alignItems = 'flex-start';
+    tall.style.gap = '28px';
+    const noRain = { forecast_hours: 12, show_rain: false };
+    place(tall, 500, noRain, 4);
+    place(tall, 500, noRain, 6);
+    pad.append(auto, fixed, tall);
     ctx.stage.append(pad);
   },
 
@@ -790,15 +831,24 @@ const SCENES: Record<string, Scene> = {
   },
 
   // The room card, compact layout: the sensors room as one tile (figures and the wet floor alert, 120 high), the same without
-  // figures and alert (56 high), a room with every light off, and the tile in a half width column (184 px).
+  // figures and alert (56 high), a room with every light off, and the tile in a half width column (184 px). The second row shows
+  // the tile filling its grid cell (1.1): rows 1 (56 px, the alert as a button in row 1) at 246 and 175 px, rows 2 (120 px), a list
+  // room with temperature_entity and humidity_entity, and an area without sensors ("No sensors").
   'room-compact'(ctx) {
-    const pad = box('pad row', 384 + 28 + 184 + 88);
-    pad.style.flexWrap = 'nowrap';
-    pad.style.alignItems = 'flex-start';
+    // The cells row is the widest: four tiles of 246, one of 175, four gaps and the padding.
+    const pad = box('pad col', 4 * 246 + 175 + 4 * 28 + 88);
     pad.style.gap = '28px';
-    const room = (width: number, extra: Record<string, unknown>) => {
+    const top = box('row', undefined);
+    top.style.flexWrap = 'nowrap';
+    top.style.alignItems = 'flex-start';
+    top.style.gap = '28px';
+    const room = (width: number, extra: Record<string, unknown>, height?: number) => {
       const b = box('', width);
-      b.append(card(ctx, TAGS.room, { type: CARD_TYPES.room, layout: 'compact', navigation_path: '/lovelace/living-room', ...extra }, true));
+      if (height) b.style.height = `${height}px`;
+      const el = card(ctx, TAGS.room, { type: CARD_TYPES.room, layout: 'compact', navigation_path: '/lovelace/living-room', ...extra }, true);
+      // A cell of the sections grid: HA sets layout "grid", and the tile reads its rows from the cell height.
+      if (height) (el as unknown as { layout: string }).layout = 'grid';
+      b.append(el);
       return b;
     };
     const left = box('col', 384);
@@ -809,7 +859,19 @@ const SCENES: Record<string, Scene> = {
     );
     const right = box('col', 184);
     right.append(room(184, { area: 'living_room' }));
-    pad.append(left, right);
+    top.append(left, right);
+    const cells = box('row', undefined);
+    cells.style.flexWrap = 'nowrap';
+    cells.style.alignItems = 'flex-start';
+    cells.style.gap = '28px';
+    cells.append(
+      room(246, { area: 'living_room' }, 56),
+      room(246, { area: 'living_room' }, 120),
+      room(175, { area: 'living_room' }, 56),
+      room(246, { title: 'Office', entities: [ctx.harness.ids.off], temperature_entity: 'sensor.outside_temperature', humidity_entity: 'sensor.outside_humidity' }, 120),
+      room(246, { title: 'Kitchen', area: 'kitchen' }, 120),
+    );
+    pad.append(top, cells);
     ctx.stage.append(pad);
   },
 

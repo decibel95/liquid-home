@@ -133,12 +133,12 @@ describe('tile rendering per state', () => {
     expect(text($(tile, '.sub'))).toBe('Entity climate.nope not found');
   });
 
-  it('range: shows low–high, hides the steppers and opens the sheet on tap', async () => {
+  it('range: shows low and high, hides the steppers and opens the sheet on tap', async () => {
     const { tile } = setup('climate.dual_setpoint');
     await tile.updateComplete;
     expect(steps(tile)).toHaveLength(0);
     const range = $(tile, 'button.range') as HTMLButtonElement;
-    expect(text(range)).toBe('19.0–24.0°');
+    expect(text(range)).toBe('19.0\u201324.0°');
     expect(range.getAttribute('aria-label')).toContain('19.0 to 24.0');
     range.click();
     await tile.updateComplete;

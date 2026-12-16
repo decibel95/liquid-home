@@ -20,6 +20,12 @@ describe('vacuum writer', () => {
     expect(hass.callService).toHaveBeenCalledWith('vacuum', service, { entity_id: 'vacuum.demo' });
   });
 
+  it('sends the raw fan speed, whatever the card shows for it', async () => {
+    const hass = { callService: vi.fn(async () => undefined) };
+    expect(await sendFanSpeed(hass as never, 'vacuum.demo', 'max_plus')).toBe(true);
+    expect(hass.callService).toHaveBeenCalledWith('vacuum', 'set_fan_speed', { entity_id: 'vacuum.demo', fan_speed: 'max_plus' });
+  });
+
   it('sets the fan speed as listed, with the entity', async () => {
     const hass = hassOf();
     expect(await sendFanSpeed(hass, 'vacuum.demo', 'Turbo')).toBe(true);

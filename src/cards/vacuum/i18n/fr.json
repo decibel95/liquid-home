@@ -5,10 +5,27 @@
     "loading": "Chargement",
     "entityNotFound": "Entité introuvable : {entity}"
   },
-  "sub": "{word}, batterie {battery} %",
-  "subCompact": "{word}, {battery} %",
+  "sub": "{word}, batterie {battery}",
+  "subCompact": "{word}, {battery}",
   "fan": "Ventilateur",
   "fanSpeed": "Vitesse du ventilateur",
+  "fanSpeeds": {
+    "quiet": "Silencieux",
+    "silent": "Très silencieux",
+    "standard": "Standard",
+    "balanced": "Équilibré",
+    "medium": "Moyen",
+    "turbo": "Turbo",
+    "max": "Max",
+    "strong": "Fort",
+    "gentle": "Doux",
+    "auto": "Auto",
+    "off": "Désactivé",
+    "low": "Faible",
+    "high": "Élevé",
+    "max_plus": "Max+",
+    "mop": "Serpillière"
+  },
   "aria": {
     "start": "Démarrer {name}",
     "pause": "Mettre {name} en pause",
@@ -26,9 +43,11 @@
     "fanHint": "Ouvre la liste des vitesses. Masquée quand l'aspirateur n'a pas de vitesses.",
     "fanNone": "Cet aspirateur n'indique aucune vitesse de ventilateur.",
     "battery": "Batterie dans la sous-ligne",
-    "batteryHint": "Affiche « batterie 80 % » après l'état. Masquée quand aucun capteur de batterie n'est trouvé.",
+    "batteryHint": "Affiche « batterie 80 % » après l'état. Masquée quand aucun capteur de batterie n'est trouvé.",
     "batteryEntity": "Capteur de batterie",
     "batteryEntityPlaceholder": "Trouvé sur l'appareil",
-    "batteryEntityHint": "Facultatif. Vide : le capteur de batterie de l'appareil de l'aspirateur."
+    "batteryEntityHint": "Facultatif. Vide : le capteur de batterie de l'appareil de l'aspirateur.",
+    "fanLabels": "Noms des vitesses du ventilateur",
+    "fanLabelsHint": "Renomme une vitesse du ventilateur sur la carte. Laissez un champ vide pour garder le nom par défaut. L'aspirateur reçoit toujours la valeur d'origine."
   }
 }

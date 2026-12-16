@@ -1,10 +1,12 @@
-import { html, nothing, type TemplateResult } from 'lit';
+import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
+import { repeat } from 'lit/directives/repeat.js';
 import { state } from 'lit/decorators.js';
 import type { CardKey } from '../const';
 import type { RawConfig } from '../config';
-import { DEFAULT_DOMAINS, ROOM_DOMAINS, navigationPath, normalizeConfig, pruneConfig, roomDomains, type RoomConfig, type RoomDomain, type RoomLayout, type RoomSource } from '../cards/room/config';
+import { DEFAULT_DOMAINS, ROOM_DOMAINS, navigationPath, normalizeConfig, pruneConfig, roomAreas, roomDomains, type RoomConfig, type RoomDomain, type RoomLayout, type RoomSource } from '../cards/room/config';
 import { domainOf, firstAreaWithLights, roomMembers, roomTitle } from '../cards/room/members';
+import { areaOf } from '../devices';
 import { LiquidHomeEditor } from './base';
 
 /** The domain labels of the multi-select, in display order. */
@@ -18,6 +20,9 @@ const DOMAIN_LABELS: Record<RoomDomain, string> = {
   humidifier: 'climate.editor.domainHumidifier',
 };
 
+/** The units that make a sensor without a device class a temperature or a humidity sensor. */
+const SENSOR_UNITS: Record<'temperature' | 'humidity', readonly string[]> = { temperature: ['°C', '°F', 'K'], humidity: ['%'] };
+
 /**
  * Room editor, as the Liquid Climate cluster editor: title, the domains the room shows (lights, covers, fans, media
  * players), where its entities come from (one area, with entities to leave out, or an ordered list with optional
@@ -26,10 +31,12 @@ const DOMAIN_LABELS: Record<RoomDomain, string> = {
 export class LiquidHomeRoomEditor extends LiquidHomeEditor<RoomConfig> {
   protected readonly _card: CardKey = 'room';
   /** The area before a switch to `list`, so switching back returns to it. */
-  private _lastArea?: string;
+  private _lastArea?: RoomConfig['area'];
   /** The lights left out of that area, restored with it. */
   private _lastExclude?: string[];
   @state() private _powerInvalid = false;
+  /** The sensors each picker leaves out, for the `hass.states` object they were built from. */
+  private _leftOut?: { states: object; temperature: string[]; humidity: string[] };
   /** Re-creates the add-entity picker after each pick. */
   private _addKey = 0;
 
@@ -182,24 +189,7 @@ export class LiquidHomeRoomEditor extends LiquidHomeEditor<RoomConfig> {
         (v) => this._setSource(v),
         this._help('source', 'editor.source'),
       )}
-      ${
-        cfg.source === 'area'
-          ? html`<label class="field">
-              <span class="lbl">${this._t('editor.area')}</span>
-              ${
-                areas.length
-                  ? html`<select @change=${(e: Event) => {
-                      this._powerInvalid = false;
-                      this._fire({ area: (e.target as HTMLSelectElement).value, exclude: [] });
-                    }}>
-                      <option value="" disabled ?selected=${!areas.some((a) => a.area_id === cfg.area)}>${this._t('editor.chooseArea')}</option>
-                      ${areas.map((a) => html`<option value=${a.area_id} ?selected=${a.area_id === cfg.area}>${a.name}</option>`)}
-                    </select>`
-                  : html`<span class="hint">${this._t('editor.noAreas')}</span>`
-              }
-            </label>`
-          : nothing
-      }
+      ${cfg.source === 'area' ? this._areaFields(cfg, areas) : nothing}
       ${
         cfg.source === 'area'
           ? html`<div class="field" role="group" aria-label=${members}>
@@ -209,11 +199,98 @@ export class LiquidHomeRoomEditor extends LiquidHomeEditor<RoomConfig> {
             </div>`
           : this._listLights(cfg, members)
       }
-      ${cfg.source === 'area' ? this._switch(this._t('editor.showSensors'), cfg.show_sensors !== false, () => this._fire({ show_sensors: cfg.show_sensors === false ? undefined : false })) : nothing}
+      ${this._sensorFields(cfg)}
+      ${this._switch(this._t(cfg.source === 'list' ? 'room.editor.showSensorLine' : 'editor.showSensors'), cfg.show_sensors !== false, () => this._fire({ show_sensors: cfg.show_sensors === false ? undefined : false }))}
       ${domains.includes('light') ? this._power(cfg) : nothing}
       ${this._head('look', 'editor.tabLook')} ${this._look(cfg.look)}
       <span class="hint">${this._t('editor.yamlHint')}</span>
     </div>`;
+  }
+
+  /**
+   * One area select: `value` chosen (or the placeholder), `skip` the areas listed elsewhere, `label` its accessible name.
+   * The options are keyed by area id (`repeat`), so Lit never reuses an option for another area. The select itself is
+   * reused, so a keyboard user keeps the focus, and `updated` syncs its `value` from `data-value` once the options exist.
+   */
+  private _areaSelect(areas: readonly { area_id: string; name: string }[], value: string | undefined, skip: readonly string[], label: string, pick: (id: string) => void): TemplateResult {
+    const known = areas.some((a) => a.area_id === value);
+    const shown = areas.filter((a) => a.area_id === value || !skip.includes(a.area_id));
+    return html`<select aria-label=${label} data-value=${known ? value! : ''} @change=${(e: Event) => pick((e.target as HTMLSelectElement).value)}>
+      <option value="" disabled ?selected=${!known}>${this._t('editor.chooseArea')}</option>
+      ${repeat(shown, (a) => a.area_id, (a) => html`<option value=${a.area_id} ?selected=${a.area_id === value}>${a.name}</option>`)}
+    </select>`;
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    super.updated?.(changed);
+    // The browser keeps the chosen option by itself, but a select built with its options must show what the config says.
+    for (const s of this.renderRoot.querySelectorAll<HTMLSelectElement>('select[data-value]')) if (s.value !== s.dataset.value) s.value = s.dataset.value!;
+  }
+
+  /**
+   * The area of an area room (1.1: one or more): the select of the first area, a select with Remove for each further
+   * one, and a select that adds one. One area is written as a plain string, more as a list.
+   */
+  private _areaFields(cfg: RoomConfig, areas: readonly { area_id: string; name: string }[]): TemplateResult {
+    if (!areas.length) return html`<div class="field"><span class="lbl">${this._t('editor.area')}</span><span class="hint">${this._t('editor.noAreas')}</span></div>`;
+    const list = roomAreas(cfg.area);
+    // One rule for every change: the `exclude` ids of the area that leaves the list go, the rest stay.
+    const write = (next: string[], leaving?: string) =>
+      this._fire((c) => ({
+        ...c,
+        area: next.length > 1 ? next : next[0],
+        ...(leaving && c.exclude ? { exclude: c.exclude.filter((id) => areaOf(this.hass!, id) !== leaving) } : {}),
+      }));
+    const nameOf = (id: string) => areas.find((a) => a.area_id === id)?.name ?? id;
+    const label = this._t('editor.area');
+    return html`<div class="field" role="group" aria-label=${label}>
+      <span class="lbl">${label}</span>
+      ${this._areaSelect(areas, list[0], list, label, (id) => {
+        this._powerInvalid = false;
+        write([id, ...list.slice(1).filter((x) => x !== id)], list[0]);
+      })}
+      ${list.slice(1).map(
+        (id, k) => html`<div class="field" role="group" aria-label=${nameOf(id)}>
+          ${this._areaSelect(areas, id, list, this._t('room.editor.areaN', { n: k + 2 }), (to) => write(list.map((x, j) => (j === k + 1 ? to : x)), id))}
+          <div class="seg"><button aria-label=${this._t('room.editor.removeArea', { name: nameOf(id) })} @click=${() => write(list.filter((x) => x !== id), id)}>${this._t('editor.remove')}</button></div>
+        </div>`,
+      )}
+      ${list.length && areas.some((a) => !list.includes(a.area_id))
+        ? html`<label class="field"><span class="lbl">${this._t('room.editor.addArea')}</span>${this._areaSelect(areas, undefined, list, this._t('room.editor.addArea'), (id) => write([...list, id]))}</label>`
+        : nothing}
+    </div>`;
+  }
+
+  /**
+   * The sensor ids each picker must not offer, built once per `hass.states` object (a render without a state change reuses
+   * it). A sensor fits its picker with the device class, or without any when its unit is one of the kind.
+   */
+  private _sensorLeftOut(kind: 'temperature' | 'humidity'): string[] {
+    const states = this.hass?.states ?? {};
+    let both = this._leftOut?.states === states ? this._leftOut : undefined;
+    if (!both) {
+      const left = (k: 'temperature' | 'humidity') =>
+        Object.keys(states).filter((id) => {
+          if (!id.startsWith('sensor.')) return false;
+          const { device_class: cls, unit_of_measurement: unit } = states[id].attributes;
+          return cls ? cls !== k : !SENSOR_UNITS[k].includes(String(unit ?? ''));
+        });
+      both = this._leftOut = { states, temperature: left('temperature'), humidity: left('humidity') };
+    }
+    return both[kind];
+  }
+
+  /** The temperature and humidity sensors (1.1) that replace the area mean in the line: the sensors of that device class. */
+  private _sensorFields(cfg: RoomConfig): TemplateResult {
+    const field = (kind: 'temperature' | 'humidity', value: string | undefined) =>
+      this._picker('entity', value, {
+        label: this._t(`room.editor.${kind}Entity`),
+        domains: ['sensor'],
+        exclude: this._sensorLeftOut(kind),
+        hint: this._t('room.editor.sensorEntityHint'),
+        onChange: (id) => this._fire({ [`${kind}_entity`]: id || undefined } as Partial<RoomConfig>),
+      });
+    return html`${field('temperature', cfg.temperature_entity)}${field('humidity', cfg.humidity_entity)}`;
   }
 
   /** The header power entity: the light picker (HA's selector or the core combobox). Lights only. */
@@ -235,7 +312,7 @@ export class LiquidHomeRoomEditor extends LiquidHomeEditor<RoomConfig> {
 
   /** Every entity of the area of the room's domains, each with a switch: off means it is in `exclude`. */
   private _areaLights(cfg: RoomConfig): TemplateResult | TemplateResult[] {
-    if (!cfg.area) return [];
+    if (!roomAreas(cfg.area).length) return [];
     const all = roomMembers(this.hass!, { ...cfg, exclude: [] });
     if (!all.length) return html`<span class="hint">${this._t(this._k(cfg, 'noLights', 'noEntities'))}</span>`;
     const exclude = cfg.exclude ?? [];

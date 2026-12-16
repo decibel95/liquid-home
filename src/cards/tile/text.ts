@@ -1,4 +1,5 @@
 import { num, type HassEntity, type HomeAssistant } from '@decibel95/liquid-core';
+import { withUnit } from '../../sensors/format';
 import { t } from '../../i18n';
 import { isLightEntity, membersOn, type LightView } from '../../lights';
 import { isCoverEntity } from '../../covers';
@@ -54,8 +55,8 @@ export const tileDomain = (id: unknown): TileDomain | undefined =>
                         ? 'climate'
                         : undefined;
 
-/** "45%" through the core percent string, in the user's number format. */
-export const percentText = (hass: HomeAssistant, pct: number): string => t(hass, 'core.percent', { value: num(hass, pct, 0) });
+/** "45%" ("45 %" in cs, de, fi, fr, sk, sv) as HA spaces it, in the user's number format. */
+export const percentText = (hass: HomeAssistant, pct: number): string => withUnit(hass, num(hass, pct, 0), '%');
 
 /** The short value: "45%", "On" (an on/off-only light), "Off", "--" for unavailable. The badge says "Unavailable" itself. */
 export function valueText(hass: HomeAssistant, v: LightView): string {

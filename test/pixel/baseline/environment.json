@@ -3,7 +3,7 @@
   "chromium": "159.0.8154.6",
   "chromiumExecutable": "~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome",
   "platform": "linux x64",
-  "node": "v22.23.5",
+  "node": "v22.24.0",
   "fonts": {
     "Inter": "NotoSans-Regular.ttf: \"Noto Sans\" \"Regular\"",
     "system-ui": "NotoSans-Regular.ttf: \"Noto Sans\" \"Regular\"",

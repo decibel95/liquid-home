@@ -42,9 +42,9 @@
     "stop": "Detener, {name}"
   },
   "step": {
-    "close": "Cerrar 10 %",
-    "open": "Abrir 10 %",
-    "closeTilt": "Cerrar inclinación 10 %",
-    "openTilt": "Abrir inclinación 10 %"
+    "close": "Cerrar 10%",
+    "open": "Abrir 10%",
+    "closeTilt": "Cerrar inclinación 10%",
+    "openTilt": "Abrir inclinación 10%"
   }
 }

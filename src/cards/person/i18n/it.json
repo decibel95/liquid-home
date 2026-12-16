@@ -5,7 +5,7 @@
     "loading": "Caricamento",
     "entityNotFound": "Entità non trovata: {entity}",
     "since": "{state}, dalle {time}",
-    "batteryLabel": "Batteria {percent}%"
+    "batteryLabel": "Batteria {percent}"
   },
   "editor": {
     "showPicture": "Immagine",

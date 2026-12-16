@@ -5,8 +5,8 @@
     "loading": "Cargando",
     "entityNotFound": "Entidad no encontrada: {entity}"
   },
-  "sub": "{word}, batería {battery}%",
-  "subCompact": "{word}, {battery}%",
+  "sub": "{word}, batería {battery}",
+  "subCompact": "{word}, {battery}",
   "aria": {
     "start": "Empezar a cortar con {name}",
     "pause": "Pausar {name}",

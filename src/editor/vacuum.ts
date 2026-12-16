@@ -1,10 +1,10 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { state } from 'lit/decorators.js';
-import type { ActionName } from '@decibel95/liquid-core';
+import type { ActionName, HassEntity } from '@decibel95/liquid-core';
 import type { RawConfig, LookConfig } from '../config';
 import type { CardKey } from '../const';
 import { normalizeConfig, pruneConfig, type NormalizedVacuumConfig, type RobotSize } from '../cards/vacuum/config';
-import { fanSpeeds } from '../vacuums/model';
+import { fanLabel, fanSpeeds } from '../vacuums/model';
 import { LiquidHomeActionEditor, type ActionSpec } from './actions';
 
 type RobotTab = 'setup' | 'controls' | 'actions' | 'look';
@@ -19,6 +19,9 @@ const TABS: readonly (readonly [RobotTab, string, string])[] = [
 
 /** The actions the body can run: more-info, a page, a URL or a service call, or none (a vacuum or mower has nothing to toggle). */
 const ACTIONS: readonly Exclude<ActionName, 'call-service'>[] = ['more-info', 'navigate', 'url', 'perform-action', 'none'];
+
+/** Whether `labels` holds `key` itself: a speed named `constructor` or `__proto__` has no label until one is set. */
+const own = (labels: Record<string, string>, key: string) => Object.prototype.hasOwnProperty.call(labels, key);
 
 /**
  * The editor of the vacuum and the mower card: Setup (entity, name), Controls (the card's own), Actions (tap and hold on
@@ -103,6 +106,39 @@ export class LiquidHomeVacuumCardEditor extends LiquidHomeRobotEditor<Normalized
         hint: this._t('vacuum.editor.batteryEntityHint'),
         onChange: (id) => this._fire({ battery_entity: id }),
       })}
+      ${this._fanLabels(cfg, s)}
+    </div>`;
+  }
+
+  /** One text field per value of the entity's `fan_speed_list`: the label shown for it (the placeholder is the default label). Blank removes the key. */
+  private _fanLabels(cfg: NormalizedVacuumConfig, stateObj: HassEntity | undefined): unknown {
+    const speeds = stateObj ? fanSpeeds(stateObj) : [];
+    if (!speeds.length) return nothing;
+    const labels = cfg.fan_labels ?? {};
+    const word = (key: string) => {
+      const text = this._t(key);
+      return text === key ? undefined : text;
+    };
+    const save = (raw: string, value: string) => {
+      const kept = Object.entries(labels).filter(([key]) => key !== raw || value).map(([key, text]): [string, string] => [key, key === raw ? value : text]);
+      const next = Object.fromEntries(own(labels, raw) || !value ? kept : [...kept, [raw, value]]);
+      this._fire({ fan_labels: Object.keys(next).length ? next : undefined });
+    };
+    return html`<div class="field" role="group" aria-label=${this._t('vacuum.editor.fanLabels')}>
+      ${this._head('controls', 'vacuum.editor.fanLabels')}
+      <span class="hint">${this._t('vacuum.editor.fanLabelsHint')}</span>
+      ${speeds.map(
+        (raw) => html`<label class="field">
+          <span class="lbl">${raw}</span>
+          <input
+            type="text"
+            data-fan=${raw}
+            .value=${own(labels, raw) ? labels[raw] : ''}
+            placeholder=${fanLabel(raw, undefined, word)}
+            @change=${(e: Event) => save(raw, (e.target as HTMLInputElement).value.trim())}
+          />
+        </label>`,
+      )}
     </div>`;
   }
 }

@@ -29,10 +29,11 @@ import {
 } from '@decibel95/liquid-core';
 import { defaultLook } from '../../config';
 import { t } from '../../i18n';
+import { withUnit } from '../../sensors/format';
 import type { TintKind } from '../../generic';
 import { tintColour } from '../../generic';
 import { stateWord, type PartsHass } from '../../toggles';
-import { batteryCandidates, batteryLevel, currentFanSpeed, fanSpeeds, robotSubParts, type RobotControls, type RobotHass } from '../../vacuums/model';
+import { batteryCandidates, batteryLevel, currentFanSpeed, fanLabel, fanSpeeds, robotSubParts, type RobotControls, type RobotHass } from '../../vacuums/model';
 import type { ServiceHass } from '../../vacuums/writer';
 import { actionHost, moreInfo } from '../tile/host';
 import type { RobotSize } from './config';
@@ -45,6 +46,7 @@ export interface RobotConfig {
   size: RobotSize;
   dock: boolean;
   fan?: boolean;
+  fan_labels?: Record<string, string>;
   battery: boolean;
   battery_entity?: string;
   tap_action?: ActionValue;
@@ -180,6 +182,14 @@ export abstract class LiquidHomeRobotCard<C extends RobotConfig, A extends Robot
     return this._fanSent && this._fanSent.from === current ? this._fanSent.value : current;
   }
 
+  /** What a fan speed is called on the card: the `fan_labels` entry, a translation, else the prettified value. */
+  private _fanLabel(raw: string): string {
+    return fanLabel(raw, this._config?.fan_labels, (key) => {
+      const word = t(this.hass, key);
+      return word === key ? undefined : word;
+    });
+  }
+
   private _toggleFan(chip: HTMLElement): void {
     const stateObj = this.hass && this._config ? this.hass.states[this._config.entity] : undefined;
     if (!stateObj) return;
@@ -187,7 +197,7 @@ export abstract class LiquidHomeRobotCard<C extends RobotConfig, A extends Robot
       this.choice.close('outside');
       return;
     }
-    const options = fanSpeeds(stateObj).map((value) => ({ value, label: value }));
+    const options = fanSpeeds(stateObj).map((value) => ({ value, label: this._fanLabel(value) }));
     this.choice.open(chip, options, this._fan(stateObj), (value) => void this._pickFan(value));
   }
 
@@ -236,7 +246,7 @@ export abstract class LiquidHomeRobotCard<C extends RobotConfig, A extends Robot
     const battery = cfg.battery ? batteryLevel(hass as unknown as RobotHass, cfg.entity, cfg.battery_entity) : null;
     const parts = robotSubParts(stateObj.state, battery, cfg.battery);
     const word = stateWord(hass as PartsHass, stateObj);
-    const sub = parts.battery === null ? word : t(hass, compact ? `${key}.subCompact` : `${key}.sub`, { word, battery: parts.battery });
+    const sub = parts.battery === null ? word : t(hass, compact ? `${key}.subCompact` : `${key}.sub`, { word, battery: withUnit(hass, parts.battery, '%') });
     const row2 = compact ? nothing : this._renderRow(stateObj, name, controls);
     const single = !compact && row2 === nothing;
     const cls = `tile rim g-${glass} m-${cfg.look.motion} ${compact ? 'compact' : 'default'}${single ? ' single' : ''}${unavailable ? ' una' : ''}`;
@@ -295,7 +305,8 @@ export abstract class LiquidHomeRobotCard<C extends RobotConfig, A extends Robot
 
   /** P6-TOK-10: the fan speed chip, one 44 px button with the key "Fan", the speed and the chevron (CHOICE-6 A). */
   private _chip(stateObj: HassEntity, name: string, enabled: boolean): TemplateResult {
-    const speed = this._fan(stateObj) ?? '';
+    const raw = this._fan(stateObj);
+    const speed = raw === undefined ? '' : this._fanLabel(raw);
     return html`<button
       class="press chip"
       type="button"

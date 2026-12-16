@@ -88,11 +88,17 @@ export interface UpdateActions {
   notes: boolean;
   /** The Skip text button: the `skip` option. */
   skip: boolean;
-  /** The Install chip is disabled without the INSTALL feature. */
-  installDisabled: boolean;
+  /** The Install chip: only with the INSTALL feature, never shown disabled. */
+  install: boolean;
+  /** Row 2 draws at all: false when none of the chips shows (no empty row, no gap). */
+  row: boolean;
 }
 
-export const updateActions = (view: UpdateView, skip: boolean): UpdateActions => ({ notes: view.features.releaseNotes, skip, installDisabled: !view.features.install });
+export const updateActions = (view: UpdateView, skip: boolean): UpdateActions => {
+  const notes = view.features.releaseNotes;
+  const install = view.features.install;
+  return { notes, skip, install, row: notes || skip || install };
+};
 
 /** The progress bar: a percentage, or an indeterminate segment. */
 export type UpdateProgress = { kind: 'determinate'; value: number } | { kind: 'indeterminate' };

@@ -17,7 +17,7 @@
     "stepUp": "Subir la temperatura objetivo",
     "target": "Objetivo",
     "batteryLow": "Batería baja",
-    "batteryLowValue": "Batería baja, {value}%",
+    "batteryLowValue": "Batería baja, {value}",
     "stepDownHumidity": "Bajar la humedad objetivo",
     "stepUpHumidity": "Subir la humedad objetivo"
   },

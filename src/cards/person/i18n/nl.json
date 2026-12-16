@@ -5,7 +5,7 @@
     "loading": "Laden",
     "entityNotFound": "Entiteit niet gevonden: {entity}",
     "since": "{state}, sinds {time}",
-    "batteryLabel": "Batterij {percent}%"
+    "batteryLabel": "Batterij {percent}"
   },
   "editor": {
     "showPicture": "Afbeelding",

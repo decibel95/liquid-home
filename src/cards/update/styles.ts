@@ -38,6 +38,16 @@ export const updateCardStyles = css`
     .r2 .skip {
       display: none;
     }
+    /* a row that holds only Skip would stay as an empty 44 px band */
+    .r2:has(> .skip:only-child) {
+      display: none;
+    }
+    .tile.default:has(> .r2 > .skip:only-child) {
+      justify-content: center;
+    }
+  }
+  .tile.default.single {
+    justify-content: center;
   }
 
   /* the percent beside the bar: 16 / 300, the right-side value of the compact tile */

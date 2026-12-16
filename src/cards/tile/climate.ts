@@ -7,6 +7,7 @@ import { num, numAuto, t as ct } from '../../climate/i18n';
 import { powerOnModeOf, rememberedMode } from '../../climate/shared/writer';
 import { statusWord } from '../../climate/shared/status';
 import { entityModeInfo, modeVerb, tone } from '../../climate/ui/modes';
+import { withUnit } from '../../sensors/format';
 
 /** What a climate, water heater or humidifier looks like on the Home tile and badge: the climate cards' own words and colours. */
 export interface ClimateFace {
@@ -17,7 +18,7 @@ export interface ClimateFace {
   unavailable: boolean;
   /** The state line: "Heating, 21.4° inside" (the climate tile's words), or the unavailable and missing words. */
   sub: string;
-  /** The target ("22°", "20–24°", "50%"), or null when the mode has none. */
+  /** The target ("22°", "20", an en dash and "24°" for a dual setpoint, "50%"), or null when the mode has none. */
   target: string | null;
   /** The current figure with its unit (21.4°, 45%), or null. */
   figure: string | null;
@@ -55,11 +56,11 @@ export function climateFace(hass: HomeAssistant, s: HassEntity | undefined, glas
   const room = roomTemperatureOf(hass, config);
   const humidifier = caps.domain === 'humidifier';
   const value = room == null ? null : humidifier ? numAuto(hass, room, 1) : num(hass, room, 1);
-  const figure = value === null ? null : `${value}${sym}`;
+  const figure = value === null ? null : withUnit(hass, value, sym);
   const word = statusWord(hass, s, mode, false, view.subMode);
   const sub = figure ? ct(hass, caps.domain === 'climate' ? 'tile.insideSub' : 'tile.currentSub', { word, temp: figure }) : word;
   const nf = (v: number) => num(hass, v, caps.decimals ?? 1);
-  const target = !on || !view.hasSetpoint ? null : view.dual ? `${nf(view.low!)}–${nf(view.high!)}${sym}` : view.target != null ? `${nf(view.target)}${sym}` : null;
+  const target = !on || !view.hasSetpoint ? null : view.dual ? withUnit(hass, `${nf(view.low!)}\u2013${nf(view.high!)}`, sym) : view.target != null ? withUnit(hass, nf(view.target), sym) : null;
   return { glyph: info.icon, tint: on ? tone(info.color, glass) : null, unavailable: false, sub, target, figure, value, unit: sym };
 }
 

@@ -5,10 +5,27 @@
     "loading": "Cargando",
     "entityNotFound": "Entidad no encontrada: {entity}"
   },
-  "sub": "{word}, batería {battery}%",
-  "subCompact": "{word}, {battery}%",
+  "sub": "{word}, batería {battery}",
+  "subCompact": "{word}, {battery}",
   "fan": "Ventilador",
   "fanSpeed": "Velocidad del ventilador",
+  "fanSpeeds": {
+    "quiet": "Silencioso",
+    "silent": "Muy silencioso",
+    "standard": "Estándar",
+    "balanced": "Equilibrado",
+    "medium": "Medio",
+    "turbo": "Turbo",
+    "max": "Máximo",
+    "strong": "Fuerte",
+    "gentle": "Suave",
+    "auto": "Automático",
+    "off": "Apagado",
+    "low": "Bajo",
+    "high": "Alto",
+    "max_plus": "Máx+",
+    "mop": "Fregar"
+  },
   "aria": {
     "start": "Iniciar {name}",
     "pause": "Pausar {name}",
@@ -29,6 +46,8 @@
     "batteryHint": "Muestra \"batería 80%\" tras el estado. Oculta si no se encuentra un sensor de batería.",
     "batteryEntity": "Sensor de batería",
     "batteryEntityPlaceholder": "Encontrado en el dispositivo",
-    "batteryEntityHint": "Opcional. Vacío usa el sensor de batería del dispositivo de la aspiradora."
+    "batteryEntityHint": "Opcional. Vacío usa el sensor de batería del dispositivo de la aspiradora.",
+    "fanLabels": "Nombres de las velocidades del ventilador",
+    "fanLabelsHint": "Cambia el nombre de una velocidad del ventilador en la tarjeta. Deja un campo vacío para mantener el nombre por defecto. El aspirador sigue recibiendo el valor original."
   }
 }

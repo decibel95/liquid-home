@@ -28,6 +28,7 @@
   "compactOpenRoom": "ouvrir la pièce",
   "compactOn": "Allumer les lumières de {name}",
   "compactOff": "Éteindre les lumières de {name}",
+  "compactNoSensors": "Aucun capteur",
   "editor": {
     "layout": "Disposition",
     "layoutFull": "Complète",
@@ -35,6 +36,13 @@
     "layoutHint": "Compacte : une seule tuile pour l'aperçu de la maison.",
     "navigationPath": "Un appui ouvre",
     "navigationPathLabel": "Chemin de navigation",
-    "navigationPathHint": "Un chemin comme /lovelace/salon. Vide : un appui ouvre le premier appareil."
+    "navigationPathHint": "Un chemin comme /lovelace/salon. Vide : un appui ouvre le premier appareil.",
+    "addArea": "Ajouter une autre zone",
+    "areaN": "Zone {n}",
+    "removeArea": "Retirer {name}",
+    "temperatureEntity": "Capteur de température",
+    "humidityEntity": "Capteur d'humidité",
+    "sensorEntityHint": "Facultatif. Remplace la moyenne des capteurs de la zone dans la ligne sous le titre.",
+    "showSensorLine": "Afficher la température et l'humidité"
   }
 }

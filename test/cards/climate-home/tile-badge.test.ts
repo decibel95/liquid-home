@@ -5,6 +5,7 @@ import { lightSheet } from '../../../src/cards/sheet/open';
 import { normalizeConfig, pruneConfig, sheetConfig, hasSheetCard, defaultTap } from '../../../src/cards/tile/config';
 import { normalizeConfig as normalizeBadge, sheetConfig as badgeSheetConfig } from '../../../src/cards/badge/config';
 import { tileDomain } from '../../../src/cards/tile/text';
+import { climateFace } from '../../../src/cards/tile/climate';
 import { t } from '../../../src/i18n';
 import { LANGUAGES } from '../../../src/i18n';
 import { allFixtures, appliances, makeHass, mergeFixtures, APPLIANCE_IDS } from '../../../src/climate/demo/fixtures';
@@ -173,5 +174,32 @@ describe('words in every language', () => {
         expect(t(h, key, { name: 'X', word: 'W', temp: '1°' }), `${language} ${key}`).not.toBe(key);
       }
     }
+  });
+});
+
+describe('Home tile face: the blank before the unit follows Home Assistant', () => {
+  const face = (language: string, id: string) => {
+    const hass = hassOf(language) as never as { states: Record<string, never> };
+    return climateFace(hass as never, hass.states[id], 'dark', id);
+  };
+
+  it('a humidifier: "45 %" in German, "45%" in Dutch, current figure and target', () => {
+    const de = face('de', APPLIANCE_IDS.humidifier);
+    expect([de.figure, de.target]).toEqual(['45 %', '65 %']);
+    const nl = face('nl', APPLIANCE_IDS.humidifier);
+    expect([nl.figure, nl.target]).toEqual(['45%', '65%']);
+  });
+
+  it('a climate keeps the bare degree sign, the target too', () => {
+    const f = face('de', K);
+    expect(f.figure).toBe('21,0°');
+    expect(f.target).not.toMatch(/\s/);
+  });
+
+  it('a range target takes the common.range words and the unit once', () => {
+    const hass = hassOf('en') as never as { states: Record<string, { attributes: Record<string, unknown>; state: string }> };
+    const s = hass.states[K];
+    const dual = { ...s, state: 'heat_cool', attributes: { ...s.attributes, hvac_modes: ['off', 'heat_cool'], supported_features: 2, target_temp_low: 20, target_temp_high: 24, temperature: null } } as never;
+    expect(climateFace(hass as never, dual, 'dark', K).target).toBe('20.0\u201324.0°');
   });
 });

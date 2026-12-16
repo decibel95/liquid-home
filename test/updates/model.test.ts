@@ -180,10 +180,21 @@ describe('updateActions', () => {
     expect(updateActions(view('on'), true).skip).toBe(true);
     expect(updateActions(view('on'), false).skip).toBe(false);
   });
-  it('disables Install without INSTALL', () => {
-    expect(updateActions(view('on', { supported_features: 1 }), true).installDisabled).toBe(false);
-    expect(updateActions(view('on', { supported_features: 30 }), true).installDisabled).toBe(true);
-    expect(updateActions(view('on', { supported_features: 0 }), true).installDisabled).toBe(true);
+  it('shows the Install chip only with the INSTALL bit', () => {
+    expect(updateActions(view('on', { supported_features: 1 }), true).install).toBe(true);
+    expect(updateActions(view('on', { supported_features: 31 }), true).install).toBe(true);
+    expect(updateActions(view('on', { supported_features: 30 }), true).install).toBe(false);
+    expect(updateActions(view('on', { supported_features: 0 }), true).install).toBe(false);
+  });
+  it('draws row 2 when any one chip shows', () => {
+    expect(updateActions(view('on', { supported_features: 1 }), false).row).toBe(true);
+    expect(updateActions(view('on', { supported_features: 16 }), false).row).toBe(true);
+    expect(updateActions(view('on', { supported_features: 0 }), true).row).toBe(true);
+    expect(updateActions(view('on', { supported_features: 30 }), false)).toEqual({ notes: true, skip: false, install: false, row: true });
+  });
+  it('draws no row 2 without INSTALL, RELEASE_NOTES and skip', () => {
+    expect(updateActions(view('on', { supported_features: 0 }), false)).toEqual({ notes: false, skip: false, install: false, row: false });
+    expect(updateActions(view('on', { supported_features: 14 }), false).row).toBe(false);
   });
 });
 

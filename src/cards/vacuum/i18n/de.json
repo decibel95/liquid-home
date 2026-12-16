@@ -5,10 +5,27 @@
     "loading": "Wird geladen",
     "entityNotFound": "Entität nicht gefunden: {entity}"
   },
-  "sub": "{word}, Akku {battery}%",
-  "subCompact": "{word}, {battery}%",
+  "sub": "{word}, Akku {battery}",
+  "subCompact": "{word}, {battery}",
   "fan": "Lüfter",
   "fanSpeed": "Lüfterstufe",
+  "fanSpeeds": {
+    "quiet": "Leise",
+    "silent": "Still",
+    "standard": "Standard",
+    "balanced": "Ausgewogen",
+    "medium": "Mittel",
+    "turbo": "Turbo",
+    "max": "Max",
+    "strong": "Stark",
+    "gentle": "Sanft",
+    "auto": "Automatisch",
+    "off": "Aus",
+    "low": "Niedrig",
+    "high": "Hoch",
+    "max_plus": "Max+",
+    "mop": "Wischen"
+  },
   "aria": {
     "start": "{name} starten",
     "pause": "{name} pausieren",
@@ -26,9 +43,11 @@
     "fanHint": "Öffnet die Liste der Lüfterstufen. Ausgeblendet, wenn der Staubsauger keine Lüfterstufen hat.",
     "fanNone": "Dieser Staubsauger listet keine Lüfterstufen.",
     "battery": "Akku in der Unterzeile",
-    "batteryHint": "Zeigt \"Akku 80%\" nach dem Status. Ausgeblendet, wenn kein Akkusensor gefunden wird.",
+    "batteryHint": "Zeigt \"Akku 80 %\" nach dem Status. Ausgeblendet, wenn kein Akkusensor gefunden wird.",
     "batteryEntity": "Akkusensor",
     "batteryEntityPlaceholder": "Am Gerät gefunden",
-    "batteryEntityHint": "Optional. Leer verwendet den Akkusensor des Geräts des Staubsaugers."
+    "batteryEntityHint": "Optional. Leer verwendet den Akkusensor des Geräts des Staubsaugers.",
+    "fanLabels": "Namen der Lüftergeschwindigkeiten",
+    "fanLabelsHint": "Benennt eine Lüftergeschwindigkeit auf der Karte um. Ein leeres Feld behält den Standardnamen. Der Staubsauger erhält weiterhin den ursprünglichen Wert."
   }
 }

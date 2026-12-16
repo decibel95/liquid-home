@@ -1,4 +1,5 @@
 import { clamp, humanize, PALETTE, tone, translated, type HassEntity, type HomeAssistant } from '@decibel95/liquid-core';
+import { withUnit } from '../sensors/format';
 import { t } from '../i18n';
 import type { FanPatch } from './writer';
 
@@ -288,7 +289,7 @@ export function fanBadge(hass: Hass, v: FanView): string {
   if (!v.available) return t(hass, 'core.unavailable');
   if (!v.on) return t(hass, 'core.off');
   if (v.preset) return presetLabel(hass, v.preset, entityOf(hass, v));
-  return v.speed && v.percentage != null ? t(hass, 'core.percent', { value: Math.round(v.percentage) }) : t(hass, 'fan.readout.on');
+  return v.speed && v.percentage != null ? withUnit(hass, Math.round(v.percentage), '%') : t(hass, 'fan.readout.on');
 }
 
 /** The card readout (P2-CHO-13, 14): the big value, its unit and the label under it. */
@@ -355,7 +356,7 @@ export function stepState(hass: Hass, v: FanView): FanStepState {
     show: v.speed,
     minusDisabled: !v.available || !v.on || p == null || p <= lowest,
     plusDisabled: !v.available || !v.on || (p != null && p >= 100),
-    text: !v.available || !v.on || p == null ? '--' : t(hass, 'core.percent', { value: Math.round(p) }),
+    text: !v.available || !v.on || p == null ? '--' : withUnit(hass, Math.round(p), '%'),
     minusKey: 'fan.step.slower',
     plusKey: 'fan.step.faster',
   };

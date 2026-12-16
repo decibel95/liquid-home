@@ -35,15 +35,41 @@ export const NO_VALUE = '--';
  */
 export const noNegativeZero = (text: string): string => text.replace(/^([\u200e\u200f\u061c]*)[-\u2212](?=0+(?:[.,]0+)?(?![\d.,]))/, '$1');
 
+/** What a unit join reads from `hass`: HA's language. */
+export type LangHass = { locale?: { language?: string }; language?: string };
+
 /** HA's language: `locale.language`, else `language`, else English. */
-export function haLanguage(hass: SensorHass): string {
-  return hass.locale?.language || hass.language || 'en';
+export function haLanguage(hass: LangHass | null | undefined): string {
+  return hass?.locale?.language || hass?.language || 'en';
 }
 
-/** `display_precision` of the entity when it is a usable fraction digit count, else undefined. */
-function precisionOf(hass: SensorHass, stateObj: HassEntity): number | undefined {
-  const dp = hass.entities?.[stateObj.entity_id]?.display_precision;
+/** Languages whose "%" follows a blank (HA frontend `blank_before_percent.ts`). */
+const BLANK_BEFORE_PERCENT = new Set(['cs', 'de', 'fi', 'fr', 'sk', 'sv']);
+
+/**
+ * The blank HA puts between a value and its unit (frontend `blank_before_unit.ts`, `blank_before_percent.ts`): none
+ * before "°"; before "%" a no-break space for cs, de, fi, fr, sk and sv, else none; a no-break space before any other
+ * unit. HA's language decides; the text of `hass.formatEntityState` follows the same rule.
+ */
+export function blankBeforeUnit(hass: LangHass | null | undefined, unit: string): string {
+  if (unit === '°') return '';
+  if (unit === '%') return BLANK_BEFORE_PERCENT.has(haLanguage(hass)) ? '\u00A0' : '';
+  return '\u00A0';
+}
+
+/** A value and its unit as one text, with HA's blank between them; no unit gives the value alone. */
+export function withUnit(hass: LangHass | null | undefined, value: string | number, unit: string): string {
+  return unit ? `${value}${blankBeforeUnit(hass, unit)}${unit}` : String(value);
+}
+
+/** `display_precision` of an entity registry entry when it is a usable fraction digit count (an integer 0..20), else undefined. */
+export function displayPrecision(hass: Partial<Pick<SensorHass, 'entities'>>, entityId: string): number | undefined {
+  const dp = hass.entities?.[entityId]?.display_precision;
   return typeof dp === 'number' && Number.isInteger(dp) && dp >= 0 && dp <= 20 ? dp : undefined;
+}
+
+function precisionOf(hass: SensorHass, stateObj: HassEntity): number | undefined {
+  return displayPrecision(hass, stateObj.entity_id);
 }
 
 function finiteNumber(state: string): number | undefined {
@@ -299,7 +325,7 @@ export function lineValueText(hass: SensorHass, stateObj: HassEntity, v: number,
   const own = hass.formatEntityState?.(stateObj, fixed(v, dp));
   if (own) return noNegativeZero(own);
   const p = lineValueParts(hass, stateObj, v, dp);
-  return p.unit ? `${p.value}${p.unit === '%' ? '' : ' '}${p.unit}` : p.value;
+  return withUnit(hass, p.value, p.unit);
 }
 
 /**

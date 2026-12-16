@@ -149,18 +149,28 @@ describe('dial: radiator valves', () => {
     const set = mount('liquid-climate-card', TRV.sonoff, { sensors: { battery: BATTERY } });
     await set.el.updateComplete;
     const fig = $$(set.el, '.info > div').find((d) => text(d.querySelector('.l')) === 'Battery')!;
-    expect(text(fig.querySelector('.v'))).toBe('78 %');
+    expect(text(fig.querySelector('.v'))).toBe('78%');
   });
 
   it('the valve opening shows as a Valve figure, hidden with false', async () => {
     const { el } = mount('liquid-climate-card', TRV.sonoff);
     await el.updateComplete;
     const fig = $$(el, '.info > div').find((d) => text(d.querySelector('.l')) === 'Valve')!;
-    expect(text(fig.querySelector('.v'))).toBe('45 %');
+    expect(text(fig.querySelector('.v'))).toBe('45%');
     document.body.innerHTML = '';
     const off = mount('liquid-climate-card', TRV.sonoff, { sensors: { valve: false } });
     await off.el.updateComplete;
     expect($(off.el, '.info')).toBeNull();
+  });
+
+  it('the Valve figure spaces the percent as HA does: "45%" in nl, "45 %" in de', async () => {
+    const { el, hass } = mount('liquid-climate-card', TRV.sonoff);
+    for (const [language, shown] of [['nl', '45%'], ['de', '45\u00A0%']]) {
+      el.hass = { ...hass, language, locale: { ...hass.locale, language } } as typeof hass;
+      await el.updateComplete;
+      const fig = $$(el, '.info > div').find((d) => d.querySelector('.l') && d.querySelector('.v')!.textContent!.startsWith('45'))!;
+      expect(fig.querySelector('.v')!.textContent).toBe(shown);
+    }
   });
 
   it('a valve entity reports its current_position', async () => {
@@ -169,7 +179,7 @@ describe('dial: radiator valves', () => {
       f.states['valve.spare_valve'] = { entity_id: 'valve.spare_valve', state: 'open', attributes: { current_position: 60 } };
     });
     await el.updateComplete;
-    expect(text($$(el, '.info > div')[0])).toBe('60 % Valve');
+    expect(text($$(el, '.info > div')[0])).toBe('60% Valve');
   });
 
   it('the calibration offset is shown nowhere, and no Daikin item appears', async () => {

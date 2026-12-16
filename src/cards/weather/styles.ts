@@ -2,15 +2,40 @@ import { css, unsafeCSS } from 'lit';
 import { DIAL, FOCUS, MENU, READOUT, SLIDER, TILE, UNAVAILABLE_POWER_OPACITY } from '@decibel95/liquid-core';
 
 /**
- * What the weather card adds to the dial chrome (P7-TOK-9, the Weather board and the gate 2 prototype `.wx` rules):
+ * What the weather card adds to the dial chrome (P7-TOK-9, the Weather board and the gate 2 prototype `.wx` rules;
+ * Liquid Home 1.1: the card fills its cell at any width, a small card below 200 px, lines that wrap, the narrow head
+ * forms and the daily row tiers of src/weather/layout.ts):
  * the head with the clock (READOUT value, 60 / 200 at a 340 content box) and the conditions, the rain block (44 high
  * in a MENU.panel), the hourly strip (six columns) and the daily rows (MENU.row 44 with a SLIDER.thin range: 4 high,
  * radius 2). Monochrome (P7-COL-7): icons in fg, bars and ranges in the neutral `--_n` the card sets, the today dot
  * lc-bright. Sizes are liquid-core tokens; the small type and offsets are the board's.
  */
 export const weatherCardStyles = css`
+  /* As high as the grid cell, so fixed rows give the card a height to fit into (auto rows: as high as the content). */
   :host {
     display: block;
+    height: 100%;
+  }
+  /* The card fills its cell at every width (1.1: the layout follows the card width, not the dial's 444 cap). */
+  .lc {
+    max-width: none;
+  }
+  /* Below 200 px card width (the prototype's .wxc.sm): the small padding, gap and radius. */
+  .lc.sm {
+    padding: 14px;
+    gap: 12px;
+    --lc-radius-default: 32px;
+  }
+  /* Fixed rows: the cell's height; what does not fit is dropped by the card (W-10), never scrolled. */
+  .lc.fixed {
+    height: 100%;
+  }
+  /*
+   * No part shrinks to fit (the scrolling strip would take all the shrink, squashed, and nothing would ever overflow):
+   * the content overflows and the card drops parts instead.
+   */
+  .lc.fixed > * {
+    flex-shrink: 0;
   }
 
   /* Screen reader only (core's visually hidden .sr rule, as tileChrome and clusterChrome have it; dialChrome does not). */
@@ -27,9 +52,9 @@ export const weatherCardStyles = css`
   }
 
   /*
-   * Head: clock and date left, the conditions right. The container makes 18cqw the READOUT size. The clock keeps its
-   * width (a 12 hour "2:54 PM" too); the conditions take what is left, never less than the icon and the temperature:
-   * when that does not fit (a narrow phone section) they wrap under the clock. The lines below them ellipsize.
+   * Head: clock and date left, the conditions right. The clock keeps its width (a 12 hour "2:54 PM" too) at the size
+   * the layout sets (28 % of the content, 40 to 60 px); the conditions take what is left, never less than the icon and
+   * the temperature: when that does not fit they wrap under the clock. The lines below them wrap (W-1 A), never cut.
    */
   .head {
     container-type: inline-size;
@@ -56,7 +81,7 @@ export const weatherCardStyles = css`
     white-space: nowrap;
   }
 
-  /* The conditions: icon 28 / 1.9 and temperature 28 / 300, then lines of 13 fg2. */
+  /* The conditions: icon and temperature (24 or 28, inline from the layout) / 300, then lines of 13 fg2. */
   .cond {
     display: flex;
     flex-direction: column;
@@ -68,7 +93,8 @@ export const weatherCardStyles = css`
   }
   /* A tap target is at least one MENU row high (44). */
   .cond.tap,
-  header.tap {
+  header.tap,
+  .stk.tap {
     min-height: ${MENU.row.height}px;
     cursor: pointer;
   }
@@ -82,15 +108,42 @@ export const weatherCardStyles = css`
     line-height: 1;
     white-space: nowrap;
   }
-  /* No width of their own (inline-size containment): the lines take the column's width and never widen it. */
+  /*
+   * No width of their own (inline-size containment): the lines take the column's width and never widen it. W-1 A: they
+   * wrap over more lines, balanced, never cut ("Cloudy, feels like 4°" was cut at every width in 1.0).
+   */
   .nows {
     contain: inline-size;
     align-self: stretch;
-    overflow: hidden;
     font-size: ${DIAL.sub}px;
+    line-height: 17px;
     color: var(--lc-fg2);
+    white-space: normal;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  /* 100 to 129 px card width: the conditions stacked, start aligned; below 100 the icon and temperature alone. */
+  .stk {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    min-width: 0;
+    border-radius: ${MENU.row.radius}px;
+  }
+  .stk .nows {
+    contain: none;
+    align-self: auto;
+  }
+  .stk.cmp {
+    justify-content: center;
+  }
+  /* The stacked temperature (the prototype's stk span): one line, 300, never cut (the card shrinks a long one). */
+  .stemp {
+    font-weight: ${TILE.value.weight};
+    letter-spacing: ${unsafeCSS(TILE.value.letterSpacing)};
+    line-height: 1;
     white-space: nowrap;
-    text-overflow: ellipsis;
   }
   .una {
     opacity: ${unsafeCSS(UNAVAILABLE_POWER_OPACITY)};
@@ -105,6 +158,24 @@ export const weatherCardStyles = css`
   }
   header .hicon + .titles {
     flex: 1;
+  }
+  /* The condition line under the name wraps too (W-1 A); the name keeps one line. */
+  header .titles {
+    min-width: 0;
+  }
+  header .sub {
+    overflow: visible;
+    line-height: 17px;
+    white-space: normal;
+    text-wrap: balance;
+  }
+  header h2 {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .sm header h2 {
+    font-size: 17px;
   }
 
   /* MENU.panel: the rain block and the notice rows. */
@@ -247,6 +318,29 @@ export const weatherCardStyles = css`
       grid-template-columns: 52px 18px 34px 30px 1fr 30px;
       gap: 8px;
       padding: 0 10px;
+    }
+  }
+  /* W-5 A below 294 px card width: without the chance column (tier 1), below 234 also without the bar (tier 0). */
+  .days.t1 {
+    grid-template-columns: minmax(0, 58px) 18px 28px minmax(0, 1fr) 28px;
+    column-gap: 6px;
+    padding: 0 6px;
+  }
+  .days.t0 {
+    grid-template-columns: minmax(0, 1fr) 18px 26px 26px;
+    column-gap: 5px;
+    padding: 0;
+  }
+  @supports not (grid-template-columns: subgrid) {
+    .days.t1 .day {
+      grid-template-columns: minmax(0, 58px) 18px 28px minmax(0, 1fr) 28px;
+      gap: 6px;
+      padding: 0 6px;
+    }
+    .days.t0 .day {
+      grid-template-columns: minmax(0, 1fr) 18px 26px 26px;
+      gap: 5px;
+      padding: 0;
     }
   }
   .day .dn {

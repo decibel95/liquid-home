@@ -5,7 +5,7 @@ import { coverColour, coverGlyph, coverSub, coverTileSub, hasPositionBit, isCove
 import { fanColour, fanReadout, fanSub, fanView, type FanPatch, type FanView } from '../../fans';
 import { isMediaLit, mediaStateWord, mediaTileSub, mediaView, type MediaPending, type MediaView } from '../../media';
 import { climateFace } from '../tile/climate';
-import { DEFAULT_DOMAINS, type RoomDomain } from './config';
+import { DEFAULT_DOMAINS, roomAreas, type RoomDomain } from './config';
 import type { RoomMember } from './members';
 import type { AlertChip, AttentionChip, SensorLineItem } from './sensors';
 
@@ -320,16 +320,26 @@ export function compactSub(hass: Hass, lights: readonly Pick<MemberView, 'on'>[]
   return t(hass, half ? 'room.compactHalf' : 'room.summary', { n, total: lights.length });
 }
 
-/** The figures of the compact tile: temperature, then humidity; the half width variant keeps the temperature only. */
-export function compactFigures(items: readonly SensorLineItem[], half: boolean): SensorLineItem[] {
-  return items.filter((i) => !half || i.kind === 'temperature');
+/** Row 2 of the compact tile (K-3 A): the temperature figure with its icon, the humidity figure, the gap between them and the alert button with its gap (px, from the gate 2 prototype). */
+export const COMPACT_FIT = { temperature: 58, humidity: 50, gap: 14, alert: 52, inset: 26 } as const;
+
+/**
+ * The figures of the compact tile: temperature, then humidity. The humidity stays while both figures (and the alert
+ * button, when there is one) fit in row 2, the tile width less 26; otherwise the alert goes first and the temperature
+ * stays alone (K-3 A, no fixed width thresholds). A width of zero (not measured yet) keeps both.
+ */
+export function compactFigures(items: readonly SensorLineItem[], width: number, hasAlert: boolean): SensorLineItem[] {
+  if (items.length < 2 || width <= 0) return [...items];
+  const need = items.reduce((sum, i) => sum + COMPACT_FIT[i.kind], 0) + COMPACT_FIT.gap * (items.length - 1) + (hasAlert ? COMPACT_FIT.alert : 0);
+  return need > width - COMPACT_FIT.inset ? items.slice(0, 1) : [...items];
 }
 
 /** Whether a measured card width (px) is the half width variant. Zero (not measured yet) is the full width variant. */
 export const compactHalf = (width: number): boolean => width > 0 && width < COMPACT_HALF_BELOW;
 
-/** The glyph of the compact slot: the area's own icon when it is one of ours, else the house. */
-export function compactGlyph(hass: Pick<HomeAssistant, 'areas'>, area: string | undefined): string {
+/** The glyph of the compact slot: the icon of the (first) area when it is one of ours, else the house. */
+export function compactGlyph(hass: Pick<HomeAssistant, 'areas'>, areas: string | readonly string[] | undefined): string {
+  const area = roomAreas(areas)[0];
   const icon = (area ? (hass.areas?.[area] as { icon?: string | null } | undefined)?.icon : undefined) ?? undefined;
   const key = iconFor(icon);
   return ICONS[key ?? 'house'];
@@ -338,22 +348,61 @@ export function compactGlyph(hass: Pick<HomeAssistant, 'areas'>, area: string | 
 /** The compact tile's heights: one grid row (56) without figures and alert, else the default two rows (120). */
 export const COMPACT_HEIGHT = { plain: TILE.compact.height, full: TILE.default.height } as const;
 
+/** The grid rows the tile fills (K-1 D): 1 gives the 56 px tile, 2 the 120 px tile, `auto` the natural height of 1.0. */
+export type CompactRows = 'auto' | 1 | 2;
+
+/** Below this tile width (px) a rows 1 tile gives the lights slot to an active alert (the lights then go through more-info). */
+export const COMPACT_ALERT_SLOT_BELOW = 130;
+
+/**
+ * The rows the tile is in, from the measured height of the card and the height it would have by itself (`natural`, the
+ * auto height). A height equal to the natural one, or not measured (0), is `auto`: the tile looks the same in either
+ * case. Else a measured height under the middle of 56 and 120 is rows 1, otherwise rows 2 (HA's max_rows is 2).
+ */
+export function compactRows(measured: number, natural: number): CompactRows {
+  if (!(measured > 0) || Math.abs(measured - natural) < 1) return 'auto';
+  return measured < (COMPACT_HEIGHT.plain + COMPACT_HEIGHT.full) / 2 ? 1 : 2;
+}
+
+/** The tile height for the rows: 56 for rows 1, 120 for rows 2, and for auto 56 without figures and alert, else 120. */
+export function compactHeight(rows: CompactRows, hasContent: boolean): number {
+  if (rows === 1) return COMPACT_HEIGHT.plain;
+  if (rows === 2) return COMPACT_HEIGHT.full;
+  return hasContent ? COMPACT_HEIGHT.full : COMPACT_HEIGHT.plain;
+}
+
+/** Where the alert sits: not at all, the pill in row 2, a 44 px button in row 1 (rows 1), or that button in the place of the lights slot (rows 1 under 130 px). */
+export type CompactAlertPlace = 'none' | 'row2' | 'row1' | 'slot';
+
+export function compactAlertPlace(alert: CompactAlert | null, rows: CompactRows, width: number): CompactAlertPlace {
+  if (!alert) return 'none';
+  if (rows !== 1) return 'row2';
+  return width > 0 && width < COMPACT_ALERT_SLOT_BELOW ? 'slot' : 'row1';
+}
+
 export interface CompactView {
   /** Empty while no light is on. */
   sub: string;
+  /** Row 2 figures; none at rows 1 (the tile has no row 2). */
   figures: SensorLineItem[];
   alert: CompactAlert | null;
+  /** Where the alert is drawn. */
+  alertPlace: CompactAlertPlace;
+  /** "No sensors" in row 2 (K-2 B): rows 2, an area room with its sensors on, and neither figures nor alert. A list room never has it. */
+  noSensors: boolean;
   /** The power button (right side, or the slot at half width) exists. */
   power: boolean;
   /** The power state, the tint (one accent per state, neutral) and the call; shared with the full card's power. */
   powerState: ReturnType<typeof powerState>;
-  /** 56 without figures and alert, else 120. */
+  /** 56 or 120, from the rows. */
   height: number;
+  /** The height the tile has by itself (rows `auto`): what the measured card height is compared with. */
+  natural: number;
   /** The half width variant. */
   half: boolean;
 }
 
-/** What the compact tile shows, from the room's lights and its sensor reads (CHO-20 A, COL-10). */
+/** What the compact tile shows, from the room's lights and its sensor reads (CHO-20 A, COL-10, 1.1 K-1 D to K-3 A). */
 export function compactView(
   hass: Hass,
   o: {
@@ -365,17 +414,29 @@ export function compactView(
     attention: readonly AttentionChip[];
     iconOf: (entity: string) => string;
     half: boolean;
+    /** The measured tile width, 0 before the first measure. */
+    width?: number;
+    /** The rows of the grid cell, `auto` when unknown. */
+    rows?: CompactRows;
+    /** An area room with show_sensors on: it may read "No sensors". */
+    areaSensors?: boolean;
   },
 ): CompactView {
-  const figures = compactFigures(o.figures, o.half);
+  const width = o.width ?? 0;
+  const rows = o.rows ?? 'auto';
   const alert = compactAlert(hass, o.chips, o.attention, o.iconOf);
+  const fitted = compactFigures(o.figures, width, !!alert);
+  const natural = compactHeight('auto', !!(fitted.length || alert));
   return {
     sub: compactSub(hass, o.lights, o.half),
-    figures,
+    figures: rows === 1 ? [] : fitted,
     alert,
+    alertPlace: compactAlertPlace(alert, rows, width),
+    noSensors: rows === 2 && !!o.areaSensors && !o.figures.length && !alert,
     power: showsPower(o.domains, o.lights.length, o.powerEntity),
     powerState: powerState(hass, o.lights, o.powerEntity),
-    height: figures.length || alert ? COMPACT_HEIGHT.full : COMPACT_HEIGHT.plain,
+    height: compactHeight(rows, !!(fitted.length || alert)),
+    natural,
     half: o.half,
   };
 }

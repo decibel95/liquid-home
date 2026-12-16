@@ -229,7 +229,7 @@ describe('cluster card', () => {
     expect(text(r.querySelector('.tline'))).toBe('19.5°');
     expect(text(r.querySelector('.inside'))).toBe('Inside 21.0°');
     expect(text(r.querySelector('.foot'))).toBe('Heating, fan 2');
-    expect(r.getAttribute('aria-label')).toBe('Keuken, Heating, target 19.5 °C, inside 21.0 °C');
+    expect(r.getAttribute('aria-label')).toBe('Keuken, Heating, target 19.5\u00A0°C, inside 21.0\u00A0°C');
     // Target arc and knob in the heat colour, room temperature dot, lit fan segments.
     expect(r.querySelector('path.prog')!.getAttribute('stroke')).toBe('#ff9447');
     expect(shown(r, 'path.prog')).toBe(true);
