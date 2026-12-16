@@ -459,7 +459,7 @@ describe('docs editor sections (0.7)', () => {
 
 describe('docs media', () => {
   it('has a light and a dark still for every scene of the media pipeline, and the animations', () => {
-    expect(SCENES).toEqual(['light', 'cover', 'fan', 'media', 'sensor', 'device', 'tile', 'tile-compact', 'lock', 'alarm', 'badge', 'badge-header', 'tile-number-select', 'tile-number', 'tile-select', 'room']);
+    expect(SCENES).toEqual(['light', 'cover', 'fan', 'media', 'sensor', 'device', 'tile', 'tile-compact', 'lock', 'alarm', 'badge', 'badge-header', 'tile-number-select', 'tile-number', 'tile-select', 'room', 'person', 'chips', 'heading', 'entity', 'vacuum', 'mower', 'valve', 'update', 'weather', 'camera', 'picture', 'todo', 'room-compact', 'climate-fan-modes']);
     for (const scene of SCENES as string[]) for (const theme of ['light', 'dark']) expect(media).toContain(`/media/${scene}-${theme}.png`);
     for (const name of Object.keys(ANIMATIONS)) {
       expect(media).toContain(`/media/${name}.webp`);
@@ -485,6 +485,17 @@ describe('docs media', () => {
       expect(text, card).toContain(`/media/${card}-dark.png`);
     }
     expect(source('/cards/tile')).toContain('/media/tile-compact-light.png');
+    for (const card of ['person', 'chips', 'heading', 'entity', 'vacuum', 'mower', 'valve', 'update', 'weather', 'camera', 'picture', 'todo']) {
+      const text = source(`/cards/${card}`);
+      expect(text, card).toContain(`/media/${card}-light.png`);
+      expect(text, card).toContain(`/media/${card}-dark.png`);
+    }
+    expect(source('/cards/room')).toContain('/media/room-compact-light.png');
+    for (const card of ['climate-cluster', 'climate-tile']) for (const theme of ['light', 'dark']) expect(source(`/cards/${card}`), card).toContain(`/media/climate-fan-modes-${theme}.png`);
+  });
+
+  it('every <img> tag is plain attributes in double quotes, so markdown renders it (no quote inside an alt)', () => {
+    for (const [file, md] of Object.entries(pages)) for (const m of md.matchAll(/^<img\b.*$/gm)) expect(m[0], file).toMatch(/^<img(?:\s+[\w-]+="[^"]*")+\s*\/?>$/);
   });
 
   it('every image has alt text', () => {

@@ -2,6 +2,9 @@
 
 A picture as the card, from an image, a camera or a URL, with an optional state badge on top. Type: `custom:liquid-home-picture-card`. In the card picker it is called "Liquid Home picture card".
 
+<img class="light-only" src="/media/picture-light.png" alt="Three picture cards in light glass: a garden image with a temperature badge, an image entity at 16:9 with its state, and a 4:3 picture without a badge" loading="lazy">
+<img class="dark-only" src="/media/picture-dark.png" alt="Three picture cards in dark glass: a garden image with a temperature badge, an image entity at 16:9 with its state, and a 4:3 picture without a badge" loading="lazy">
+
 There is no glass frame: the image is the card, with a rounded edge and the edge and shine of the glass on top. An optional entity draws a badge 12 px from the bottom left corner that shows its state only (no name). Tapping the picture opens the more-info dialog of the entity. The picture has no colour of its own.
 
 ```yaml

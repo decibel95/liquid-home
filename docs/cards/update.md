@@ -2,6 +2,9 @@
 
 Glass card for one update: its versions, install with progress, skip and release notes. Type: `custom:liquid-home-update-card`. In the card picker it is called "Liquid Home update card".
 
+<img class="light-only" src="/media/update-light.png" alt="Three update cards in light glass: an update available with Release notes and Install, an update installing at 60 percent, and an up to date firmware" loading="lazy">
+<img class="dark-only" src="/media/update-dark.png" alt="Three update cards in dark glass: an update available with Release notes and Install, an update installing at 60 percent, and an up to date firmware" loading="lazy">
+
 ```yaml
 type: custom:liquid-home-update-card
 entity: update.home_assistant_core_update

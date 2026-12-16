@@ -32,13 +32,31 @@ Requires Home Assistant 2025.1 or newer.
 - Sensors: the value, a line of the last 24 hours you can scrub to read a past value, and colours for thresholds and low batteries.
 - Devices: every entity of one device in sections, with the battery in the header.
 - Locks and alarms: a lock card with Open door and a code field, an alarm card with the arm modes and a keypad. The code is never stored.
-- New in 1.0: person, chips, heading, entity, vacuum, lawn mower, valve, update (install with progress), weather (rain in the next hour, hourly and daily forecast), camera, picture and to-do cards. The room card has a compact layout, and the climate cluster and tile have an optional fan mode row.
+- People, chips and headings: a person card with the picture, the zone and the phone battery, a chips row, and a heading with a title and figures or badges on the right.
+- Entity card: toggles, buttons, scripts, values, timers and counters as tiles.
+- Appliances: vacuum, lawn mower, valve and update cards. The update card installs with progress and opens the release notes.
+- Weather: the clock, the conditions, rain in the next hour, an hourly strip and the daily forecast, at the full width of a section.
+- Cameras and pictures: a camera card with a snapshot or the live stream, and a picture card for an image or an image entity with a state badge.
+- To-do: a list card with due dates, check, add and remove, and a Completed section.
+- Room compact and fan modes: the room card can be one tile for a home overview (`layout: compact`), and the climate cluster and tile have an optional fan mode row (`show_fan_modes`).
 - Tile: two sizes (compact is one grid row), a slider for brightness, position and volume, plus and minus steps for numbers (the slider sets numbers too, and is a thin bar on a compact tile), a choice list for selects, your own tap, hold and double tap actions, and switches, scripts, scenes, locks and alarm panels. Pick the [Row control](https://decibel95.github.io/liquid-home/cards/tile#tile-controls) (slider, steps or none) and set the options of the card the tile opens with `card_controls`.
 - Badge: any entity. People with their picture and zone, vacuums, number and select helpers, and every other domain as a plain state badge. Choose what the pill shows (name, state, icon, picture), pick an icon and a colour, and lay the badges out in the header of a sections view, where the row can [wrap or scroll sideways](https://decibel95.github.io/liquid-home/cards/badge#badge-header) (`badges_wrap: scroll`).
 - Free values: any whole number of seconds from 0 to 3600 for how long a sent value stays on screen ([`write_hold`](https://decibel95.github.io/liquid-home/cards/tile#tile-write-hold)) and any [blur](https://decibel95.github.io/liquid-home/theming#theming-blur) strength (`blur`).
 - Six languages: English, Dutch, German, French, Spanish and Italian (the climate cards also Polish), see [Languages](https://decibel95.github.io/liquid-home/languages).
 - Tile, badge and room card show sensors and alerts too: the room card adds its temperature and humidity under the title.
 - A visual editor for every option of every card, with searchable pickers.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/decibel95/liquid-home/main/docs/public/media/readme/new-cards-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/decibel95/liquid-home/main/docs/public/media/readme/new-cards-light.png">
+  <img src="https://raw.githubusercontent.com/decibel95/liquid-home/main/docs/public/media/readme/new-cards-light.png" alt="The Liquid Home 1.0 cards on one board: a heading and a row of chips on top; two people, a vacuum, a lawn mower and a picture; a valve, two updates, an entity tile and a timer; a camera and a to-do list" width="900">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/decibel95/liquid-home/main/docs/public/media/readme/weather-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/decibel95/liquid-home/main/docs/public/media/readme/weather-light.png">
+  <img src="https://raw.githubusercontent.com/decibel95/liquid-home/main/docs/public/media/readme/weather-light.png" alt="The weather card at the width of a section: the clock, the conditions, rain in the next hour, the hourly strip and the daily forecast" width="488">
+</picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/decibel95/liquid-home/main/docs/public/media/readme/climate-hero-dark.png">

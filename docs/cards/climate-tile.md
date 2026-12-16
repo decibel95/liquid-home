@@ -91,6 +91,9 @@ The switch only has effect when Tap on the name is Open dial (`tap_action: sheet
 
 A second row under the tile with one button per fan mode, for a climate entity that supports fan modes and has at least two of them. The tile grows from 96 to 120 high to hold it. Off by default: switch on Fan modes in the editor, or set `show_fan_modes: true`. Without it, or for an entity without fan modes, the tile is as before.
 
+<img class="light-only" src="/media/climate-fan-modes-light.png" alt="The climate cluster and two climate tiles in light glass with the fan mode row on: the Living Room selected with its fan mode 2 pressed" loading="lazy">
+<img class="dark-only" src="/media/climate-fan-modes-dark.png" alt="The climate cluster and two climate tiles in dark glass with the fan mode row on: the Living Room selected with its fan mode 2 pressed" loading="lazy">
+
 - The current fan mode takes the neutral tint, never the colour of the hvac mode.
 - While the hvac mode is off the row stays, dimmed and disabled, with nothing pressed.
 - With the row on, the status line names the fan mode instead of the room temperature while the unit is on: `Cooling, fan low`.

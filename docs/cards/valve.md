@@ -2,6 +2,9 @@
 
 Glass card for one valve: the state, a Close and Open pair, and a position slider for valves that report a position. Type: `custom:liquid-home-valve-card`. In the card picker it is called "Liquid Home valve card".
 
+<img class="light-only" src="/media/valve-light.png" alt="Three valve cards in light glass: a valve open at 70 percent with a position slider, a closed valve with Close and Open buttons, and a compact gas valve" loading="lazy">
+<img class="dark-only" src="/media/valve-dark.png" alt="Three valve cards in dark glass: a valve open at 70 percent with a position slider, a closed valve with Close and Open buttons, and a compact gas valve" loading="lazy">
+
 ```yaml
 type: custom:liquid-home-valve-card
 entity: valve.back_garden

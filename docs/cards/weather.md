@@ -2,6 +2,9 @@
 
 Glass card for one weather entity: a clock with the date, the condition and temperature now, rain in the next hour, an hourly strip and the daily forecast. Type: `custom:liquid-home-weather-card`. In the card picker it is called "Liquid Home weather card".
 
+<img class="light-only" src="/media/weather-light.png" alt="The weather card in light glass at the width of a section: the clock, the conditions, rain in the next hour, the hourly strip and the daily forecast, next to the card without a clock and a night card without a clock, with a scrolling hourly strip and two daily rows" loading="lazy">
+<img class="dark-only" src="/media/weather-dark.png" alt="The weather card in dark glass at the width of a section: the clock, the conditions, rain in the next hour, the hourly strip and the daily forecast, next to the card without a clock and a night card without a clock, with a scrolling hourly strip and two daily rows" loading="lazy">
+
 ```yaml
 type: custom:liquid-home-weather-card
 entity: weather.forecast_home

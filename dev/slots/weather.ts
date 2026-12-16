@@ -23,7 +23,7 @@ const DAILY: [string, number, number, number][] = [
 /** Rain fixture (mm/h per 5 minutes): dry now, light rain from the fifth step, heaviest at the eighth. */
 const RAIN = [0, 0, 0, 0, 0.2, 0.6, 1.4, 2.1, 1.6, 0.9, 0.4, 0.1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
-function hourly(now: number) {
+export function hourly(now: number) {
   const start = Math.floor(now / HOUR) * HOUR;
   return HOURLY.map(([condition, temperature, chance], i) => ({
     datetime: new Date(start + i * HOUR).toISOString(),
@@ -33,7 +33,7 @@ function hourly(now: number) {
   }));
 }
 
-function daily(now: number) {
+export function daily(now: number) {
   const start = new Date(now);
   start.setHours(12, 0, 0, 0);
   return DAILY.map(([condition, templow, temperature, chance], i) => ({
@@ -46,7 +46,7 @@ function daily(now: number) {
 }
 
 /** The rain sensor in the documented format (P7-TOK-19): 24 steps of 5 minutes from the slot that holds now. */
-function rainSensor(id: string, now: number): HassEntity {
+export function rainSensor(id: string, now: number): HassEntity {
   const start = Math.floor(now / STEP) * STEP;
   return {
     entity_id: id,
@@ -90,7 +90,7 @@ class DevConnection implements HaConnectionLike {
   removeEventListener(_e: HaConnectionEvent, _l: () => void): void {}
 }
 
-const weather = (id: string, name: string, state: string, extra: Record<string, unknown> = {}): HassEntity => ({
+export const weather = (id: string, name: string, state: string, extra: Record<string, unknown> = {}): HassEntity => ({
   entity_id: id,
   state,
   attributes: { friendly_name: name, temperature: 7.2, apparent_temperature: 4, temperature_unit: '°C', supported_features: 3, ...extra },

@@ -2,6 +2,9 @@
 
 A heading for a dashboard section, set on the dashboard background, with an optional link and a text, figures or badges on the right. Type: `custom:liquid-home-heading`. In the card picker it is called "Liquid Home heading".
 
+<img class="light-only" src="/media/heading-light.png" alt="Four headings on the light ground: a title with an icon, a chevron and an x of y on text, a subtitle with two figures, a subtitle with a badge, and a plain title" loading="lazy">
+<img class="dark-only" src="/media/heading-dark.png" alt="Four headings on the dark ground: a title with an icon, a chevron and an x of y on text, a subtitle with two figures, a subtitle with a badge, and a plain title" loading="lazy">
+
 ```yaml
 type: custom:liquid-home-heading
 title: Living room

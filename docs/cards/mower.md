@@ -2,6 +2,9 @@
 
 Glass card for one lawn mower: start, pause and return to dock. Type: `custom:liquid-home-mower-card`. In the card picker it is called "Liquid Home mower card".
 
+<img class="light-only" src="/media/mower-light.png" alt="Two lawn mower cards in light glass, one mowing and one docked, at the default size with pause and dock buttons and at the compact size" loading="lazy">
+<img class="dark-only" src="/media/mower-dark.png" alt="Two lawn mower cards in dark glass, one mowing and one docked, at the default size with pause and dock buttons and at the compact size" loading="lazy">
+
 The card is the [vacuum card](/cards/vacuum) without the fan speed chip, with the sprout glyph. Tap the name to open the more-info dialog.
 
 ```yaml

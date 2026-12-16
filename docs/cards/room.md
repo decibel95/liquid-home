@@ -27,6 +27,9 @@ area: living_room
 
 `layout: compact` turns the card into one tile for a home overview, a row of rooms you tap to open. The default, `layout: full`, is the card above and is unchanged.
 
+<img class="light-only" src="/media/room-compact-light.png" alt="The compact room card in light glass: the living room tile with temperature, humidity and a wet floor alert, the same tile without figures, a room with every light off and the tile in a half width column" loading="lazy">
+<img class="dark-only" src="/media/room-compact-dark.png" alt="The compact room card in dark glass: the living room tile with temperature, humidity and a wet floor alert, the same tile without figures, a room with every light off and the tile in a half width column" loading="lazy">
+
 ```yaml
 type: custom:liquid-home-room
 area: living_room

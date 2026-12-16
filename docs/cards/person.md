@@ -2,6 +2,9 @@
 
 Tile for one person: their picture or the user glyph, with home, a zone name or away and since when. Type: `custom:liquid-home-person-card`. In the card picker it is called "Liquid Home person card".
 
+<img class="light-only" src="/media/person-light.png" alt="Four person cards in light glass: at home with a picture, away with a picture, in a zone and away without a picture, at the compact and the default size, with the phone battery" loading="lazy">
+<img class="dark-only" src="/media/person-dark.png" alt="Four person cards in dark glass: at home with a picture, away with a picture, in a zone and away without a picture, at the compact and the default size, with the phone battery" loading="lazy">
+
 ```yaml
 type: custom:liquid-home-person-card
 entity: person.anna

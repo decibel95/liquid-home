@@ -2,6 +2,9 @@
 
 Glass card for one vacuum: start, pause, return to dock and fan speed. Type: `custom:liquid-home-vacuum-card`. In the card picker it is called "Liquid Home vacuum card".
 
+<img class="light-only" src="/media/vacuum-light.png" alt="Two vacuum cards in light glass, one cleaning and one docked, at the default size with pause, return and fan speed controls and at the compact size" loading="lazy">
+<img class="dark-only" src="/media/vacuum-dark.png" alt="Two vacuum cards in dark glass, one cleaning and one docked, at the default size with pause, return and fan speed controls and at the compact size" loading="lazy">
+
 The card is a tile. The glyph shows the state, the second line shows the state word and the battery, the buttons start or pause, send the vacuum back to its dock and open the list of fan speeds. Tap the name to open the more-info dialog.
 
 ```yaml

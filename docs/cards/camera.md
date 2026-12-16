@@ -2,6 +2,9 @@
 
 Glass card for one camera: a live stream when the camera supports it, otherwise a snapshot that refreshes, and full screen. Type: `custom:liquid-home-camera-card`. In the card picker it is called "Liquid Home camera card".
 
+<img class="light-only" src="/media/camera-light.png" alt="Three camera cards in light glass: a front door snapshot, a garden snapshot and an idle camera without a picture" loading="lazy">
+<img class="dark-only" src="/media/camera-dark.png" alt="Three camera cards in dark glass: a front door snapshot, a garden snapshot and an idle camera without a picture" loading="lazy">
+
 The image sits inside the glass with a large radius and the edge and shine of the glass on top. Under it are the name, a state line and a full screen button. The state line says **Live** (a word with a bright dot, never red) while the stream plays, "Snapshot" with the time of the last refresh while a snapshot shows, and the state of the camera otherwise. A camera that is unavailable, or idle without a picture, shows a camera glyph instead of an image.
 
 ```yaml

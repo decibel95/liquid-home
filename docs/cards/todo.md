@@ -2,6 +2,9 @@
 
 Glass card for one to-do list: check items off, add new ones and remove them, with due dates and a collapsed Completed section. Type: `custom:liquid-home-todo-card`. In the card picker it is called "Liquid Home to-do card".
 
+<img class="light-only" src="/media/todo-light.png" alt="Two to-do cards in light glass: a shopping list with an overdue, a due today and an undated item and two completed ones, and a chores list with Completed hidden" loading="lazy">
+<img class="dark-only" src="/media/todo-dark.png" alt="Two to-do cards in dark glass: a shopping list with an overdue, a due today and an undated item and two completed ones, and a chores list with Completed hidden" loading="lazy">
+
 The header has a list glyph, the name and the number of open items. A plus button in the header opens the add field: type and press Enter to add, Escape closes it. Open items are rows with a check circle, the summary, the due date (overdue ones in the warning colour, today as the words "Due today") and a remove cross. The cross shows when you hover a row or focus into it, and always on touch screens. The Completed section is collapsed under the list with a count; open it to uncheck an item, or use **Clear completed**.
 
 The card follows the list live through Home Assistant's `todo/item/subscribe` subscription, so changes made elsewhere show at once. It only shows what the list supports: no plus button for a list that cannot add, no check circle action without update, no cross and no **Clear completed** without delete.

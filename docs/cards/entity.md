@@ -2,6 +2,9 @@
 
 One tile for every domain without a Liquid card: a switch, a press button or a value, depending on the domain. Type: `custom:liquid-home-entity-card`. In the card picker it is called "Liquid Home entity card".
 
+<img class="light-only" src="/media/entity-light.png" alt="Entity tiles in light glass: two toggles and an unavailable switch, a button and a script with a press button, a text value, the sun and an event, then a timer and a counter" loading="lazy">
+<img class="dark-only" src="/media/entity-dark.png" alt="Entity tiles in dark glass: two toggles and an unavailable switch, a button and a script with a press button, a text value, the sun and an event, then a timer and a counter" loading="lazy">
+
 ```yaml
 type: custom:liquid-home-entity-card
 entity: timer.laundry

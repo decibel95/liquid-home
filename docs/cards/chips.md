@@ -2,6 +2,9 @@
 
 A row of Liquid badges without a card behind them, one for each entity you choose. Type: `custom:liquid-home-chips`. In the card picker it is called "Liquid Home chips".
 
+<img class="light-only" src="/media/chips-light.png" alt="A row of chips in light glass: a temperature, lights, a person, an alarm, a low phone battery and an outside temperature, then the same row wrapping in a narrow column" loading="lazy">
+<img class="dark-only" src="/media/chips-dark.png" alt="A row of chips in dark glass: a temperature, lights, a person, an alarm, a low phone battery and an outside temperature, then the same row wrapping in a narrow column" loading="lazy">
+
 ```yaml
 type: custom:liquid-home-chips
 entities:

@@ -25,19 +25,35 @@ import { lockCells } from '../test/cards/lock/fixtures';
 import { alarmCells } from '../test/cards/alarm/fixtures';
 import { BOARD, formatState } from '../test/cards/tile/board06';
 import { NS } from '../test/cards/tile/numsel';
+import { climateWorld, FAN_CLUSTER, GARDEN_SCENE, NOW10, SCENES_10, withHome10 } from './media-10';
 
 const params = new URLSearchParams(location.search);
 const dark = params.get('theme') === 'dark';
 const lang = params.get('lang') ?? 'en';
 const scene = params.get('scene') ?? '';
 /** Scenes that hold sensors: their hass carries the sensor states, formatter and history (test/cards/sensor/fixtures.ts). */
-const SENSOR_SCENES = new Set(['sensor', 'tile', 'tile-compact', 'badge', 'room', 'hero']);
+const SENSOR_SCENES = new Set(['sensor', 'tile', 'tile-compact', 'badge', 'room', 'hero', 'room-compact']);
 
 // Stills show a playing player: freeze the clock, so the position and the time labels are the same in every run.
 // The clip (live=1) keeps it running, so the bar advances as it does on a dashboard.
 if (params.get('live') !== '1') {
-  const fixed = Date.now();
+  // The 1.0 scenes freeze it at a fixed afternoon (dev/media-10.ts), so the weather clock reads the same in every run.
+  const fixed = SCENES_10.has(scene) ? NOW10 : Date.now();
   Date.now = () => fixed;
+  if (SCENES_10.has(scene)) {
+    // Also `new Date()` (the to-do card asks it for today), so today is the same day in every run.
+    const Real = Date;
+    class Frozen extends Real {
+      constructor(...args: unknown[]) {
+        if (args.length === 0) super(fixed);
+        else super(...(args as [number]));
+      }
+      static override now() {
+        return fixed;
+      }
+    }
+    globalThis.Date = Frozen as unknown as DateConstructor;
+  }
 }
 
 export interface SceneContext {
@@ -583,6 +599,285 @@ const SCENES: Record<string, Scene> = {
     }
     ctx.stage.append(pad);
   },
+
+  // ---- Liquid Home 1.0 (fixtures in dev/media-10.ts) ----------------------------------------------------------
+
+  // The person card: four people at the compact size (home with a picture, away with a picture, in a zone, away without a picture),
+  // then the same four at the default size with the battery pill.
+  person(ctx) {
+    const pad = box('pad col', 2 * 358 + 14 + 88);
+    for (const size of ['compact', 'default'] as const) {
+      const row = box('row', 2 * 358 + 14);
+      for (const id of ['alex', 'sam', 'robin', 'jo']) {
+        const b = box('', 358);
+        b.append(card(ctx, TAGS.person, { type: CARD_TYPES.person, entity: `person.lh_fixture_${id}`, size }, false, withHome10));
+        row.append(b);
+      }
+      pad.append(row);
+    }
+    ctx.stage.append(pad);
+  },
+
+  // The chips card: a row of badges without a card behind it, then the same row in a narrow column to show the wrap.
+  chips(ctx) {
+    const pad = box('pad col', 720);
+    const items = [
+      'sensor.lh_fixture_inside',
+      'light.lh_fixture_lights',
+      'person.lh_fixture_alex',
+      'alarm_control_panel.lh_fixture_alarm',
+      { entity: 'sensor.lh_fixture_phone_battery', name: 'Phone', show_state: true },
+      { entity: 'sensor.lh_fixture_outside', name: 'Outside', icon: 'thermometer' },
+    ];
+    for (const width of [720, 300]) {
+      const b = box('', width);
+      b.append(card(ctx, TAGS.chips, { type: CARD_TYPES.chips, entities: items }, false, withHome10));
+      pad.append(b);
+    }
+    ctx.stage.append(pad);
+  },
+
+  // The heading card: a title with an icon, a path and a "x of y on" text, a subtitle with figures, a subtitle with a badge, a plain title.
+  heading(ctx) {
+    const pad = box('pad col', 420 + 88);
+    const configs: Record<string, unknown>[] = [
+      { title: 'Living Room', style: 'title', icon: 'sofa', navigation_path: '/home/living-room', right: 'text', text_entity: 'light.lh_fixture_group' },
+      { title: 'Downstairs', style: 'subtitle', right: 'figures', figures: ['sensor.lh_fixture_inside', 'sensor.lh_fixture_humidity'] },
+      { title: 'Garden', style: 'subtitle', icon: 'sprout', navigation_path: '/home/garden', right: 'badges', badges: [{ entity: 'lawn_mower.lh_fixture_mower_badge', show_name: false }] },
+      { title: 'Energy', style: 'title', icon: 'zap' },
+    ];
+    for (const extra of configs) pad.append(card(ctx, TAGS.heading, { type: CARD_TYPES.heading, ...extra }, false, withHome10));
+    ctx.stage.append(pad);
+  },
+
+  // The entity card, five kinds: toggles (on, off and unavailable), presses (a button and a script), values (text, the sun, an event),
+  // then the timer and the counter.
+  entity(ctx) {
+    const pad = box('pad col', 4 * 190 + 3 * 14);
+    const tiles = (ids: string[], width: number) => {
+      const row = box('row', 4 * 190 + 3 * 14);
+      row.style.alignItems = 'flex-start';
+      for (const id of ids) {
+        const b = box('', width);
+        b.append(card(ctx, TAGS.entity, { type: CARD_TYPES.entity, entity: id }, false, withHome10));
+        row.append(b);
+      }
+      return row;
+    };
+    pad.append(
+      tiles(['input_boolean.lh_guest_mode', 'input_boolean.lh_holiday_mode', 'input_boolean.lh_porch', 'button.lh_restart_router'], 190),
+      tiles(['script.lh_movie_night', 'input_text.lh_wake', 'sun.lh_sun', 'event.lh_doorbell'], 190),
+      tiles(['timer.lh_laundry', 'counter.lh_coffees'], 394),
+    );
+    ctx.stage.append(pad);
+  },
+
+  // The vacuum card: cleaning and docked at the default size, then the same two compact.
+  vacuum(ctx) {
+    const pad = box('pad row', 2 * 360 + 14 + 88);
+    pad.style.alignItems = 'flex-start';
+    for (const [key, size] of [['cleaning', 'default'], ['docked', 'default'], ['cleaning', 'compact'], ['docked', 'compact']] as const) {
+      const b = box('', 360);
+      b.append(card(ctx, TAGS.vacuum, { type: CARD_TYPES.vacuum, entity: `vacuum.lh_fixture_${key}`, size }, false, withHome10));
+      pad.append(b);
+    }
+    ctx.stage.append(pad);
+  },
+
+  // The mower card: mowing and docked at the default size, then the same two compact.
+  mower(ctx) {
+    const pad = box('pad row', 2 * 360 + 14 + 88);
+    pad.style.alignItems = 'flex-start';
+    for (const [key, size] of [['mowing', 'default'], ['docked', 'default'], ['mowing', 'compact'], ['docked', 'compact']] as const) {
+      const b = box('', 360);
+      b.append(card(ctx, TAGS.mower, { type: CARD_TYPES.mower, entity: `lawn_mower.lh_fixture_${key}`, size }, false, withHome10));
+      pad.append(b);
+    }
+    ctx.stage.append(pad);
+  },
+
+  // The valve card: open with a position, closed (the Close and Open pair), and a gas valve compact.
+  valve(ctx) {
+    const pad = box('pad row', 3 * 360 + 2 * 14 + 88);
+    pad.style.flexWrap = 'nowrap';
+    pad.style.alignItems = 'flex-start';
+    for (const [entity, extra] of [['valve.back_garden', {}], ['valve.front_garden', {}], ['valve.gas_main', { size: 'compact' }]] as const) {
+      const b = box('', 360);
+      b.append(card(ctx, TAGS.valve, { type: CARD_TYPES.valve, entity, ...extra }, false, withHome10));
+      pad.append(b);
+    }
+    ctx.stage.append(pad);
+  },
+
+  // The update card: an update available, one installing with progress, and one up to date.
+  update(ctx) {
+    const pad = box('pad row', 3 * 360 + 2 * 14 + 88);
+    pad.style.flexWrap = 'nowrap';
+    pad.style.alignItems = 'flex-start';
+    for (const entity of ['update.lh_fixture_core', 'update.lh_fixture_hub', 'update.lh_fixture_bulb']) {
+      const b = box('', 360);
+      b.append(card(ctx, TAGS.update, { type: CARD_TYPES.update, entity }, false, withHome10));
+      pad.append(b);
+    }
+    ctx.stage.append(pad);
+  },
+
+  // The weather card at the width of a section: clock, conditions, rain in the next hour, the hourly strip and the daily forecast.
+  // The docs scene adds the card without a clock (daily rows only) and a night card without a clock (a strip that scrolls, two daily rows); `readme=1` draws the first card only.
+  weather(ctx) {
+    const readme = params.get('readme') === '1';
+    const pad = box('pad row', readme ? 400 : 400 + 14 + 400);
+    pad.style.flexWrap = 'nowrap';
+    pad.style.alignItems = 'flex-start';
+    const w = (width: number, cfg: Record<string, unknown>) => {
+      const b = box('', width);
+      b.append(card(ctx, TAGS.weather, { type: CARD_TYPES.weather, ...cfg }, false, withHome10));
+      return b;
+    };
+    pad.append(w(400, { entity: 'weather.lh_fixture_home', precipitation_entity: 'sensor.lh_fixture_rain' }));
+    if (!readme) {
+      const col = box('col', 400);
+      col.append(
+        card(ctx, TAGS.weather, { type: CARD_TYPES.weather, entity: 'weather.lh_fixture_home', show_clock: false, forecast_hours: 0, forecast_days: 3 }, false, withHome10),
+        card(ctx, TAGS.weather, { type: CARD_TYPES.weather, entity: 'weather.lh_fixture_cabin', show_clock: false, sun_entity: 'sun.lh_fixture_night', forecast_hours: 12, forecast_days: 2 }, false, withHome10),
+      );
+      pad.append(col);
+    }
+    ctx.stage.append(pad);
+  },
+
+  // The camera card: a camera with a picture, a recording camera as a snapshot, and an idle camera without a picture.
+  camera(ctx) {
+    const pad = box('pad row', 3 * 360 + 2 * 14 + 88);
+    pad.style.flexWrap = 'nowrap';
+    pad.style.alignItems = 'flex-start';
+    for (const extra of [{ entity: 'camera.lh_fixture_door' }, { entity: 'camera.lh_fixture_garden', view: 'snapshot' }, { entity: 'camera.lh_fixture_garage' }]) {
+      const b = box('', 360);
+      b.append(card(ctx, TAGS.camera, { type: CARD_TYPES.camera, ...extra }, false, withHome10));
+      pad.append(b);
+    }
+    ctx.stage.append(pad);
+  },
+
+  // The picture card: an image URL with a state badge, an image entity at 16:9, and a 4:3 picture without the badge.
+  picture(ctx) {
+    const pad = box('pad row', 3 * 360 + 2 * 14 + 88);
+    pad.style.flexWrap = 'nowrap';
+    pad.style.alignItems = 'flex-start';
+    for (const extra of [
+      { image: GARDEN_SCENE, entity: 'sensor.lh_fixture_garden_temperature', name: 'Garden' },
+      { entity: 'image.lh_fixture_garden', aspect_ratio: '16:9' },
+      { entity: 'image.lh_fixture_garden', aspect_ratio: '4:3', show_state: false },
+    ]) {
+      const b = box('', 360);
+      b.append(card(ctx, TAGS.picture, { type: CARD_TYPES.picture, ...extra }, false, withHome10));
+      pad.append(b);
+    }
+    ctx.stage.append(pad);
+  },
+
+  // The to-do card: a shopping list (overdue, today, undated and completed items) and a chores list with Completed hidden and no due dates.
+  todo(ctx) {
+    const pad = box('pad row', 2 * 360 + 14 + 88);
+    pad.style.flexWrap = 'nowrap';
+    pad.style.alignItems = 'flex-start';
+    for (const extra of [{ entity: 'todo.lh_fixture_shopping' }, { entity: 'todo.lh_fixture_chores', completed: 'hidden', show_due: false }]) {
+      const b = box('', 360);
+      b.append(card(ctx, TAGS.todo, { type: CARD_TYPES.todo, ...extra }, false, withHome10));
+      pad.append(b);
+    }
+    ctx.stage.append(pad);
+  },
+
+  // The room card, compact layout: the sensors room as one tile (figures and the wet floor alert, 120 high), the same without
+  // figures and alert (56 high), a room with every light off, and the tile in a half width column (184 px).
+  'room-compact'(ctx) {
+    const pad = box('pad row', 384 + 28 + 184 + 88);
+    pad.style.flexWrap = 'nowrap';
+    pad.style.alignItems = 'flex-start';
+    pad.style.gap = '28px';
+    const room = (width: number, extra: Record<string, unknown>) => {
+      const b = box('', width);
+      b.append(card(ctx, TAGS.room, { type: CARD_TYPES.room, layout: 'compact', navigation_path: '/lovelace/living-room', ...extra }, true));
+      return b;
+    };
+    const left = box('col', 384);
+    left.append(
+      room(384, { area: 'living_room' }),
+      room(384, { area: 'living_room', show_sensors: false }),
+      room(384, { title: 'Office', entities: [ctx.harness.ids.off] }),
+    );
+    const right = box('col', 184);
+    right.append(room(184, { area: 'living_room' }));
+    pad.append(left, right);
+    ctx.stage.append(pad);
+  },
+
+  // The climate cluster and tile with the fan mode row on (`show_fan_modes`): the Living Room selected, its fan mode pressed.
+  'climate-fan-modes'(ctx) {
+    const pad = box('pad row', 640 + 28 + 420 + 88);
+    pad.style.flexWrap = 'nowrap';
+    pad.style.alignItems = 'flex-start';
+    pad.style.gap = '28px';
+    const world = () => climateWorld(dark);
+    const cluster = box('', 640);
+    cluster.append(card(ctx, TAGS.climateCluster, { type: CARD_TYPES.climateCluster, ...FAN_CLUSTER }, false, world));
+    const tiles = box('col', 420);
+    for (const entity of ['climate.living_room', 'climate.bedroom']) tiles.append(card(ctx, TAGS.climateTile, { type: CARD_TYPES.climateTile, entity, show_fan_modes: true }, false, world));
+    pad.append(cluster, tiles);
+    ctx.stage.append(pad);
+  },
+
+  // README new-cards: the 1.0 cards on one board. A heading and a row of chips on top, then three columns: two people, a vacuum, a mower
+  // and a picture; a valve, two updates, an entity tile and a timer; a camera and a to-do list.
+  'new-cards'(ctx) {
+    const pad = box('pad col', 3 * 360 + 2 * 28);
+    pad.style.gap = '28px';
+    const add = (parent: HTMLElement, tag: string, type: string, cfg: Record<string, unknown>, width?: number) => {
+      const b = box('', width);
+      b.append(card(ctx, tag, { type, ...cfg }, false, withHome10));
+      parent.append(b);
+    };
+    const top = box('col');
+    top.style.gap = '14px';
+    add(top, TAGS.heading, CARD_TYPES.heading, { title: 'Living Room', style: 'title', icon: 'sofa', right: 'text', text_entity: 'light.lh_fixture_group' });
+    add(top, TAGS.chips, CARD_TYPES.chips, {
+      entities: [
+        'sensor.lh_fixture_inside',
+        'light.lh_fixture_lights',
+        'person.lh_fixture_alex',
+        'vacuum.lh_fixture_cleaning',
+        'alarm_control_panel.lh_fixture_alarm',
+        { entity: 'sensor.lh_fixture_phone_battery', name: 'Phone', show_state: true },
+        { entity: 'sensor.lh_fixture_outside', name: 'Outside', icon: 'thermometer' },
+      ],
+    });
+    const columns = box('row');
+    columns.style.flexWrap = 'nowrap';
+    columns.style.alignItems = 'flex-start';
+    columns.style.gap = '28px';
+    const column = () => {
+      const c = box('col', 360);
+      columns.append(c);
+      return c;
+    };
+    const one = column();
+    for (const id of ['alex', 'robin']) add(one, TAGS.person, CARD_TYPES.person, { entity: `person.lh_fixture_${id}`, size: 'compact' });
+    add(one, TAGS.vacuum, CARD_TYPES.vacuum, { entity: 'vacuum.lh_fixture_cleaning' });
+    add(one, TAGS.mower, CARD_TYPES.mower, { entity: 'lawn_mower.lh_fixture_mowing' });
+    add(one, TAGS.picture, CARD_TYPES.picture, { image: GARDEN_SCENE, entity: 'sensor.lh_fixture_garden_temperature', name: 'Garden' });
+    const two = column();
+    add(two, TAGS.valve, CARD_TYPES.valve, { entity: 'valve.back_garden' });
+    add(two, TAGS.update, CARD_TYPES.update, { entity: 'update.lh_fixture_hub' });
+    add(two, TAGS.update, CARD_TYPES.update, { entity: 'update.lh_fixture_core' });
+    add(two, TAGS.entity, CARD_TYPES.entity, { entity: 'input_boolean.lh_guest_mode' });
+    add(two, TAGS.entity, CARD_TYPES.entity, { entity: 'timer.lh_laundry' });
+    const three = column();
+    add(three, TAGS.camera, CARD_TYPES.camera, { entity: 'camera.lh_fixture_door' });
+    add(three, TAGS.todo, CARD_TYPES.todo, { entity: 'todo.lh_fixture_shopping' });
+    pad.append(top, columns);
+    ctx.stage.append(pad);
+  },
 };
 
 const stage = document.getElementById('stage')!;
@@ -664,6 +959,8 @@ async function ready() {
     const u = (e as unknown as { updateComplete?: Promise<unknown> }).updateComplete;
     if (u) await u;
   }
+  // Pictures (camera, picture, covers) load after the first render: wait for every image.
+  await Promise.all(allElements().filter((e): e is HTMLImageElement => e instanceof HTMLImageElement).map((i) => i.decode().catch(() => undefined)));
   await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
   (window as unknown as { __mediaReady: boolean }).__mediaReady = true;
 }
