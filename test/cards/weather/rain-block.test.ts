@@ -18,7 +18,7 @@ const st = (state: string, unit: string, extra: Record<string, unknown> = {}) =>
 function hassOf(language: string, states: RainHass['states']) {
   return {
     language,
-    locale: { language, number_format: 'language', time_format: '24' },
+    locale: { language, number_format: 'language', time_zone: 'server', time_format: '24' },
     config: { time_zone: 'Europe/Amsterdam' },
     states,
     entities: {},
